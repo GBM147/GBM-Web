@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controle de Saída P7</title>
+<style>
+:root{--bg:#0f1216;--card:#1a1f26;--line:#2a313b;--txt:#e9edf1;--mut:#8a96a3;--pri:#2f7cf6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:#12161b;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;flex:1}
+.tabs{display:flex;gap:6px}.tabs button{background:transparent;border:1px solid var(--line);color:var(--txt);padding:8px 12px;border-radius:8px;cursor:pointer}
+.tabs button.on{background:var(--pri);border-color:var(--pri)}
+main{padding:16px;max-width:1200px;margin:auto}
+.view{display:none}.view.on{display:block}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+input,select{background:var(--card);border:1px solid var(--line);color:var(--txt);padding:10px 12px;border-radius:8px;font-size:15px}
+.big{font-size:28px;width:160px;text-align:center;font-weight:700}
+.btn{background:var(--pri);color:#fff;border:0;padding:10px 16px;border-radius:8px;font-weight:600;cursor:pointer}
+.btn.ok{background:var(--ok)}.btn.gh{background:transparent;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+.card.chamada{border-color:var(--warn);box-shadow:0 0 0 2px var(--warn)}
+.card.saiu{opacity:.45}
+.foto{width:100%;aspect-ratio:1;object-fit:cover;background:#222a33;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:700;color:#5b6876;cursor:pointer}
+.num{position:absolute;top:8px;left:8px;background:#000c;padding:4px 10px;border-radius:999px;font-weight:800;font-size:18px}
+.st{position:absolute;top:8px;right:8px;padding:4px 8px;border-radius:6px;font-size:12px;font-weight:700}
+.st.s0{background:#334155}.st.s1{background:var(--warn);color:#000}.st.s2{background:var(--ok);color:#000}
+.info{padding:10px 12px}.info b{display:block}.info small{color:var(--mut)}
+.resp{display:flex;gap:6px;margin-top:8px;align-items:center}
+.resp .av{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#2a333d;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.acts{display:flex;gap:6px;padding:0 12px 12px}.acts .btn{flex:1;padding:8px;font-size:13px}
+.fila{display:flex;flex-direction:column;gap:10px}
+.item{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.item img,.item .ph{width:84px;height:84px;border-radius:10px;object-fit:cover;background:#222a33;display:flex;align-items:center;justify-content:center;font-size:28px;color:#5b6876;flex:none}
+.item .n{font-size:34px;font-weight:800;width:70px;text-align:center}
+.item .d{flex:1}.item .d small{color:var(--mut);display:block}
+.empty{color:var(--mut);text-align:center;padding:40px}
+.note{background:#1b2533;border:1px solid #2a3b52;border-radius:10px;padding:12px;color:#b9c7d8;font-size:14px;margin-bottom:16px}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:12px;width:min(420px,92vw)}
+dialog label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}dialog input{width:100%}
+.prev{width:120px;height:120px;border-radius:12px;object-fit:cover;background:#222a33;display:block;margin:auto}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--warn);color:#000;padding:14px 20px;border-radius:10px;font-weight:700;display:none;align-items:center;gap:12px;z-index:9}
+.toast img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+@media(max-width:600px){header{flex-wrap:wrap}.big{width:100%}.item .n{font-size:24px;width:48px}.item img,.item .ph{width:64px;height:64px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>P7 · Controle de Saída</h1>
+  <div class="tabs">
+    <button data-v="recepcao" class="on">Recepção</button>
+    <button data-v="sala">Sala (Professores)</button>
+    <button data-v="cadastro">Cadastro</button>
+  </div>
+</header>
+<main>
+  <!-- RECEPÇÃO -->
+  <section id="recepcao" class="view on">
+    <div class="note">Responsável chega → recepção digita o <b>número da pulseira/crachá</b> → aparece com foto para o professor na sala (substitui a mensagem no WhatsApp).</div>
+    <form class="bar" id="fChamar">
+      <input class="big" id="numIn" inputmode="numeric" placeholder="Nº" autocomplete="off">
+      <button class="btn">Chamar criança</button>
+    </form>
+    <div id="confirma"></div>
+    <h3>Fila de saída</h3>
+    <div class="fila" id="fila"></div>
+  </section>
+
+  <!-- SALA -->
+  <section id="sala" class="view">
+    <div class="bar">
+      <select id="filtroTurma"></select>
+      <input id="busca" placeholder="Buscar nome ou nº">
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- CADASTRO -->
+  <section id="cadastro" class="view">
+    <div class="bar"><button class="btn" id="novo">+ Nova criança</button></div>
+    <div class="note">Clique na foto de qualquer card para trocar. No celular abre a câmera direto. Cadastre também a foto dos responsáveis autorizados a buscar.</div>
+    <div class="grid" id="gridCad"></div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="fCad">
+    <h3 style="margin-top:0">Criança</h3>
+    <img class="prev" id="prevC" alt="">
+    <label>Foto da criança</label><input type="file" accept="image/*" capture="environment" id="fotoC">
+    <label>Número (pulseira/crachá)</label><input id="cNum" required inputmode="numeric">
+    <label>Nome</label><input id="cNome" required>
+    <label>Turma</label><input id="cTurma" placeholder="Ex: Tweens 7-9">
+    <label>Responsável autorizado</label><input id="rNome" placeholder="Nome / parentesco">
+    <label>Foto do responsável</label><input type="file" accept="image/*" capture="environment" id="fotoR">
+    <div class="bar" style="margin-top:16px;justify-content:flex-end">
+      <button class="btn gh" value="cancel" formnovalidate>Cancelar</button>
+      <button class="btn" value="ok" id="salvar">Salvar</button>
+    </div>
+  </form>
+</dialog>
+<input type="file" accept="image/*" capture="environment" id="trocaFoto" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+const K='p7saida';
+let db;
+try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!db)db={kids:[
+ {id:1,num:'35',nome:'Maria Eduarda',turma:'Tweens 10-12',foto:'',resp:'Mãe - Ana',fotoR:'',st:0},
+ {id:2,num:'111',nome:'Pedro Henrique',turma:'Tweens 7-9',foto:'',resp:'Pai - Carlos',fotoR:'',st:0},
+ {id:3,num:'113',nome:'Sofia Lima',turma:'Tweens 7-9',foto:'',resp:'Avó - Rosa',fotoR:'',st:0},
+ {id:4,num:'115',nome:'Lucas Souza',turma:'Tweens 7-9',foto:'',resp:'Mãe - Júlia',fotoR:'',st:0},
+ {id:5,num:'112',nome:'Mateus Alves',turma:'Tweens 10-12',foto:'',resp:'Pai - Marcos',fotoR:'',st:0},
+ {id:6,num:'32',nome:'Heloísa',turma:'Tweens 10-12',foto:'',resp:'Mãe - Paula',fotoR:'',st:0},
+ {id:7,num:'34',nome:'Letícia',turma:'Tweens 10-12',foto:'',resp:'Mãe - Paula',fotoR:'',st:0},
+ {id:8,num:'36',nome:'Gabriel Costa',turma:'Tweens 7-9',foto:'',resp:'Tio - João',fotoR:'',st:0}
+],fila:[]};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
+const $=s=>document.querySelector(s);
+const ini=n=>n.split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+const img=(src,n,cls='foto')=>src?`<img class="${cls}" src="${src}" alt="">`:`<div class="${cls==='foto'?'foto':'ph'}">${ini(n)}</div>`;
+const ST=['Em sala','Chamada','Liberada'];
+const hora=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+
+// resize foto p/ não pesar
+function lerFoto(file,cb){const r=new FileReader();r.onload=e=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),s=400/Math.max(i.width,i.height);c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};i.src=e.target.result};r.readAsDataURL(file)}
+
+function render(){
+  // turmas
+  const turmas=[...new Set(db.kids.map(k=>k.turma))];
+  const sel=$('#filtroTurma'),cur=sel.value;
+  sel.innerHTML='<option value="">Todas as turmas</option>'+turmas.map(t=>`<option ${t===cur?'selected':''}>${t}</option>`).join('');
+  // sala
+  const q=$('#busca').value.toLowerCase();
+  const lista=db.kids.filter(k=>(!sel.value||k.turma===sel.value)&&(!q||k.nome.toLowerCase().includes(q)||k.num.includes(q)))
+    .sort((a,b)=>(a.st===1?-1:0)-(b.st===1?-1:0));
+  $('#grid').innerHTML=lista.map(k=>`
+    <div class="card ${k.st===1?'chamada':k.st===2?'saiu':''}">
+      ${img(k.foto,k.nome)}
+      <span class="num">${k.num}</span><span class="st s${k.st}">${ST[k.st]}</span>
+      <div class="info"><b>${k.nome}</b><small>${k.turma}</small>
+        <div class="resp">${img(k.fotoR,k.resp,'av')}<small>${k.resp}</small></div></div>
+      <div class="acts">${k.st===1?`<button class="btn ok" onclick="liberar(${k.id})">✓ Enviada</button>`:''}</div>
+    </div>`).join('')||'<div class="empty">Nenhuma criança</div>';
+  // cadastro
+  $('#gridCad').innerHTML=db.kids.map(k=>`
+    <div class="card"><div onclick="trocar(${k.id})">${img(k.foto,k.nome)}</div>
+      <span class="num">${k.num}</span>
+      <div class="info"><b>${k.nome}</b><small>${k.turma} · ${k.resp}</small></div>
+      <div class="acts"><button class="btn gh" onclick="editar(${k.id})">Editar</button><button class="btn gh" onclick="remover(${k.id})">Excluir</button></div>
+    </div>`).join('');
+  // fila
+  $('#fila').innerHTML=db.fila.slice().reverse().map(f=>{const k=db.kids.find(x=>x.id===f.id);if(!k)return'';return`
+    <div class="item">${k.foto?`<img src="${k.foto}">`:`<div class="ph">${ini(k.nome)}</div>`}
+      <div class="n">${k.num}</div>
+      <div class="d"><b>${k.nome}</b><small>${k.turma} · chamada ${f.h}</small><small>Busca: ${k.resp}</small></div>
+      <span class="st s${k.st}" style="position:static">${ST[k.st]}</span></div>`}).join('')||'<div class="empty">Nenhuma criança chamada</div>';
+}
+
+$('#fChamar').onsubmit=e=>{
+  e.preventDefault();const n=$('#numIn').value.trim();
+  const k=db.kids.find(x=>x.num===n);
+  if(!k){$('#confirma').innerHTML=`<div class="note" style="border-color:var(--bad)">Nº ${n} não encontrado</div>`;return}
+  if(k.st===0){k.st=1;db.fila.push({id:k.id,h:hora()});save();toast(k)}
+  $('#confirma').innerHTML=`<div class="item" style="border-color:var(--warn)">${k.foto?`<img src="${k.foto}">`:`<div class="ph">${ini(k.nome)}</div>`}<div class="n">${k.num}</div><div class="d"><b>${k.nome}</b><small>Confira a foto com o responsável: ${k.resp}</small></div>${k.fotoR?`<img src="${k.fotoR}">`:''}</div>`;
+  $('#numIn').value='';render();
+};
+function liberar(id){db.kids.find(k=>k.id===id).st=2;save();render()}
+function toast(k){const t=$('#toast');t.innerHTML=`${k.foto?`<img src="${k.foto}">`:''} 🔔 ${k.num} – ${k.nome} chamada para saída`;t.style.display='flex';setTimeout(()=>t.style.display='none',4000)}
+
+let editId=null,tmpC='',tmpR='';
+$('#novo').onclick=()=>{editId=null;tmpC=tmpR='';$('#fCad').reset();$('#prevC').src='';$('#dlg').showModal()};
+function editar(id){const k=db.kids.find(x=>x.id===id);editId=id;tmpC=k.foto;tmpR=k.fotoR;
+  $('#cNum').value=k.num;$('#cNome').value=k.nome;$('#cTurma').value=k.turma;$('#rNome').value=k.resp;$('#prevC').src=k.foto||'';$('#dlg').showModal()}
+function remover(id){if(confirm('Excluir?')){db.kids=db.kids.filter(k=>k.id!==id);save();render()}}
+$('#fotoC').onchange=e=>e.target.files[0]&&lerFoto(e.target.files[0],d=>{tmpC=d;$('#prevC').src=d});
+$('#fotoR').onchange=e=>e.target.files[0]&&lerFoto(e.target.files[0],d=>tmpR=d);
+$('#dlg').onclose=()=>{
+  if($('#dlg').returnValue!=='ok')return;
+  const o={num:$('#cNum').value.trim(),nome:$('#cNome').value.trim(),turma:$('#cTurma').value.trim()||'Sem turma',resp:$('#rNome').value.trim(),foto:tmpC,fotoR:tmpR};
+  if(editId)Object.assign(db.kids.find(k=>k.id===editId),o);else db.kids.push({id:Date.now(),st:0,...o});
+  save();render()};
+let trocaId=null;
+function trocar(id){trocaId=id;$('#trocaFoto').click()}
+$('#trocaFoto').onchange=e=>e.target.files[0]&&lerFoto(e.target.files[0],d=>{db.kids.find(k=>k.id===trocaId).foto=d;save();render();e.target.value=''});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button,.view').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');$('#'+b.dataset.v).classList.add('on')});
+$('#filtroTurma').onchange=render;$('#busca').oninput=render;
+render();
+</script>
+</body>
+</html>
