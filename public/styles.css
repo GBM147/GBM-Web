@@ -418,7 +418,7 @@ html.intro { overflow: hidden; }
 html.intro .intro-loader { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--ink); color: var(--paper); animation: intro-failsafe 0s linear 3.2s forwards; }
 @keyframes intro-failsafe { to { visibility: hidden; } }
 .intro-inner { display: grid; justify-items: center; gap: 22px; }
-.intro-mark { width: 96px; height: 96px; fill: none; stroke: var(--orange); stroke-width: 4.5; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.intro-mark { width: 96px; height: 96px; fill: none; stroke: var(--orange); stroke-width: 5.8; stroke-dasharray: 1; stroke-dashoffset: 1; }
 .intro-count { font-family: var(--heading); font-size: 15px; font-weight: 600; letter-spacing: .2em; color: #bdbdb2; font-variant-numeric: tabular-nums; }
 
 /* Cursor ring (mouse only) */

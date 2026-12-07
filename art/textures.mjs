@@ -35,13 +35,15 @@ try {
       context.fillRect(0, 0, width, height);
       context.save();
       context.translate(width / 2 - 140, height / 2 - 220);
-      context.scale(7, 7);
+      context.scale(2.8, 2.8);
       context.strokeStyle = mask ? "#fff" : "#e65a32";
-      context.lineWidth = 5;
-      context.stroke(new Path2D("M28 10a14 14 0 1 0 5 14H20"));
-      context.lineWidth = 4;
-      context.stroke(new Path2D("M25 4h11v11"));
-      context.stroke(new Path2D("m24 16 12-12"));
+      // The GBM "G": same paths as #brand-mark in public/index.html (100-unit box).
+      context.lineWidth = 5.8;
+      for (const path of [
+        "M71.49 15.41A43.16 43.16 0 1 0 91.14 51.61H48.2",
+        "M76.62 51.61A28.64 28.64 0 1 1 68.73 31.86L95.38 5.23",
+        "M77.43 5.23H95.38V22.77"
+      ]) context.stroke(new Path2D(path));
       context.restore();
       context.fillStyle = mask ? "#fff" : "#f6f4ee";
       context.font = '700 108px "Manrope", sans-serif';

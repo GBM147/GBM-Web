@@ -89,6 +89,13 @@ function canvasTexture(width, height, draw) {
   return texture;
 }
 
+// The GBM "G" (same paths as #brand-mark in public/index.html, in a 100-unit box).
+const BRAND_MARK = [
+  "M71.49 15.41A43.16 43.16 0 1 0 91.14 51.61H48.2",
+  "M76.62 51.61A28.64 28.64 0 1 1 68.73 31.86L95.38 5.23",
+  "M77.43 5.23H95.38V22.77"
+];
+
 // GBM symbol on the back of the phone, drawn from the same paths as #brand-mark.
 // mask = true draws the roughness map instead: frosted glass all over, the logo polished.
 const backTexture = (mask = false) => {
@@ -110,13 +117,10 @@ const backCanvas = (mask) => canvasTexture(512, 1054, (context, width, height) =
   }
   context.save();
   context.translate(width / 2 - 70, height / 2 - 110);
-  context.scale(3.5, 3.5);
+  context.scale(1.4, 1.4);
   context.strokeStyle = mask ? "#141414" : "#e65a32";
-  context.lineWidth = 5;
-  context.stroke(new Path2D("M28 10a14 14 0 1 0 5 14H20"));
-  context.lineWidth = 4;
-  context.stroke(new Path2D("M25 4h11v11"));
-  context.stroke(new Path2D("m24 16 12-12"));
+  context.lineWidth = 5.8;
+  for (const path of BRAND_MARK) context.stroke(new Path2D(path));
   context.restore();
   context.fillStyle = mask ? "#141414" : "#f6f4ee";
   context.font = "700 54px Manrope, sans-serif";
