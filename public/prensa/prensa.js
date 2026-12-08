@@ -13,6 +13,8 @@ const REDUZIR = !CAPTURA && matchMedia("(prefers-reduced-motion: reduce)").match
 const $ = (seletor, raiz = document) => raiz.querySelector(seletor);
 const $$ = (seletor, raiz = document) => [...raiz.querySelectorAll(seletor)];
 const brl = (valor) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Marca os momentos-chave para sincronizar os efeitos sonoros do vídeo (?captura=1).
+const marcar = (tipo) => { if (CAPTURA) (window.__eventos ||= []).push({ tipo, t: performance.now() }); };
 
 // Sorteio com semente: o vídeo de demonstração sai sempre igual.
 let semente = 147;
@@ -240,6 +242,7 @@ function topo() {
     fumaca.splat(x, y, (sorteio() - 0.5) * 50, 40 + sorteio() * 50, quantidade * dt * 60, 0.0011 + sorteio() * 0.0012);
   };
   function baforada() {
+    marcar("prensa");
     if (!fumaca) return;
     const c = caixaTela();
     const r = camadas[3].getBoundingClientRect();
@@ -604,6 +607,7 @@ function monte(carrinho) {
           peca.y = peca.alvo;
           const impacto = peca.vy;
           if (impacto > 380) {
+            if (!peca.tocou) { peca.tocou = true; marcar(peca.nome === "pao-topo" ? "fecha" : "pouso"); }
             peca.vy = -impacto * 0.2;
             peca.vsq += impacto * 0.0011;
             for (let j = i - 1, forca = 0.0006; j >= 0 && forca > 0.0001; j--, forca *= 0.55) pecas[j].vsq += impacto * forca;
