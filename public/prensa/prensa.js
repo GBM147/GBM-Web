@@ -25,21 +25,22 @@ const sorteio = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// Camadas recortadas da foto, em px da foto original. y é o topo da camada medido a
-// partir da base do lanche; seat é onde a próxima camada encosta (fração da altura,
-// a partir do topo); foot é quanto a camada desce além do apoio (fração, a partir de baixo).
-const LARGURA = 1017;
+// Fatias de uma foto real de lanche montado (mesma luz, mesma lente), em px do site.
+// y é o topo da fatia medido a partir da base do lanche: com esses valores as fatias
+// formam exatamente a foto original. seat é onde a fatia de cima encosta (fração da
+// altura, a partir do topo); foot é quanto a fatia desce além do apoio (fração, a partir de baixo).
+const LARGURA = 996;
 const CAMADAS = {
-  "pao-base": { x: 94, y: -282, w: 820, h: 282, seat: 0.38 },
-  alface: { x: 74, y: -671, w: 943, h: 472, seat: 0.4, foot: 0.22 },
-  tomate: { x: 0, y: -963, w: 909, h: 349, seat: 0.42, foot: 0.06 },
-  carne: { x: 117, y: -1196, w: 800, h: 290, seat: 0.3, foot: 0.06 },
-  queijo: { x: 46, y: -1583, w: 945, h: 472, seat: 0.22, foot: 0.42, achata: 0.8 },
-  bacon: { x: 102, y: -1814, w: 882, h: 289, seat: 0.42, foot: 0.3 },
-  "picles-cebola": { x: 26, y: -2083, w: 972, h: 242, seat: 0.55, foot: 0.25 },
-  "pao-topo": { x: 202, y: -2502, w: 730, h: 342, foot: 0.05 }
+  "pao-base": { x: 102, y: -225, w: 801, h: 219, seat: 0.2685, centro: 0.567 },
+  carne: { x: 102, y: -339, w: 852, h: 288, seat: 0.1203, foot: 0.4, centro: 0.343 },
+  bacon: { x: 6, y: -399, w: 948, h: 258, seat: 0.2048, foot: 0.6332, centro: 0.317 },
+  picles: { x: 150, y: -504, w: 804, h: 261, seat: 0.1911, foot: 0.3953, centro: 0.4 },
+  cebola: { x: 129, y: -567, w: 765, h: 189, seat: 0.1789, foot: 0.4028, centro: 0.418 },
+  tomate: { x: 108, y: -729, w: 849, h: 486, seat: 0.1566, foot: 0.5971, centro: 0.314 },
+  alface: { x: 123, y: -768, w: 870, h: 342, seat: 0.1158, foot: 0.6635, centro: 0.287 },
+  "pao-topo": { x: 180, y: -939, w: 693, h: 246, foot: 0.1439, centro: 0.511 }
 };
-const ORDEM = ["pao-base", "alface", "tomate", "carne", "queijo", "bacon", "picles-cebola", "pao-topo"];
+const ORDEM = ["pao-base", "carne", "bacon", "picles", "cebola", "tomate", "alface", "pao-topo"];
 
 function empilhar(ordem) {
   const topos = [];
@@ -60,22 +61,33 @@ function posicionar(img, nome) {
 }
 
 const MENU = [
-  { id: "casa", nome: "Prensa da Casa", preco: 39.9, desc: "Blend 160 g, cheddar, queijo prato, bacon, picles, cebola roxa, tomate e alface." },
-  { id: "classico", nome: "Clássico", preco: 29.9, desc: "Blend 160 g, cheddar, queijo prato, tomate e alface." },
-  { id: "bacon", nome: "Bacon Prensado", preco: 34.9, desc: "Blend 160 g, cheddar, queijo prato, bacon crocante, picles, cebola roxa e alface." },
-  { id: "duplo", nome: "Duplo Cheddar", preco: 38.9, desc: "Dois blends de 160 g com cheddar e queijo prato em dobro." },
-  { id: "triplo", nome: "Triplo Prensa", preco: 46.9, desc: "Três blends de 160 g, queijo em triplo e bacon. Para quem chegou com fome." },
-  { id: "salada", nome: "Salada", preco: 32.9, desc: "Blend 160 g, cheddar, queijo prato, tomate, alface, picles e cebola roxa." }
+  { id: "casa", nome: "Prensa da Casa", preco: 39.9, selo: "Mais pedido", desc: "Pão brioche selado na manteiga, blend 160 g prensado na chapa, queijo prato derretido, bacon crocante, picles da casa, cebola roxa, tomate, alface crespa e molho da casa." },
+  { id: "classico", nome: "Clássico", preco: 26.9, desc: "Pão brioche, blend 160 g prensado na chapa, cheddar derretido e molho da casa. Simples, do jeito que tem que ser." },
+  { id: "bacon", nome: "Bacon Prensado", preco: 31.9, desc: "Pão brioche, blend 160 g, cheddar, tiras de bacon crocante e barbecue da casa." },
+  { id: "salada", nome: "Salada", preco: 29.9, desc: "Pão brioche, blend 160 g, cheddar, alface crespa, tomate, cebola roxa e maionese da casa." },
+  { id: "crispy", nome: "Cebola Crispy", preco: 36.9, selo: "Novo", desc: "Pão brioche, blend 160 g, cheddar, bacon, cebola empanada na hora e maionese defumada." },
+  { id: "frango", nome: "Frango Crocante", preco: 33.9, selo: "Picante", desc: "Pão brioche, sobrecoxa empanada e crocante, queijo prato, alface, tomate, cebola roxa e maionese de pimenta." }
 ];
-const ALTURAS = { casa: 737, classico: 673, bacon: 646, duplo: 670, triplo: 888, salada: 697 };
+// Fotos do cardápio na mesma escala (o pão de baixo tem a mesma largura em todas).
+const FOTOS = { casa: [598, 565], classico: [519, 364], bacon: [687, 361], salada: [492, 402], crispy: [513, 484], frango: [632, 537] };
+const COMBO = { preco: 12.9, desc: "batata frita 150 g + refri lata" };
+const ACOMPANHAMENTOS = [
+  { id: "batata", nome: "Batata frita", preco: 16.9 },
+  { id: "batata-cheddar", nome: "Batata com cheddar e bacon", preco: 24.9, desc: "250 g, cheddar cremoso e bacon picado" },
+  { id: "onion", nome: "Onion rings", preco: 19.9, desc: "8 anéis empanados, com maionese defumada" },
+  { id: "refri", nome: "Refri lata", preco: 6.9, desc: "350 ml: cola, guaraná ou limão" },
+  { id: "suco", nome: "Suco natural", preco: 10.9, desc: "400 ml: laranja, limão ou maracujá" },
+  { id: "shake", nome: "Milkshake de doce de leite", preco: 21.9, desc: "400 ml, com calda e chantilly" }
+];
 const EXTRAS = {
-  carne: { nome: "blend 160 g", preco: 10 },
-  queijo: { nome: "cheddar e prato", preco: 4 },
   bacon: { nome: "bacon", preco: 5 },
+  picles: { nome: "picles", preco: 2 },
+  cebola: { nome: "cebola roxa", preco: 2 },
   tomate: { nome: "tomate", preco: 3 },
-  "picles-cebola": { nome: "picles e cebola roxa", preco: 3 }
+  alface: { nome: "alface", preco: 2 },
+  carne: { nome: "blend extra", preco: 12 }
 };
-const BASE_MONTE = 12;
+const BASE_MONTE = 24;
 const MAX_RECHEIOS = 8;
 const BAIRROS = [
   ["tatuape", "Tatuapé", 5],
@@ -105,16 +117,18 @@ function topo() {
   const giro = $("[data-tilt]");
   const camadas = ORDEM.map((nome) => $(`[data-layer="${nome}"]`, giro));
   const etiquetas = ORDEM.map((nome) => $(`[data-label="${nome}"]`));
+  const CARNE = ORDEM.indexOf("carne");
   const titulo = $("[data-hero-title]");
   const chamada = $("[data-hero-copy]");
   const prensado = $("[data-hero-press]");
   const dica = $("[data-scroll-hint]");
-  const montado = empilhar(ORDEM);
-  const aberto = ORDEM.map((nome) => CAMADAS[nome].y);
-  const alturaMontado = -montado[montado.length - 1];
-  const alturaAberto = -aberto[aberto.length - 1];
-  const GIRO = [-2, 3, -4, 2, -3, 4, -2, 3];
-  const DESVIO = [0, -18, 22, -12, 16, -22, 12, 0];
+  const GAP = 66;
+  const montado = ORDEM.map((nome) => CAMADAS[nome].y);
+  const aberto = ORDEM.map((nome, i) => CAMADAS[nome].y - GAP * i);
+  const alturaMontado = -Math.min(...montado);
+  const alturaAberto = -Math.min(...aberto);
+  const GIRO = [-1.5, 2, -2.5, 1.5, -2, 2.5, -1.5, 2];
+  const DESVIO = [0, -14, 16, -10, 12, -16, 10, 0];
   const PROFUNDO = [-60, -40, -20, 0, 20, 40, 60, 80];
   let k = 1;
 
@@ -124,7 +138,7 @@ function topo() {
     lanche.style.height = `${alturaMontado * k}px`;
   };
   medir();
-  camadas.forEach((img, i) => gsap.set(img, { y: montado[i] * k, scaleY: CAMADAS[ORDEM[i]].achata || 1 }));
+  camadas.forEach((img, i) => gsap.set(img, { y: montado[i] * k }));
 
   // Onde o lanche aberto cabe na tela (sem a chamada de baixo, que some).
   const aberturaAlvo = () => {
@@ -169,7 +183,7 @@ function topo() {
     .to(lanche, { x: () => aberturaAlvo().x, y: () => aberturaAlvo().y, scale: () => aberturaAlvo().escala, duration: 0.32, ease: "power2.inOut" }, 0.04);
   camadas.forEach((img, i) => {
     linha.to(img, {
-      y: () => aberto[i] * k, x: () => DESVIO[i] * k, z: () => PROFUNDO[i] * k, rotation: GIRO[i], scaleY: 1,
+      y: () => aberto[i] * k, x: () => DESVIO[i] * k, z: () => PROFUNDO[i] * k, rotation: GIRO[i],
       duration: 0.32, ease: "power3.inOut"
     }, 0.04 + (ORDEM.length - 1 - i) * 0.008);
   });
@@ -179,7 +193,7 @@ function topo() {
     .to(lanche, { x: 0, y: 0, scale: 1, duration: 0.12, ease: "power2.in" }, 0.74);
   camadas.forEach((img, i) => {
     linha.to(img, {
-      y: () => montado[i] * k, x: 0, z: 0, rotation: 0, scaleY: CAMADAS[ORDEM[i]].achata || 1,
+      y: () => montado[i] * k, x: 0, z: 0, rotation: 0,
       duration: 0.1, ease: "power4.in"
     }, 0.76 + i * 0.002);
   });
@@ -206,15 +220,20 @@ function topo() {
 
   // Etiquetas presas na borda de cada camada.
   const posicionarEtiquetas = () => {
-    if (!(Number(etiquetas[0].style.opacity) > 0.01 || Number(etiquetas[7].style.opacity) > 0.01)) return;
+    if (!etiquetas.some((el) => Number(el.style.opacity) > 0.01)) return;
     const caixa = pin.getBoundingClientRect();
     const celular = caixa.width < 720;
     const traco = celular ? 12 : 34;
+    // de baixo para cima, sem uma etiqueta encostar na outra do mesmo lado
+    const ultimo = { esquerda: Infinity, direita: Infinity };
+    const espaco = celular ? 26 : 38;
     camadas.forEach((img, i) => {
       const etiqueta = etiquetas[i];
       const r = img.getBoundingClientRect();
-      const meio = r.top + r.height * 0.5 - caixa.top;
       const esquerda = !celular && i % 2 === 1;
+      const lado = esquerda ? "esquerda" : "direita";
+      const meio = Math.min(r.top + r.height * CAMADAS[ORDEM[i]].centro - caixa.top, ultimo[lado] - espaco);
+      ultimo[lado] = meio;
       etiqueta.classList.toggle("is-left", esquerda);
       etiqueta.style.setProperty("--line", `${traco}px`);
       const largura = etiqueta.offsetWidth;
@@ -245,7 +264,7 @@ function topo() {
     marcar("prensa");
     if (!fumaca) return;
     const c = caixaTela();
-    const r = camadas[3].getBoundingClientRect();
+    const r = camadas[CARNE].getBoundingClientRect();
     const y = 1 - (r.top + r.height * 0.5 - c.top) / c.height;
     for (let i = 0; i < 6; i++) {
       const lado = i % 2 ? 1 : -1;
@@ -278,8 +297,8 @@ function topo() {
     ultimo = tempo;
     if (!dt) return;
     fumaca.resize();
-    if (sorteio() < 0.75) fonte(camadas[3], 0.7, 0.05, dt);
-    if (sorteio() < 0.45) fonte(camadas[7], 0.5, 0.032, dt);
+    if (sorteio() < 0.75) fonte(camadas[CARNE], 0.7, 0.05, dt);
+    if (sorteio() < 0.45) fonte(camadas[ORDEM.length - 1], 0.5, 0.032, dt);
     fumaca.step(dt);
     fumaca.render(1);
   });
@@ -443,17 +462,25 @@ function cardapio(carrinho) {
   const cartoes = MENU.map((item) => {
     const cartao = document.createElement("article");
     cartao.className = "ring-card";
-    cartao.innerHTML = `<img src="/prensa/img/lanche-${item.id}.webp" alt="${item.nome}" width="568" height="${ALTURAS[item.id]}" loading="lazy" decoding="async"><h3>${item.nome}</h3><p>${brl(item.preco)}</p>`;
+    const [w, h] = FOTOS[item.id];
+    cartao.innerHTML = `${item.selo ? `<span class="ring-tag">${item.selo}</span>` : ""}<img src="/prensa/img/lanche-${item.id}.webp" alt="${item.nome}" width="${w}" height="${h}" style="width:${((w / 760) * 100).toFixed(2)}%" loading="lazy" decoding="async"><h3>${item.nome}</h3><p>${brl(item.preco)}</p>`;
     trilho.append(cartao);
     return cartao;
   });
+  const combo = $("[data-menu-combo]");
+  const selo = $("[data-menu-tag]");
+  const preco = () => MENU[atual].preco + (combo.checked ? COMBO.preco : 0);
+  const mostrarPreco = () => { $("[data-menu-price]").textContent = brl(preco()); };
   const mostrar = (indice) => {
     atual = indice;
     const item = MENU[indice];
     $("[data-menu-name]").textContent = item.nome;
     $("[data-menu-desc]").textContent = item.desc;
-    $("[data-menu-price]").textContent = brl(item.preco);
+    selo.textContent = item.selo || "";
+    selo.hidden = !item.selo;
+    mostrarPreco();
   };
+  combo.addEventListener("change", mostrarPreco);
   const desenhar = () => {
     trilho.style.transform = `translateZ(${-raio}px) rotateY(${estado.rot}deg)`;
     cartoes.forEach((cartao, i) => {
@@ -530,8 +557,21 @@ function cardapio(carrinho) {
   $("[data-ring-next]").addEventListener("click", () => irPara((atual + 1) % N));
   $("[data-menu-add]").addEventListener("click", () => {
     const item = MENU[atual];
-    carrinho.adicionar({ id: item.id, nome: item.nome, preco: item.preco });
+    if (combo.checked) carrinho.adicionar({ id: `${item.id}-combo`, nome: `${item.nome} (combo)`, detalhe: COMBO.desc, preco: preco() });
+    else carrinho.adicionar({ id: item.id, nome: item.nome, preco: item.preco });
   });
+  // Acompanhamentos e bebidas
+  $("[data-sides]").innerHTML = ACOMPANHAMENTOS.filter((a) => a.desc).map((a) => `
+    <li>
+      <div><strong>${a.nome}</strong><span>${a.desc}</span></div>
+      <p>${brl(a.preco)}</p>
+      <button class="side-add" type="button" data-side="${a.id}" aria-label="Adicionar ${a.nome}">+</button>
+    </li>`).join("");
+  $$("[data-side]").forEach((botao) => botao.addEventListener("click", () => {
+    const a = ACOMPANHAMENTOS.find((x) => x.id === botao.dataset.side);
+    carrinho.adicionar({ id: a.id, nome: a.nome, preco: a.preco });
+    gsap.fromTo(botao, { scale: 0.8 }, { scale: 1, duration: 0.35, ease: "back.out(3)" });
+  }));
   addEventListener("resize", medir);
   medir();
   if (!REDUZIR) {
@@ -567,8 +607,7 @@ function monte(carrinho) {
     return img;
   };
   const desenharPeca = (peca) => {
-    const achata = CAMADAS[peca.nome].achata || 1;
-    peca.el.style.transform = `translate3d(0, ${peca.y.toFixed(2)}px, 0) scale(${(1 + peca.sq * 0.5).toFixed(4)}, ${(achata * (1 - peca.sq)).toFixed(4)})`;
+    peca.el.style.transform = `translate3d(0, ${peca.y.toFixed(2)}px, 0) scale(${(1 + peca.sq * 0.5).toFixed(4)}, ${(1 - peca.sq).toFixed(4)})`;
   };
   const recalcular = (animar = true) => {
     k = pilha.clientWidth / LARGURA;
@@ -594,7 +633,7 @@ function monte(carrinho) {
       desenharPeca(peca);
     }
   };
-  ["pao-base", "alface"].forEach((nome) => adicionarPeca(nome, false));
+  ["pao-base", "carne"].forEach((nome) => adicionarPeca(nome, false));
 
   gsap.ticker.add((tempo, delta) => {
     const dt = Math.min(delta / 1000, 1 / 30);
@@ -632,8 +671,8 @@ function monte(carrinho) {
     });
   });
 
-  const preco = () => BASE_MONTE + pecas.reduce((soma, p) => soma + (EXTRAS[p.nome]?.preco || 0), 0);
-  const recheios = () => pecas.filter((p) => EXTRAS[p.nome]).map((p) => p.nome);
+  const recheios = () => pecas.slice(2).filter((p) => EXTRAS[p.nome]).map((p) => p.nome);
+  const preco = () => BASE_MONTE + recheios().reduce((soma, nome) => soma + EXTRAS[nome].preco, 0);
   const descrever = () => {
     const contagem = {};
     recheios().forEach((nome) => { contagem[nome] = (contagem[nome] || 0) + 1; });
@@ -642,7 +681,8 @@ function monte(carrinho) {
   const atualizar = () => {
     const lista = descrever();
     $("[data-build-price]").textContent = brl(preco());
-    $("[data-build-list]").textContent = lista ? `Pão, alface, molho da casa, ${lista}${fechado ? " e pão de cima" : ""}` : `Pão, alface e molho da casa${fechado ? " e pão de cima" : ""}`;
+    const base = "Pão, blend 160 g com queijo prato, molho da casa";
+    $("[data-build-list]").textContent = `${base}${lista ? `, ${lista}` : ""}${fechado ? " e pão de cima" : ""}`;
     $$("[data-add]").forEach((botao) => { botao.disabled = fechado || recheios().length >= MAX_RECHEIOS; });
     $("[data-build-undo]").disabled = pecas.length <= 2;
     $("[data-build-close]").disabled = fechado || !recheios().length;
@@ -697,7 +737,7 @@ const loja = pedido(carrinho);
 topo();
 const anel = cardapio(carrinho);
 const montador = monte(carrinho);
-$("[data-month-add]").addEventListener("click", () => carrinho.adicionar({ id: "mes", nome: "Clássico Brioche (lanche do mês)", preco: 27.9 }));
+$("[data-month-add]").addEventListener("click", () => carrinho.adicionar({ id: "mes", nome: "Bacon & Ervas (lanche do mês)", preco: 29.9 }));
 addEventListener("load", () => ScrollTrigger.refresh());
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
 

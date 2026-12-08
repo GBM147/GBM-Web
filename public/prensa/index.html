@@ -38,14 +38,14 @@
         <div class="burger" data-burger aria-hidden="true">
           <div class="burger-bob" data-bob>
             <div class="burger-tilt" data-tilt>
-              <img class="camada" data-layer="pao-base" src="/prensa/img/camada-pao-base.webp" alt="" width="820" height="282" decoding="async">
-              <img class="camada" data-layer="alface" src="/prensa/img/camada-alface.webp" alt="" width="943" height="472" decoding="async">
-              <img class="camada" data-layer="tomate" src="/prensa/img/camada-tomate.webp" alt="" width="909" height="349" decoding="async">
-              <img class="camada" data-layer="carne" src="/prensa/img/camada-carne.webp" alt="" width="800" height="290" decoding="async">
-              <img class="camada" data-layer="queijo" src="/prensa/img/camada-queijo.webp" alt="" width="945" height="472" decoding="async">
-              <img class="camada" data-layer="bacon" src="/prensa/img/camada-bacon.webp" alt="" width="882" height="289" decoding="async">
-              <img class="camada" data-layer="picles-cebola" src="/prensa/img/camada-picles-cebola.webp" alt="" width="972" height="242" decoding="async">
-              <img class="camada" data-layer="pao-topo" src="/prensa/img/camada-pao-topo.webp" alt="" width="730" height="342" decoding="async" fetchpriority="high">
+              <img class="camada" data-layer="pao-base" src="/prensa/img/camada-pao-base.webp" alt="" width="801" height="219" decoding="async">
+              <img class="camada" data-layer="carne" src="/prensa/img/camada-carne.webp" alt="" width="852" height="288" decoding="async">
+              <img class="camada" data-layer="bacon" src="/prensa/img/camada-bacon.webp" alt="" width="948" height="258" decoding="async">
+              <img class="camada" data-layer="picles" src="/prensa/img/camada-picles.webp" alt="" width="804" height="261" decoding="async">
+              <img class="camada" data-layer="cebola" src="/prensa/img/camada-cebola.webp" alt="" width="765" height="189" decoding="async">
+              <img class="camada" data-layer="tomate" src="/prensa/img/camada-tomate.webp" alt="" width="849" height="486" decoding="async" fetchpriority="high">
+              <img class="camada" data-layer="alface" src="/prensa/img/camada-alface.webp" alt="" width="870" height="342" decoding="async">
+              <img class="camada" data-layer="pao-topo" src="/prensa/img/camada-pao-topo.webp" alt="" width="693" height="246" decoding="async" fetchpriority="high">
             </div>
           </div>
           <div class="burger-shadow" data-shadow></div>
@@ -54,13 +54,13 @@
         <canvas class="smoke" data-smoke aria-hidden="true"></canvas>
 
         <ul class="hero-labels" data-labels aria-label="O que vai no Prensa da Casa">
-          <li data-label="pao-topo"><b>Pão brioche</b> <span>com gergelim, selado na manteiga</span></li>
-          <li data-label="picles-cebola"><b>Picles e cebola roxa</b> <span>feitos aqui na casa</span></li>
-          <li data-label="bacon"><b>Bacon crocante</b> <span>fatiado fino</span></li>
-          <li data-label="queijo"><b>Cheddar e prato</b> <span>derretendo por cima</span></li>
-          <li data-label="carne"><b>Blend 160 g</b> <span>prensado na chapa quente</span></li>
-          <li data-label="tomate"><b>Tomate</b> <span>fresco, em rodelas</span></li>
+          <li data-label="pao-topo"><b>Pão brioche</b> <span>selado na manteiga</span></li>
           <li data-label="alface"><b>Alface crespa</b> <span>lavada no dia</span></li>
+          <li data-label="tomate"><b>Tomate</b> <span>fresco, em rodelas</span></li>
+          <li data-label="cebola"><b>Cebola roxa</b> <span>em rodelas finas</span></li>
+          <li data-label="picles"><b>Picles</b> <span>feito aqui na casa</span></li>
+          <li data-label="bacon"><b>Bacon crocante</b> <span>fatiado fino</span></li>
+          <li data-label="carne"><b>Blend 160 g</b> <span>prensado, com queijo prato</span></li>
           <li data-label="pao-base"><b>Pão de baixo</b> <span>tostado para não encharcar</span></li>
         </ul>
 
@@ -89,12 +89,31 @@
       <div class="menu-detail" data-menu-detail aria-live="polite">
         <button class="ring-nav" type="button" data-ring-prev aria-label="Lanche anterior">‹</button>
         <div class="menu-info">
+          <p class="menu-tag" data-menu-tag hidden></p>
           <h3 data-menu-name>Prensa da Casa</h3>
           <p data-menu-desc></p>
+          <label class="combo">
+            <input type="checkbox" data-menu-combo>
+            <span class="combo-box" aria-hidden="true"></span>
+            <span class="combo-text"><b>Fazer combo <em>+ R$ 12,90</em></b> batata frita 150 g e refri lata</span>
+          </label>
           <p class="menu-price" data-menu-price></p>
           <button class="btn btn-primary" type="button" data-menu-add>Adicionar ao pedido</button>
         </div>
         <button class="ring-nav" type="button" data-ring-next aria-label="Próximo lanche">›</button>
+      </div>
+      <div class="sides" aria-labelledby="sides-title">
+        <h3 class="sides-title" id="sides-title">Acompanhamentos e bebidas</h3>
+        <article class="side-hero">
+          <img src="/prensa/img/acomp-batata.webp" alt="Porção de batata frita" width="504" height="262" loading="lazy" decoding="async">
+          <div>
+            <h4>Batata frita</h4>
+            <p>Palito, frita duas vezes, sal e páprica. 250 g.</p>
+          </div>
+          <p class="side-price">R$ 16,90</p>
+          <button class="side-add" type="button" data-side="batata" aria-label="Adicionar batata frita">+</button>
+        </article>
+        <ul class="side-list" data-sides></ul>
       </div>
     </section>
 
@@ -102,7 +121,7 @@
       <header class="section-head">
         <p class="eyebrow">Monte o seu</p>
         <h2 id="build-title">Do seu jeito, camada por camada.</h2>
-        <p class="section-sub">Começa com pão, alface e molho da casa. O resto é com você.</p>
+        <p class="section-sub">Começa com pão, blend 160 g com queijo prato e molho da casa. O resto é com você.</p>
       </header>
       <div class="build-layout">
         <div class="build-stage" data-build-stage>
@@ -112,19 +131,20 @@
         </div>
         <div class="build-panel">
           <div class="build-options" role="group" aria-label="Ingredientes">
-            <button type="button" class="chip" data-add="carne"><span>Blend 160 g</span><small>+ R$ 10,00</small></button>
-            <button type="button" class="chip" data-add="queijo"><span>Cheddar e prato</span><small>+ R$ 4,00</small></button>
             <button type="button" class="chip" data-add="bacon"><span>Bacon</span><small>+ R$ 5,00</small></button>
+            <button type="button" class="chip" data-add="picles"><span>Picles</span><small>+ R$ 2,00</small></button>
+            <button type="button" class="chip" data-add="cebola"><span>Cebola roxa</span><small>+ R$ 2,00</small></button>
             <button type="button" class="chip" data-add="tomate"><span>Tomate</span><small>+ R$ 3,00</small></button>
-            <button type="button" class="chip" data-add="picles-cebola"><span>Picles e cebola roxa</span><small>+ R$ 3,00</small></button>
+            <button type="button" class="chip" data-add="alface"><span>Alface</span><small>+ R$ 2,00</small></button>
+            <button type="button" class="chip" data-add="carne"><span>Blend extra</span><small>+ R$ 12,00</small></button>
           </div>
           <div class="build-actions">
             <button type="button" class="btn btn-ghost" data-build-undo disabled>Desfazer</button>
             <button type="button" class="btn btn-ghost" data-build-close>Fechar com o pão</button>
           </div>
-          <p class="build-list" data-build-list>Pão, alface e molho da casa</p>
+          <p class="build-list" data-build-list>Pão, blend 160 g com queijo prato e molho da casa</p>
           <div class="build-total">
-            <p><span>Seu lanche</span><strong data-build-price>R$ 12,00</strong></p>
+            <p><span>Seu lanche</span><strong data-build-price>R$ 24,00</strong></p>
             <button type="button" class="btn btn-primary" data-build-add disabled>Adicionar ao pedido</button>
           </div>
         </div>
@@ -134,13 +154,13 @@
     <section class="month" id="mes" aria-labelledby="month-title">
       <div class="month-card">
         <div class="month-visual" data-month aria-hidden="true">
-          <img src="/prensa/img/lanche-do-mes.webp" alt="" width="798" height="1400" loading="lazy" decoding="async">
+          <img src="/prensa/img/lanche-do-mes.webp" alt="" width="942" height="816" loading="lazy" decoding="async">
         </div>
         <div class="month-copy">
           <p class="eyebrow">Lanche do mês · dezembro</p>
-          <h2 id="month-title">Clássico Brioche</h2>
-          <p>Blend com cheddar, tomate, cebola e alface no brioche com gergelim. Só este mês.</p>
-          <p class="month-price"><s>R$ 34,90</s> <strong>R$ 27,90</strong></p>
+          <h2 id="month-title">Bacon &amp; Ervas</h2>
+          <p>Blend 160 g, queijo prato, bacon crocante, tomate, cebola roxa, alface e maionese de ervas da casa no pão brioche. Só em dezembro.</p>
+          <p class="month-price"><s>R$ 36,90</s> <strong>R$ 29,90</strong></p>
           <button class="btn btn-primary" type="button" data-month-add>Quero esse</button>
         </div>
       </div>
@@ -167,7 +187,7 @@
     <p class="footer-logo">Prensa</p>
     <p>Prensa Smash Burger é uma marca fictícia. Este é um site demonstrativo criado pela GBM Web: nenhum pedido é enviado.</p>
     <p class="footer-gbm">Quer um site assim para o seu negócio? <a href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20da%20Prensa%20Smash%20Burger%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Fale com a GBM Web</a></p>
-    <p class="credits">Fotos: Pablo Merchán Montes e Alexander Startsev (Unsplash), recortadas pela GBM Web.</p>
+    <p class="credits">Fotos: Jonathan Borba (Pexels), recortadas pela GBM Web.</p>
   </footer>
 
   <button class="cart-bar" type="button" data-cart-bar hidden>
