@@ -470,6 +470,8 @@ export function initAnimations({ skipIntro = false } = {}) {
       // 2. Plans: an opening and one plan per step; the price counts up as it arrives.
       let plans = null;
       let swarm = null;
+      let leave = null;
+      let swarmValue = () => 0;
       if (pricing?.querySelector(".story-stage")) {
         const panels = [...pricing.querySelectorAll(".story-panel")];
         const windows = [[0, 0.18], [0.24, 0.43], [0.49, 0.68], [0.74, 1]];
@@ -490,11 +492,13 @@ export function initAnimations({ skipIntro = false } = {}) {
             const stage = pricing.querySelector(".story-stage");
             if (stage && amounts.length === panels.length - 1) {
               swarm = createSwarm(stage, { words: amounts, colors: ["#ede8df", "#e65a32", "#d9b27c"], small: !isDesktop, signal });
-              const flight = { v: 0 };
-              panels.slice(1).forEach((panel, index) => {
-                const [enter] = windows[index + 1];
-                timeline.fromTo(flight, { v: index }, { v: index + 1, duration: 0.12, ease: "none", immediateRender: false, onUpdate: () => swarm.set(flight.v) }, enter - 0.05);
-              });
+              // The swarm follows the timeline's own time (and, past the pin, the way out), never a
+              // tweened value: GSAP renders every tween at its start when it builds or refreshes,
+              // and the last flight (500 → 700) used to leave "500" drawn over the opening.
+              const flights = windows.slice(1).map(([enter]) => enter - 0.05);
+              const flightAt = (time) => flights.reduce((v, start, index) => (time >= start ? index + Math.min(1, (time - start) / 0.12) : v), 0);
+              swarmValue = () => (leave?.progress > 0 ? amounts.length + leave.progress : flightAt(timeline.time()));
+              flights.forEach((start) => timeline.to({}, { duration: 0.12, onUpdate: () => swarm.set(swarmValue()) }, start));
             }
           }
         });
@@ -503,7 +507,7 @@ export function initAnimations({ skipIntro = false } = {}) {
         // After the scene, the last plan leaves through the top: its texts evaporate and the
         // swarm scatters the price away.
         const lastAmount = amounts[amounts.length - 1];
-        if (swarm && lastAmount) leaveAfterPin(ScrollTrigger, plans, lastAmount, (progress) => swarm.set(amounts.length + progress));
+        if (swarm && lastAmount) leave = leaveAfterPin(ScrollTrigger, plans, lastAmount, () => swarm.set(swarmValue()));
         restorers.push(plans.cleanup, () => {
           captions.reset();
           swarm?.destroy();
@@ -552,10 +556,12 @@ export function initAnimations({ skipIntro = false } = {}) {
       if (hero) hero.section = heroSection;
       if (plans) plans.section = pricing;
       if (contact) contact.section = contactSection;
-      // Layout changed (resize, fonts): measure the titles and prices again.
+      // Layout changed (resize, fonts): measure the titles and prices again, and put the swarm
+      // back where the scene really is.
       const refreshEffects = () => {
         [hero, plans, contact].forEach((story) => story?.evaporator.refresh());
         swarm?.refresh();
+        swarm?.set(swarmValue());
       };
       ScrollTrigger.addEventListener("refresh", refreshEffects);
       restorers.push(() => ScrollTrigger.removeEventListener("refresh", refreshEffects));
