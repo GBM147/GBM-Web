@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Prensa Smash Burger · site demonstrativo da GBM Web</title>
+  <meta name="description" content="Prensa Smash Burger é uma hamburgueria fictícia da Zona Leste de São Paulo. Site demonstrativo criado pela GBM Web, com cardápio 3D, monte seu lanche e pedido pelo WhatsApp.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#120f0d">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120f0d'/%3E%3Cpath d='M14 30c0-10 8-16 18-16s18 6 18 16z' fill='%23e0a04a'/%3E%3Crect x='12' y='33' width='40' height='6' rx='3' fill='%23f2b632'/%3E%3Crect x='14' y='41' width='36' height='7' rx='3.5' fill='%235a2e1c'/%3E%3Cpath d='M14 51h36c0 4-4 6-8 6H22c-4 0-8-2-8-6z' fill='%23e0a04a'/%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/prensa/img/camada-pao-topo.webp" as="image">
+  <link rel="stylesheet" href="/prensa/prensa.css">
+</head>
+<body>
+  <a class="skip" href="#cardapio">Pular para o cardápio</a>
+
+  <p class="demo-strip">Site demonstrativo da <a href="https://gbm-web.netlify.app/" target="_blank" rel="noopener">GBM Web</a> · a Prensa é fictícia</p>
+
+  <header class="topbar">
+    <a class="logo" href="#topo" aria-label="Prensa Smash Burger, voltar ao topo">
+      <span class="logo-word">Prensa</span>
+      <span class="logo-sub">Smash Burger</span>
+    </a>
+    <p class="status" data-status><span class="status-dot"></span><span data-status-text>Aberto agora</span></p>
+    <button class="cart-button" type="button" data-cart-open aria-label="Abrir pedido">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1.2 11.2a2 2 0 0 1-2 1.8H9.2a2 2 0 0 1-2-1.8L6 7Zm3 0V6a3 3 0 0 1 6 0v1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="cart-count" data-cart-count>0</span>
+    </button>
+  </header>
+
+  <main>
+    <section class="hero" id="topo" data-hero>
+      <div class="hero-pin" data-hero-pin>
+        <div class="hero-glow" aria-hidden="true"></div>
+        <h1 class="hero-title" data-hero-title><span class="sr-only">Prensa Smash Burger</span><span aria-hidden="true">Prensa</span></h1>
+
+        <div class="burger" data-burger aria-hidden="true">
+          <div class="burger-bob" data-bob>
+            <div class="burger-tilt" data-tilt>
+              <img class="camada" data-layer="pao-base" src="/prensa/img/camada-pao-base.webp" alt="" width="820" height="282" decoding="async">
+              <img class="camada" data-layer="alface" src="/prensa/img/camada-alface.webp" alt="" width="943" height="472" decoding="async">
+              <img class="camada" data-layer="tomate" src="/prensa/img/camada-tomate.webp" alt="" width="909" height="349" decoding="async">
+              <img class="camada" data-layer="carne" src="/prensa/img/camada-carne.webp" alt="" width="800" height="290" decoding="async">
+              <img class="camada" data-layer="queijo" src="/prensa/img/camada-queijo.webp" alt="" width="945" height="472" decoding="async">
+              <img class="camada" data-layer="bacon" src="/prensa/img/camada-bacon.webp" alt="" width="882" height="289" decoding="async">
+              <img class="camada" data-layer="picles-cebola" src="/prensa/img/camada-picles-cebola.webp" alt="" width="972" height="242" decoding="async">
+              <img class="camada" data-layer="pao-topo" src="/prensa/img/camada-pao-topo.webp" alt="" width="730" height="342" decoding="async" fetchpriority="high">
+            </div>
+          </div>
+          <div class="burger-shadow" data-shadow></div>
+        </div>
+
+        <canvas class="smoke" data-smoke aria-hidden="true"></canvas>
+
+        <ul class="hero-labels" data-labels aria-label="O que vai no Prensa da Casa">
+          <li data-label="pao-topo"><b>Pão brioche</b> <span>com gergelim, selado na manteiga</span></li>
+          <li data-label="picles-cebola"><b>Picles e cebola roxa</b> <span>feitos aqui na casa</span></li>
+          <li data-label="bacon"><b>Bacon crocante</b> <span>fatiado fino</span></li>
+          <li data-label="queijo"><b>Cheddar e prato</b> <span>derretendo por cima</span></li>
+          <li data-label="carne"><b>Blend 160 g</b> <span>prensado na chapa quente</span></li>
+          <li data-label="tomate"><b>Tomate</b> <span>fresco, em rodelas</span></li>
+          <li data-label="alface"><b>Alface crespa</b> <span>lavada no dia</span></li>
+          <li data-label="pao-base"><b>Pão de baixo</b> <span>tostado para não encharcar</span></li>
+        </ul>
+
+        <div class="hero-copy" data-hero-copy>
+          <p class="eyebrow">Smash burger · Zona Leste de SP</p>
+          <p class="hero-lead">Carne prensada na chapa quente até a borda ficar crocante.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#cardapio">Ver cardápio</a>
+            <a class="btn btn-ghost" href="#monte">Monte o seu</a>
+          </div>
+        </div>
+        <p class="hero-press" data-hero-press aria-hidden="true">Prensado<br>na hora.</p>
+        <p class="scroll-hint" data-scroll-hint aria-hidden="true"><span></span>Role para desmontar</p>
+      </div>
+    </section>
+
+    <section class="menu" id="cardapio" aria-labelledby="menu-title">
+      <header class="section-head">
+        <p class="eyebrow">Cardápio</p>
+        <h2 id="menu-title">Gira, escolhe, pede.</h2>
+        <p class="section-sub">Arraste para girar. Todos vêm com pão brioche e molho da casa.</p>
+      </header>
+      <div class="ring-stage" data-ring tabindex="0" aria-roledescription="carrossel" aria-label="Lanches do cardápio. Use as setas para girar.">
+        <div class="ring" data-ring-track></div>
+      </div>
+      <div class="menu-detail" data-menu-detail aria-live="polite">
+        <button class="ring-nav" type="button" data-ring-prev aria-label="Lanche anterior">‹</button>
+        <div class="menu-info">
+          <h3 data-menu-name>Prensa da Casa</h3>
+          <p data-menu-desc></p>
+          <p class="menu-price" data-menu-price></p>
+          <button class="btn btn-primary" type="button" data-menu-add>Adicionar ao pedido</button>
+        </div>
+        <button class="ring-nav" type="button" data-ring-next aria-label="Próximo lanche">›</button>
+      </div>
+    </section>
+
+    <section class="build" id="monte" aria-labelledby="build-title">
+      <header class="section-head">
+        <p class="eyebrow">Monte o seu</p>
+        <h2 id="build-title">Do seu jeito, camada por camada.</h2>
+        <p class="section-sub">Começa com pão, alface e molho da casa. O resto é com você.</p>
+      </header>
+      <div class="build-layout">
+        <div class="build-stage" data-build-stage>
+          <div class="build-stack" data-build-stack aria-hidden="true"></div>
+          <div class="build-plate" aria-hidden="true"></div>
+          <p class="build-hint" data-build-hint>Toque nos ingredientes</p>
+        </div>
+        <div class="build-panel">
+          <div class="build-options" role="group" aria-label="Ingredientes">
+            <button type="button" class="chip" data-add="carne"><span>Blend 160 g</span><small>+ R$ 10,00</small></button>
+            <button type="button" class="chip" data-add="queijo"><span>Cheddar e prato</span><small>+ R$ 4,00</small></button>
+            <button type="button" class="chip" data-add="bacon"><span>Bacon</span><small>+ R$ 5,00</small></button>
+            <button type="button" class="chip" data-add="tomate"><span>Tomate</span><small>+ R$ 3,00</small></button>
+            <button type="button" class="chip" data-add="picles-cebola"><span>Picles e cebola roxa</span><small>+ R$ 3,00</small></button>
+          </div>
+          <div class="build-actions">
+            <button type="button" class="btn btn-ghost" data-build-undo disabled>Desfazer</button>
+            <button type="button" class="btn btn-ghost" data-build-close>Fechar com o pão</button>
+          </div>
+          <p class="build-list" data-build-list>Pão, alface e molho da casa</p>
+          <div class="build-total">
+            <p><span>Seu lanche</span><strong data-build-price>R$ 12,00</strong></p>
+            <button type="button" class="btn btn-primary" data-build-add disabled>Adicionar ao pedido</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="month" id="mes" aria-labelledby="month-title">
+      <div class="month-card">
+        <div class="month-visual" data-month aria-hidden="true">
+          <img src="/prensa/img/lanche-do-mes.webp" alt="" width="798" height="1400" loading="lazy" decoding="async">
+        </div>
+        <div class="month-copy">
+          <p class="eyebrow">Lanche do mês · dezembro</p>
+          <h2 id="month-title">Clássico Brioche</h2>
+          <p>Blend com cheddar, tomate, cebola e alface no brioche com gergelim. Só este mês.</p>
+          <p class="month-price"><s>R$ 34,90</s> <strong>R$ 27,90</strong></p>
+          <button class="btn btn-primary" type="button" data-month-add>Quero esse</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="delivery" id="entrega" aria-labelledby="delivery-title">
+      <header class="section-head">
+        <p class="eyebrow">Entrega e retirada</p>
+        <h2 id="delivery-title">Quentinho na Zona Leste.</h2>
+      </header>
+      <div class="delivery-grid">
+        <ul class="fees" data-fees></ul>
+        <div class="delivery-info">
+          <p><strong>Pedido mínimo</strong> R$ 30,00 para entrega</p>
+          <p><strong>Retirada no balcão</strong> sem taxa</p>
+          <p><strong>Tempo médio</strong> 30 a 45 minutos</p>
+          <p><strong>Horário</strong> todos os dias, das 11h30 às 23h30</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-logo">Prensa</p>
+    <p>Prensa Smash Burger é uma marca fictícia. Este é um site demonstrativo criado pela GBM Web: nenhum pedido é enviado.</p>
+    <p class="footer-gbm">Quer um site assim para o seu negócio? <a href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20da%20Prensa%20Smash%20Burger%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Fale com a GBM Web</a></p>
+    <p class="credits">Fotos: Pablo Merchán Montes e Alexander Startsev (Unsplash), recortadas pela GBM Web.</p>
+  </footer>
+
+  <button class="cart-bar" type="button" data-cart-bar hidden>
+    <span data-cart-bar-count>1 item</span>
+    <strong data-cart-bar-total>R$ 0,00</strong>
+    <span class="cart-bar-cta">Ver pedido</span>
+  </button>
+
+  <dialog class="sheet" data-cart aria-labelledby="cart-title">
+    <form method="dialog" class="sheet-inner" data-cart-form novalidate>
+      <header class="sheet-head">
+        <h2 id="cart-title">Seu pedido</h2>
+        <button type="submit" value="close" class="icon-button" aria-label="Fechar" formnovalidate>×</button>
+      </header>
+      <ul class="cart-items" data-cart-items></ul>
+      <p class="cart-empty" data-cart-empty>Seu pedido está vazio. Escolha um lanche no cardápio.</p>
+      <div class="cart-fields" data-cart-fields>
+        <label>Como você quer receber?
+          <select name="bairro" data-bairro></select>
+        </label>
+        <label>Seu nome
+          <input name="nome" autocomplete="name" required placeholder="Ex.: Ana">
+        </label>
+        <label data-endereco>Endereço com número
+          <input name="endereco" autocomplete="street-address" placeholder="Rua, número e complemento">
+        </label>
+        <fieldset class="pay">
+          <legend>Pagamento</legend>
+          <label><input type="radio" name="pagamento" value="Pix" checked> Pix</label>
+          <label><input type="radio" name="pagamento" value="Cartão na entrega"> Cartão</label>
+          <label><input type="radio" name="pagamento" value="Dinheiro"> Dinheiro</label>
+        </fieldset>
+        <label>Observação
+          <input name="obs" placeholder="Ex.: sem cebola">
+        </label>
+      </div>
+      <div class="cart-summary" data-cart-summary></div>
+      <p class="cart-warning" data-cart-warning hidden></p>
+      <button class="btn btn-primary btn-wide" type="button" data-cart-send>Enviar pedido pelo WhatsApp</button>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" data-preview aria-labelledby="preview-title">
+    <div class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="preview-title">Assim o pedido chega na loja</h2>
+        <button type="button" class="icon-button" data-preview-close aria-label="Fechar">×</button>
+      </header>
+      <div class="chat">
+        <p class="chat-head"><span class="chat-avatar">P</span> Prensa Smash Burger</p>
+        <pre class="chat-bubble" data-preview-text></pre>
+      </div>
+      <div class="pitch">
+        <p><strong>Este é um site demonstrativo.</strong> A Prensa não existe e o pedido não foi enviado. Ele foi criado pela GBM Web para mostrar o que dá para fazer no site do seu negócio.</p>
+        <a class="btn btn-primary btn-wide" href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20da%20Prensa%20Smash%20Burger%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Quero um site assim</a>
+        <button type="button" class="btn btn-ghost btn-wide" data-preview-back>Voltar ao site</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/vendor/gsap/gsap.min.js"></script>
+  <script src="/vendor/gsap/ScrollTrigger.min.js"></script>
+  <script type="module" src="/prensa/prensa.js"></script>
+</body>
+</html>
