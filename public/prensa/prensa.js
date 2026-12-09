@@ -30,7 +30,7 @@ const sorteio = () => {
 const VIDEOS = {
   topo: { pasta: "/prensa/video/topo", n: 81, fps: 16, quadro: [960, 1664], recorte: [60, 162, 828, 1260] },
   monte: { pasta: "/prensa/video/monte", n: 49, fps: 20, quadro: [480, 832], recorte: [44, 116, 384, 572] },
-  mes: { pasta: "/prensa/video/mes", n: 41, fps: 16, quadro: [720, 416], recorte: [0, 0, 618, 416] }
+  mes: { pasta: "/prensa/video/mes", n: 41, fps: 16, quadro: [1200, 692], recorte: [0, 0, 1010, 692] }
 };
 // Vídeo do topo: o lanche abre até `aberto` (s) e flutua até `pausa`; para fechar, o vídeo volta.
 // base/alto: pé do lanche fechado e topo do lanche aberto; carne: [x0, x1, y fechado, y aberto].
@@ -60,7 +60,7 @@ const MENU_VIDEOS = {
   bacon: { n: 44, fps: 12, quadro: [600, 1040], recorte: [0, 144, 583, 617], lanche: [0.04, 0.958, 0.711], alto: 0.156, aberto: 2.42, pausa: 3.58 },
   salada: { n: 44, fps: 12, quadro: [600, 1040], recorte: [54, 124, 492, 668], lanche: [0.1, 0.9, 0.74], alto: 0.126, aberto: 2.58, pausa: 3.58 },
   crispy: { n: 44, fps: 12, quadro: [600, 1040], recorte: [50, 122, 498, 713], lanche: [0.1, 0.9, 0.782], alto: 0.124, aberto: 2.67, pausa: 3.58 },
-  frango: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 56, 279, 348], lanche: [0.1, 0.9, 0.75], alto: 0.123, aberto: 2.33, pausa: 3.58 }
+  frango: { n: 44, fps: 12, quadro: [600, 1040], recorte: [0, 120, 551, 682], lanche: [0.1, 0.898, 0.75], alto: 0.123, aberto: 2.33, pausa: 3.58 }
 };
 // velocidade da animação dos cartões (o Reel passa pelo cardápio inteiro mais rápido)
 let RITMO_MENU = 1;
