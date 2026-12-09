@@ -29,7 +29,7 @@ const sorteio = () => {
 // (só a área com lanche). quadro = tamanho do quadro inteiro; recorte = [x, y, l, a] guardado.
 const VIDEOS = {
   topo: { pasta: "/prensa/video/topo", n: 81, fps: 16, quadro: [960, 1664], recorte: [60, 162, 828, 1260] },
-  monte: { pasta: "/prensa/video/monte", n: 49, fps: 20, quadro: [480, 832], recorte: [44, 116, 384, 572] },
+  monte: { pasta: "/prensa/video/monte", n: 49, fps: 20, quadro: [960, 1664], recorte: [100, 244, 742, 1124] },
   mes: { pasta: "/prensa/video/mes", n: 41, fps: 16, quadro: [1200, 692], recorte: [0, 0, 1010, 692] }
 };
 // Vídeo do topo: o lanche abre até `aberto` (s) e flutua até `pausa`; para fechar, o vídeo volta.
