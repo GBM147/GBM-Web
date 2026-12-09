@@ -22,7 +22,7 @@ panels.forEach((panel) => {
 
 function animateHero(panel) {
   const gsap = window.gsap;
-  if (!gsap || !motion.matches) return;
+  if (!gsap || !motion.matches || !panel.querySelector(".hero-art")) return;
   gsap.from(panel.querySelectorAll(".hero-copy > *"), { autoAlpha: 0, y: 24, duration: .8, stagger: .1, ease: "power3.out", clearProps: "transform,opacity,visibility" });
   gsap.from(panel.querySelector(".hero-art"), { autoAlpha: 0, y: 28, rotation: 2, duration: 1, ease: "power3.out", clearProps: "transform,opacity,visibility" });
 }
@@ -39,6 +39,9 @@ function show(panel, { scrollTop = false } = {}) {
     });
     if (themeMeta && panel.dataset.themeColor) themeMeta.content = panel.dataset.themeColor;
     document.title = `${panel.dataset.project} · Projetos GBM Web`;
+    // A Prensa é um site completo, embutido: só carrega quando a aba é aberta.
+    const frame = panel.querySelector("iframe[data-src]");
+    if (frame && !frame.getAttribute("src")) frame.src = frame.dataset.src;
     document.querySelectorAll("[data-quote-active]").forEach((link) => setQuote(link, panel.dataset.project));
     animateHero(panel);
   }

@@ -29,6 +29,9 @@
   --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
+/* Dentro da página de Projetos (?embed=1) a barra de lá já avisa que é demonstração */
+html.embutido { --strip: 0px; }
+html.embutido .demo-strip { display: none; }
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
