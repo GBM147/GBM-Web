@@ -29,7 +29,6 @@ const sorteio = () => {
 // (só a área com lanche). quadro = tamanho do quadro inteiro; recorte = [x, y, l, a] guardado.
 const VIDEOS = {
   topo: { pasta: "/prensa/video/topo", n: 81, fps: 16, quadro: [960, 1664], recorte: [60, 162, 828, 1260] },
-  monte: { pasta: "/prensa/video/monte", n: 49, fps: 20, quadro: [480, 832], recorte: [44, 116, 384, 572] },
   mes: { pasta: "/prensa/video/mes", n: 41, fps: 16, quadro: [1200, 692], recorte: [0, 0, 1010, 692] }
 };
 // Vídeo do topo: o lanche abre até `aberto` (s) e flutua até `pausa`; para fechar, o vídeo volta.
@@ -48,9 +47,20 @@ const TOPO = {
     ["pao-base", [0.885, 0.695], [0.885, 0.695]]
   ]
 };
-// Montagem (vídeo de desmontagem tocado ao contrário): quando cada ingrediente pousa (s);
-// o último é o pão de cima.
-const POUSOS = [1.4, 1.5, 1.7, 1.85, 2.1];
+// Monte o seu: camadas reais recortadas do lanche aberto do topo (bacon e picles vêm de outras
+// tomadas), na escala do quadro do topo. tam = [l, a] em px; base = altura (do alto da imagem)
+// em que a camada encosta na de baixo; topo = onde a de cima encosta nela. De baixo para cima.
+const CAMADAS = [
+  { id: "pao-baixo", tam: [747, 201], base: 201, topo: 60 },
+  { id: "carne", tam: [704, 192], base: 175, topo: 55 },
+  { id: "carne-extra", img: "carne", espelho: true, extra: "carne", tam: [704, 192], base: 175, topo: 55 },
+  { id: "bacon", extra: "bacon", tam: [831, 260], base: 120, topo: 40 },
+  { id: "picles", extra: "picles", tam: [652, 155], base: 130, topo: 75 },
+  { id: "cebola", extra: "cebola", tam: [572, 142], base: 110, topo: 50 },
+  { id: "tomate", extra: "tomate", tam: [528, 148], base: 140, topo: 50 },
+  { id: "alface", extra: "alface", tam: [682, 144], base: 120, topo: 40 },
+  { id: "pao-cima", tam: [682, 239], base: 230, topo: 0 }
+];
 // Cardápio: no cartão da frente o lanche abre em camadas, segura, fecha e é prensado.
 // Quadros com fundo transparente. lanche = [x0, x1, pé] do lanche fechado e alto = topo do
 // lanche aberto, em fração do quadro; aberto/pausa em segundos de vídeo.
@@ -739,51 +749,164 @@ function cardapio(carrinho) {
   return { irPara, pronto, ritmo: (v) => { RITMO_MENU = v; }, girar: (graus, duracao = 1.2) => gsap.to(estado, { rot: estado.rot + graus, duration: duracao, ease: "power2.inOut", onUpdate: desenhar }) };
 }
 
-/* ---------- Monte o seu: vídeo da montagem + adicionais ---------- */
+/* ---------- Monte o seu: o lanche abre e recebe cada ingrediente escolhido ---------- */
 function monte(carrinho) {
   const palco = $("[data-build-stage]");
-  const tela = $("[data-build-video]");
+  const pilha = $("[data-build-pilha]");
   const aviso = $("[data-build-toast]");
-  const video = sequencia("monte", tela, { foco: [0.5, 0.6] });
+  const mola = document.createElement("div");
+  mola.className = "build-mola";
+  pilha.append(mola);
   const escolhidos = new Set();
-  let inicio = null;
-  let proximo = 0;
-
-  if (REDUZIR) {
-    video.carregar([VIDEOS.monte.n - 1]).then(() => video.desenhar(video.duracao));
-  } else {
-    video.carregar([0]).then(() => { if (inicio === null) video.desenhar(0); });
-  }
-  const pronto = CAPTURA ? video.carregar() : null;
-  const tocar = () => {
-    if (REDUZIR) return;
-    video.carregar().then(() => {
-      inicio = gsap.ticker.time;
-      proximo = 0;
-    });
-  };
-  gsap.ticker.add((tempo) => {
-    if (inicio === null) return;
-    const t = tempo - inicio;
-    while (proximo < POUSOS.length && t >= POUSOS[proximo]) {
-      marcar(proximo === POUSOS.length - 1 ? "fecha" : "pouso");
-      proximo++;
-    }
-    video.desenhar(Math.min(t, video.duracao));
-    if (t >= video.duracao) inicio = null;
+  const fixas = CAMADAS.filter((c) => !c.extra).map((c) => c.id);
+  const camadaDo = Object.fromEntries(CAMADAS.filter((c) => c.extra).map((c) => [c.extra, c.id]));
+  const imgs = {};
+  CAMADAS.forEach((c, i) => {
+    const img = new Image();
+    img.className = "build-camada";
+    img.alt = "";
+    img.draggable = false;
+    img.dataset.camada = c.id;
+    Object.assign(img.style, { width: `${c.tam[0]}px`, height: `${c.tam[1]}px`, marginLeft: `${-c.tam[0] / 2}px`, zIndex: i + 1 });
+    gsap.set(img, { autoAlpha: 0, scaleX: c.espelho ? -1 : 1 });
+    imgs[c.id] = img;
+    mola.append(img);
   });
-  let tocou = false;
-  new IntersectionObserver(([entrada]) => {
-    if (entrada.isIntersecting) video.carregar();
-  }, { rootMargin: "100% 0px" }).observe(palco);
+  let carregar;
+  const carregou = new Promise((ok) => { carregar = ok; });
+  let pediu = false;
+  const buscar = () => {
+    if (pediu) return;
+    pediu = true;
+    Promise.all(CAMADAS.map((c) => {
+      const img = imgs[c.id];
+      img.src = `/prensa/monte/${c.img || c.id}.webp`;
+      return img.decode().catch(() => {});
+    })).then(carregar);
+  };
+
+  // Posição (y do alto de cada imagem, para cima é negativo) com as camadas empilhadas.
+  const posicoes = (ativas) => {
+    const pos = {};
+    let y = 0;
+    for (const c of CAMADAS) {
+      if (!ativas.has(c.id)) continue;
+      pos[c.id] = y - c.base;
+      y = pos[c.id] + c.topo;
+    }
+    return pos;
+  };
+  const altura = (pos) => -Math.min(0, ...Object.values(pos));
+  const desejadas = () => new Set([...fixas, ...[...escolhidos].map((e) => camadaDo[e])]);
+  const iguais = (a, b) => a.size === b.size && [...a].every((id) => b.has(id));
+  // escala que cabe no palco (deixa espaço em cima para o aviso)
+  const caber = (alto) => Math.min(0.62, (palco.clientWidth * 0.78) / 747, (palco.clientHeight - 96) / alto);
+  let visiveis = new Set();
+  let escala = 0.4;
+
+  // Montagem completa: cada camada cai do alto, de baixo para cima; o pão de cima fecha.
+  const montar = () => {
+    const alvo = desejadas();
+    const pos = posicoes(alvo);
+    escala = caber(altura(pos));
+    visiveis = alvo;
+    gsap.set(pilha, { scale: escala });
+    const queda = (palco.clientHeight + 60) / escala;
+    const ordem = CAMADAS.filter((c) => alvo.has(c.id));
+    const linha = gsap.timeline();
+    CAMADAS.forEach((c) => gsap.set(imgs[c.id], { autoAlpha: 0, x: 0, rotation: 0 }));
+    let t = 0.05;
+    ordem.forEach((c, i) => {
+      const ultimo = i === ordem.length - 1;
+      linha.fromTo(imgs[c.id], { y: pos[c.id] - queda, autoAlpha: 1 }, { y: pos[c.id], duration: 0.42, ease: "power2.in", immediateRender: false }, t)
+        .add(() => marcar(ultimo ? "fecha" : "pouso"), t + 0.42)
+        .fromTo(mola, { scaleY: ultimo ? 0.94 : 0.975 }, { scaleY: 1, duration: 0.34, ease: "back.out(3)", immediateRender: false }, t + 0.42);
+      t += i === ordem.length - 2 ? 0.34 : 0.22;
+    });
+    return linha;
+  };
+
+  // Troca de ingrediente: a parte de cima sobe, o novo cai no lugar (ou o retirado sai de lado)
+  // e o lanche fecha de novo.
+  const trocar = () => {
+    const desejo = desejadas();
+    const novos = CAMADAS.filter((c) => desejo.has(c.id) && !visiveis.has(c.id));
+    const saem = CAMADAS.filter((c) => visiveis.has(c.id) && !desejo.has(c.id));
+    if (!novos.length && !saem.length) return null;
+    const novo = novos[0];  // um ingrediente novo por vez
+    const alvo = new Set([...visiveis].filter((id) => desejo.has(id)));
+    if (novo) alvo.add(novo.id);
+    const antes = posicoes(visiveis);
+    const pos = posicoes(alvo);
+    const primeiro = Math.min(...[novo, ...saem].filter(Boolean).map((c) => CAMADAS.indexOf(c)));
+    const acima = CAMADAS.filter((c, i) => i > primeiro && alvo.has(c.id) && visiveis.has(c.id));
+    const abertura = novo ? novo.tam[1] + 70 : 90;
+    const aberto = (c) => (novo ? pos[c.id] - abertura : antes[c.id] - abertura);
+    const alto = altura(pos);
+    const altoAberto = Math.max(alto, ...acima.map((c) => -aberto(c)));
+    const final = caber(alto);
+    visiveis = alvo;
+    const linha = gsap.timeline();
+    linha.to(pilha, { scale: Math.min(escala, caber(altoAberto)), duration: 0.32, ease: "power2.out" }, 0);
+    acima.forEach((c) => linha.to(imgs[c.id], { y: aberto(c), duration: 0.32, ease: "power2.out" }, 0));
+    saem.forEach((c, i) => {
+      const lado = CAMADAS.indexOf(c) % 2 ? -1 : 1;
+      linha.to(imgs[c.id], { x: lado * 950, rotation: lado * 12, duration: 0.42, ease: "power2.in" }, 0.06 + i * 0.05)
+        .to(imgs[c.id], { autoAlpha: 0, duration: 0.16 }, 0.32 + i * 0.05);
+    });
+    let t = saem.length ? 0.5 : 0.3;
+    if (novo) {
+      linha.fromTo(imgs[novo.id], { y: pos[novo.id] - abertura * 0.85, x: 0, rotation: 0, autoAlpha: 0 }, { y: pos[novo.id], duration: 0.3, ease: "power2.in", immediateRender: false }, 0.2)
+        .to(imgs[novo.id], { autoAlpha: 1, duration: 0.1 }, 0.2)
+        .add(() => marcar("pouso"), 0.5)
+        .fromTo(mola, { scaleY: 0.975 }, { scaleY: 1, duration: 0.3, ease: "back.out(3)", immediateRender: false }, 0.5);
+      t = 0.58;
+    }
+    acima.forEach((c) => linha.to(imgs[c.id], { y: pos[c.id], duration: 0.24, ease: "power2.in" }, t));
+    linha.add(() => marcar("fecha"), t + 0.24)
+      .fromTo(mola, { scaleY: 0.955 }, { scaleY: 1, duration: 0.38, ease: "back.out(3)", immediateRender: false }, t + 0.24)
+      .to(pilha, { scale: final, duration: 0.45, ease: "power2.inOut" }, t + 0.12)
+      .add(() => { escala = final; });
+    return linha;
+  };
+
+  // Uma animação por vez; cliques rápidos entram na fila e aceleram a fila.
+  let fila = Promise.resolve();
+  let pendentes = 0;
+  let montado = false;
+  const enfileirar = (acao) => {
+    pendentes++;
+    fila = fila.then(() => carregou).then(() => new Promise((fim) => {
+      pendentes--;
+      const linha = acao();
+      if (!linha) return fim();
+      if (REDUZIR) { linha.progress(1); return fim(); }
+      linha.timeScale(1 + Math.min(pendentes, 4) * 0.5).eventCallback("onComplete", fim);
+    })).then(() => {
+      if (!pendentes && montado && !iguais(visiveis, desejadas())) enfileirar(trocar);
+    });
+    return fila;
+  };
+  const tocar = () => {
+    buscar();
+    montado = true;
+    return enfileirar(montar);
+  };
+
+  new IntersectionObserver(([entrada]) => { if (entrada.isIntersecting) buscar(); }, { rootMargin: "100% 0px" }).observe(palco);
+  if (CAPTURA) buscar();
   // Na gravação do vídeo de demonstração quem dá o play é o roteiro.
   if (!CAPTURA) {
-    new IntersectionObserver(([entrada]) => {
-      if (entrada.isIntersecting && !tocou) { tocou = true; tocar(); }
+    new IntersectionObserver(([entrada], observador) => {
+      if (entrada.isIntersecting && !montado) { observador.disconnect(); tocar(); }
     }, { threshold: 0.6 }).observe(palco);
   }
   $("[data-build-replay]").addEventListener("click", tocar);
-  addEventListener("resize", () => video.desenhar(inicio === null ? (tocou ? video.duracao : 0) : gsap.ticker.time - inicio));
+  addEventListener("resize", () => {
+    if (!montado) return;
+    escala = caber(altura(posicoes(visiveis)));
+    gsap.set(pilha, { scale: escala });
+  });
 
   const preco = () => BASE_MONTE + [...escolhidos].reduce((soma, nome) => soma + EXTRAS[nome].preco, 0);
   const descrever = () => [...escolhidos].map((nome) => EXTRAS[nome].nome).join(", ");
@@ -811,6 +934,7 @@ function monte(carrinho) {
       avisar(`+ ${extra.nome} · ${brl(extra.preco)}`);
     }
     atualizar();
+    if (montado) enfileirar(trocar);
   };
   $$("[data-add]").forEach((botao) => botao.addEventListener("click", () => alternar(botao.dataset.add)));
   $("[data-build-add]").addEventListener("click", () => {
@@ -818,9 +942,10 @@ function monte(carrinho) {
     carrinho.adicionar({ id: `monte-${ids.join("-") || "base"}`, nome: "Monte o seu", detalhe: descrever() || "do jeito da casa", preco: preco() });
     escolhidos.clear();
     atualizar();
+    if (montado) enfileirar(trocar);
   });
   atualizar();
-  return { alternar, tocar, pronto };
+  return { alternar, tocar, pronto: carregou };
 }
 
 /* ---------- Lanche do mês: vídeo em repetição ---------- */
