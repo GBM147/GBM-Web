@@ -266,22 +266,14 @@ main > section { scroll-margin-top: var(--topo); }
 .build { padding: 88px 0 80px; }
 .build-layout { display: grid; gap: 20px; max-width: 1040px; margin: 24px auto 0; padding: 0 16px; }
 .build-stage {
-  position: relative; height: 360px; overflow: hidden; border-radius: 26px;
+  position: relative; height: 330px; overflow: hidden; border-radius: 26px;
   background: radial-gradient(70% 60% at 50% 70%, rgba(226, 110, 43, 0.22), transparent 70%), var(--carvao-2);
   border: 1px solid var(--linha);
 }
-.build-cena {
-  position: absolute; inset: 0; overflow: hidden;
+.build-video {
+  position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: lighten;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 10%); mask-image: linear-gradient(to bottom, transparent, #000 10%);
 }
-.build-pilha { position: absolute; left: 50%; bottom: 30px; width: 0; height: 0; transform-origin: 0 0; }
-.build-mola { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-.build-mola::before {
-  content: ""; position: absolute; left: -430px; top: -46px; width: 860px; height: 96px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent);
-}
-.build-camada { position: absolute; left: 0; top: 0; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
-.build-camada[data-camada="pao-baixo"] { -webkit-box-reflect: below -16px linear-gradient(transparent 52%, rgba(255, 255, 255, 0.22)); }
 .build-toast {
   position: absolute; top: 14px; left: 0; right: 0; width: max-content; max-width: calc(100% - 24px); margin: 0 auto; z-index: 2;
   padding: 7px 14px; border-radius: 999px; background: rgba(18, 15, 13, 0.75); border: 1px solid rgba(242, 182, 50, 0.4);
