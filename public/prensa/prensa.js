@@ -101,7 +101,7 @@ function sequencia(nome, tela, { foco = [0.5, 0.5], transparente = false } = {})
     return pronto;
   };
   const medir = () => {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, 3);
     const w = Math.max(1, Math.round(tela.clientWidth * dpr));
     const h = Math.max(1, Math.round(tela.clientHeight * dpr));
     if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
@@ -124,7 +124,7 @@ function sequencia(nome, tela, { foco = [0.5, 0.5], transparente = false } = {})
     ctx.drawImage(img, geo.x + rx * geo.s, geo.y + ry * geo.s, rw * geo.s, rh * geo.s);
   };
   const desenhar = (t) => {
-    if (!geo || tela.width !== Math.round(tela.clientWidth * Math.min(devicePixelRatio || 1, 2))) medir();
+    if (!geo || tela.width !== Math.round(tela.clientWidth * Math.min(devicePixelRatio || 1, 3))) medir();
     const f = Math.min(v.n - 1, Math.max(0, t * v.fps));
     const chave = Math.round(f * 8) / 8;
     if (chave === ultimo) return;
