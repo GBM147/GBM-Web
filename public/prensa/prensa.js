@@ -51,9 +51,16 @@ const TOPO = {
 // Montagem (vídeo de desmontagem tocado ao contrário): quando cada ingrediente pousa (s);
 // o último é o pão de cima.
 const POUSOS = [1.4, 1.5, 1.7, 1.85, 2.1];
+// Cardápio: no cartão da frente o lanche abre em camadas, segura, fecha e é prensado.
+// Quadros com fundo transparente. lanche = [x0, x1, pé] do lanche fechado e alto = topo do
+// lanche aberto, em fração do quadro; aberto/pausa em segundos de vídeo.
+const MENU_VIDEOS = {
+  casa: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 50, 264, 347], lanche: [0.1, 0.9, 0.737], alto: 0.112, aberto: 1.92, pausa: 3.58 }
+};
+for (const [id, v] of Object.entries(MENU_VIDEOS)) VIDEOS[`menu-${id}`] = { pasta: `/prensa/video/menu/${id}`, ...v };
 
 // Desenha uma sequência de quadros num canvas, com mistura entre quadros vizinhos.
-function sequencia(nome, tela, { foco = [0.5, 0.5] } = {}) {
+function sequencia(nome, tela, { foco = [0.5, 0.5], transparente = false } = {}) {
   const v = VIDEOS[nome];
   const [qw, qh] = v.quadro;
   const [rx, ry, rw, rh] = v.recorte;
@@ -119,8 +126,11 @@ function sequencia(nome, tela, { foco = [0.5, 0.5] } = {}) {
     if (!a) return;
     ultimo = quadros[i] ? chave : null;
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, geo.w, geo.h);
+    if (transparente) ctx.clearRect(0, 0, geo.w, geo.h);
+    else {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, geo.w, geo.h);
+    }
     pintar(a, 1);
     const b = quadros[i + 1];
     if (b && f - i > 0.01 && quadros[i]) pintar(b, f - i);
@@ -495,6 +505,77 @@ function pedido(carrinho) {
 }
 
 /* ---------- Cardápio 3D: anel que gira com o dedo ---------- */
+function cartaoAnimado(cartao, id) {
+  const v = MENU_VIDEOS[id];
+  const caixa = document.createElement("div");
+  caixa.className = "ring-video";
+  const tela = document.createElement("canvas");
+  tela.setAttribute("aria-hidden", "true");
+  caixa.append(tela);
+  cartao.append(caixa);
+  const img = cartao.querySelector("img");
+  const tag = cartao.querySelector(".ring-tag") || {};
+  const video = sequencia(`menu-${id}`, tela, { transparente: true });
+  const [x0, x1, pe] = v.lanche;
+  const estado = { t: 0 };
+  let linha = null;
+  let vez = 0;
+  let escala = 1;
+  // o lanche fechado do vídeo cai em cima da foto do cartão
+  const posicionar = () => {
+    const largura = img.offsetWidth / (x1 - x0);
+    const altura = (largura * v.quadro[1]) / v.quadro[0];
+    const chao = img.offsetTop + img.offsetHeight;
+    const origem = `${((x0 + x1) / 2) * 100}% ${pe * 100}%`;
+    Object.assign(caixa.style, {
+      width: `${largura}px`, height: `${altura}px`,
+      left: `${cartao.clientWidth / 2 - ((x0 + x1) / 2) * largura}px`,
+      top: `${chao - pe * altura}px`,
+      transformOrigin: origem
+    });
+    tela.style.transformOrigin = origem;
+    // aberto, o lanche cresce até o topo passar um pouco do cartão (sem sair do palco)
+    escala = Math.min(1.45, (chao + (innerWidth < 720 ? 40 : 56)) / ((pe - v.alto) * altura));
+    video.medir();
+  };
+  const desenhar = () => {
+    video.desenhar(estado.t);
+    gsap.set(caixa, { scale: 1 + (escala - 1) * Math.min(1, estado.t / v.aberto) });
+  };
+  const parar = () => {
+    vez++;
+    linha?.kill();
+    linha = null;
+    estado.t = 0;
+    gsap.set(caixa, { autoAlpha: 0, scale: 1 });
+    gsap.set(tela, { scaleX: 1, scaleY: 1 });
+    gsap.set([img, tag], { autoAlpha: 1 });
+  };
+  const tocar = () => {
+    parar();
+    const minha = vez;
+    return video.carregar().then(() => {
+      if (minha !== vez) return;
+      posicionar();
+      desenhar();
+      linha = gsap.timeline({ onComplete: () => { linha = null; } })
+        .set(caixa, { autoAlpha: 1 }, 0)
+        .set(img, { autoAlpha: 0 }, 0.05)
+        .to(tag, { autoAlpha: 0, duration: 0.25 }, 0.1)
+        .to(estado, { t: v.aberto, duration: 1.5, ease: "power1.inOut", onUpdate: desenhar }, 0.1)
+        .to(estado, { t: v.pausa, duration: 0.9, ease: "none", onUpdate: desenhar })
+        .to(estado, { t: 0, duration: 0.9, ease: "power2.in", onUpdate: desenhar })
+        .add(() => marcar("fecha"))
+        .to(tela, { scaleY: 0.9, scaleX: 1.05, duration: 0.07, ease: "power2.out" })
+        .to(tela, { scaleY: 1, scaleX: 1, duration: 0.5, ease: "elastic.out(1, 0.35)" })
+        .set(img, { autoAlpha: 1 })
+        .set(caixa, { autoAlpha: 0 })
+        .to(tag, { autoAlpha: 1, duration: 0.25 }, "<");
+    });
+  };
+  return { tocar, parar, carregar: () => video.carregar() };
+}
+
 function cardapio(carrinho) {
   const palco = $("[data-ring]");
   const trilho = $("[data-ring-track]");
@@ -523,8 +604,17 @@ function cardapio(carrinho) {
     selo.textContent = item.selo || "";
     selo.hidden = !item.selo;
     mostrarPreco();
+    preparar(indice)?.carregar();
   };
   combo.addEventListener("change", mostrarPreco);
+  // animação do lanche no cartão da frente (quadros carregados quando ele chega na frente)
+  const animacoes = [];
+  const preparar = (i) => {
+    if (REDUZIR || !MENU_VIDEOS[MENU[i].id]) return null;
+    return (animacoes[i] ||= cartaoAnimado(cartoes[i], MENU[i].id));
+  };
+  const animar = (i) => preparar(i)?.tocar();
+  const pararTudo = () => animacoes.forEach((a) => a?.parar());
   const desenhar = () => {
     trilho.style.transform = `translateZ(${-raio}px) rotateY(${estado.rot}deg)`;
     cartoes.forEach((cartao, i) => {
@@ -546,7 +636,10 @@ function cardapio(carrinho) {
   const irPara = (indice, duracao = 0.9) => {
     const base = -indice * passo;
     const alvo = base + 360 * Math.round((estado.rot - base) / 360);
-    gsap.to(estado, { rot: alvo, duration: duracao, ease: "power3.out", onUpdate: desenhar, overwrite: true });
+    pararTudo();
+    // tocar no lanche que já está na frente repete a animação
+    if (Math.abs(alvo - estado.rot) < 0.5) { animar(indice); return; }
+    gsap.to(estado, { rot: alvo, duration: duracao, ease: "power3.out", onUpdate: desenhar, overwrite: true, onComplete: () => animar(atual) });
   };
   let arrastando = false;
   let moveu = false;
@@ -565,6 +658,7 @@ function cardapio(carrinho) {
     anteriorT = performance.now();
     velocidade = 0;
     gsap.killTweensOf(estado);
+    pararTudo();
     palco.setPointerCapture(evento.pointerId);
     palco.classList.add("is-dragging");
   });
@@ -589,7 +683,7 @@ function cardapio(carrinho) {
       return;
     }
     const alvo = Math.round((estado.rot + velocidade * 0.32) / passo) * passo;
-    gsap.to(estado, { rot: alvo, duration: Math.min(1.7, 0.55 + Math.abs(alvo - estado.rot) / 240), ease: "power3.out", onUpdate: desenhar });
+    gsap.to(estado, { rot: alvo, duration: Math.min(1.7, 0.55 + Math.abs(alvo - estado.rot) / 240), ease: "power3.out", onUpdate: desenhar, onComplete: () => animar(atual) });
   };
   palco.addEventListener("pointerup", soltar);
   palco.addEventListener("pointercancel", soltar);
@@ -623,10 +717,11 @@ function cardapio(carrinho) {
       trigger: palco,
       start: "top 80%",
       once: true,
-      onEnter: () => gsap.from(estado, { rot: estado.rot + 150, duration: 1.8, ease: "power3.out", onUpdate: desenhar })
+      onEnter: () => gsap.from(estado, { rot: estado.rot + 150, duration: 1.8, ease: "power3.out", onUpdate: desenhar, onComplete: () => { if (!CAPTURA) animar(atual); } })
     });
   }
-  return { irPara, girar: (graus, duracao = 1.2) => gsap.to(estado, { rot: estado.rot + graus, duration: duracao, ease: "power2.inOut", onUpdate: desenhar }) };
+  const pronto = CAPTURA ? Promise.all(MENU.map((_, i) => preparar(i)?.carregar())) : null;
+  return { irPara, pronto, girar: (graus, duracao = 1.2) => gsap.to(estado, { rot: estado.rot + graus, duration: duracao, ease: "power2.inOut", onUpdate: desenhar }) };
 }
 
 /* ---------- Monte o seu: vídeo da montagem + adicionais ---------- */
@@ -743,4 +838,4 @@ addEventListener("load", () => ScrollTrigger.refresh());
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
 
 // Usado só para gravar o vídeo de demonstração (?captura=1).
-if (CAPTURA) window.__prensa = { anel, montador, carrinho, loja, pronto: Promise.all([cabeca.pronto, montador.pronto, destaque]) };
+if (CAPTURA) window.__prensa = { anel, montador, carrinho, loja, pronto: Promise.all([cabeca.pronto, montador.pronto, destaque, anel.pronto]) };
