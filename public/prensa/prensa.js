@@ -55,7 +55,10 @@ const POUSOS = [1.4, 1.5, 1.7, 1.85, 2.1];
 // Quadros com fundo transparente. lanche = [x0, x1, pé] do lanche fechado e alto = topo do
 // lanche aberto, em fração do quadro; aberto/pausa em segundos de vídeo.
 const MENU_VIDEOS = {
-  casa: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 50, 264, 347], lanche: [0.1, 0.9, 0.737], alto: 0.112, aberto: 1.92, pausa: 3.58 }
+  casa: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 50, 264, 347], lanche: [0.1, 0.9, 0.737], alto: 0.112, aberto: 1.92, pausa: 3.58 },
+  classico: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 48, 262, 342], lanche: [0.083, 0.9, 0.723], alto: 0.11, aberto: 3.17, pausa: 3.58 },
+  bacon: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 66, 296, 317], lanche: [0.04, 0.96, 0.71], alto: 0.154, aberto: 2.42, pausa: 3.58 },
+  salada: { n: 44, fps: 12, quadro: [300, 520], recorte: [24, 58, 252, 341], lanche: [0.1, 0.9, 0.74], alto: 0.127, aberto: 2.58, pausa: 3.58 }
 };
 for (const [id, v] of Object.entries(MENU_VIDEOS)) VIDEOS[`menu-${id}`] = { pasta: `/prensa/video/menu/${id}`, ...v };
 
@@ -514,7 +517,7 @@ function cartaoAnimado(cartao, id) {
   caixa.append(tela);
   cartao.append(caixa);
   const img = cartao.querySelector("img");
-  const tag = cartao.querySelector(".ring-tag") || {};
+  const tag = cartao.querySelector(".ring-tag") || document.createElement("span");
   const video = sequencia(`menu-${id}`, tela, { transparente: true });
   const [x0, x1, pe] = v.lanche;
   const estado = { t: 0 };
