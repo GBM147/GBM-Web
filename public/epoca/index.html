@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Época Barbearia · site demonstrativo da GBM Web</title>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embutido");</script>
+  <meta name="description" content="Época é uma barbearia fictícia da Vila Mariana, em São Paulo. Site demonstrativo criado pela GBM Web, com agendamento em 3 toques pelo WhatsApp, galeria de cortes e clube de assinatura.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1b1a17">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231b1a17'/%3E%3Cpath d='M16 54V30a16 16 0 0 1 32 0v24Z' fill='none' stroke='%23d9845f' stroke-width='3'/%3E%3Ctext x='32' y='47' font-family='Georgia,serif' font-style='italic' font-size='26' text-anchor='middle' fill='%23f4eedf'%3E%C3%A9%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/epoca/img/espelho.webp" as="image" fetchpriority="high">
+  <link rel="stylesheet" href="/epoca/epoca.css">
+</head>
+<body>
+  <a class="pular" href="#agendar">Pular para o agendamento</a>
+
+  <p class="faixa">Site demonstrativo da <a href="https://gbm-web.netlify.app/" target="_blank" rel="noopener">GBM Web</a> · a Época é fictícia</p>
+
+  <header class="barra">
+    <a class="marca" href="#topo" aria-label="Época Barbearia, voltar ao topo">
+      <span class="marca-nome">época</span>
+      <span class="marca-sub">barbearia</span>
+    </a>
+    <p class="status" data-status><span class="status-ponto" aria-hidden="true"></span><span data-status-texto>Aberto agora</span></p>
+    <a class="botao botao-cobre botao-pequeno" href="#agendar">Agendar</a>
+  </header>
+
+  <main>
+    <section class="topo" id="topo" data-topo aria-labelledby="topo-titulo">
+      <div class="topo-fixo" data-topo-fixo>
+        <div class="topo-texto">
+          <h1 id="topo-titulo">Bom corte.<br><em>Boa conversa.</em></h1>
+          <p class="topo-sub">Barbearia de bairro na Vila Mariana. Escolha o barbeiro, o serviço e o horário em 3 toques, sem esperar resposta no direct.</p>
+        </div>
+        <figure class="espelho" data-espelho>
+          <div class="espelho-moldura">
+            <div class="espelho-vidro">
+              <img class="espelho-foto" src="/epoca/img/espelho.webp" alt="Barbeiro acerta um degradê na máquina, visto por trás do cliente" width="880" height="1100" fetchpriority="high">
+              <div class="espelho-vapor" aria-hidden="true"><img src="/epoca/img/espelho.webp" alt="" width="880" height="1100"></div>
+              <span class="espelho-dedo" aria-hidden="true">role</span>
+              <span class="espelho-fio" aria-hidden="true"></span>
+              <span class="espelho-letreiro" aria-hidden="true">época</span>
+            </div>
+          </div>
+        </figure>
+        <div class="topo-acoes">
+          <a class="botao botao-cobre" href="#agendar">Agendar horário</a>
+          <a class="link-seta" href="#servicos">Serviços e preços <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="secao servicos" id="servicos" aria-labelledby="servicos-titulo">
+      <div class="secao-cabeca">
+        <h2 id="servicos-titulo">O de sempre,<br><em>bem feito.</em></h2>
+        <p>Preço na parede, sem surpresa no caixa. Toque em agendar e o serviço já entra marcado.</p>
+      </div>
+      <ul class="tabela">
+        <li>
+          <div class="tabela-linha"><h3>Corte</h3><span class="pontos" aria-hidden="true"></span><strong>R$ 45</strong></div>
+          <p>Máquina, tesoura ou os dois, com lavagem · 45 min</p>
+          <button type="button" class="tabela-agendar" data-agendar-servico="corte">Agendar corte <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+        </li>
+        <li>
+          <div class="tabela-linha"><h3>Barba</h3><span class="pontos" aria-hidden="true"></span><strong>R$ 35</strong></div>
+          <p>Toalha quente, navalha e balm · 30 min</p>
+          <button type="button" class="tabela-agendar" data-agendar-servico="barba">Agendar barba <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+        </li>
+        <li class="tabela-destaque">
+          <div class="tabela-linha"><h3>Corte + barba</h3><span class="pontos" aria-hidden="true"></span><strong>R$ 70</strong></div>
+          <p>O ritual completo, com café passado · 75 min</p>
+          <button type="button" class="tabela-agendar" data-agendar-servico="corte barba">Agendar os dois <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+        </li>
+        <li>
+          <div class="tabela-linha"><h3>Pezinho</h3><span class="pontos" aria-hidden="true"></span><strong>R$ 15</strong></div>
+          <p>Acabamento entre um corte e outro · 15 min</p>
+          <button type="button" class="tabela-agendar" data-agendar-servico="pezinho">Agendar pezinho <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+        </li>
+        <li>
+          <div class="tabela-linha"><h3>Sobrancelha</h3><span class="pontos" aria-hidden="true"></span><strong>R$ 15</strong></div>
+          <p>Na navalha ou na pinça · 15 min</p>
+          <button type="button" class="tabela-agendar" data-agendar-servico="sobrancelha">Agendar sobrancelha <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+        </li>
+      </ul>
+      <p class="nota">Serviços e preços ilustrativos.</p>
+    </section>
+
+    <section class="secao agenda" id="agendar" aria-labelledby="agenda-titulo">
+      <div class="secao-cabeca">
+        <h2 id="agenda-titulo">Agende em<br><em>3 toques.</em></h2>
+        <p>Escolha, confira e a mensagem já sai pronta para o WhatsApp da barbearia.</p>
+      </div>
+      <form class="agenda-passos" data-agenda>
+        <fieldset class="passo">
+          <legend><span class="passo-num">1</span>Com quem?</legend>
+          <div class="barbeiros">
+            <label class="barbeiro">
+              <input type="radio" name="barbeiro" value="rafa">
+              <span class="arco" aria-hidden="true">R</span>
+              <span class="barbeiro-nome">Rafa</span>
+              <span class="barbeiro-faz">Degradê e máquina</span>
+              <span class="livre" data-livre="rafa"></span>
+            </label>
+            <label class="barbeiro">
+              <input type="radio" name="barbeiro" value="du">
+              <span class="arco" aria-hidden="true">D</span>
+              <span class="barbeiro-nome">Dú</span>
+              <span class="barbeiro-faz">Navalha e barba</span>
+              <span class="livre" data-livre="du"></span>
+            </label>
+            <label class="barbeiro">
+              <input type="radio" name="barbeiro" value="bia">
+              <span class="arco" aria-hidden="true">B</span>
+              <span class="barbeiro-nome">Bia</span>
+              <span class="barbeiro-faz">Cachos e tesoura</span>
+              <span class="livre" data-livre="bia"></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="passo">
+          <legend><span class="passo-num">2</span>O que vamos fazer?</legend>
+          <div class="escolhas">
+            <label class="escolha"><input type="checkbox" name="servico" value="corte"><span class="escolha-nome">Corte</span><span class="escolha-info">45 min · R$ 45</span></label>
+            <label class="escolha"><input type="checkbox" name="servico" value="barba"><span class="escolha-nome">Barba</span><span class="escolha-info">30 min · R$ 35</span></label>
+            <label class="escolha"><input type="checkbox" name="servico" value="pezinho"><span class="escolha-nome">Pezinho</span><span class="escolha-info">15 min · R$ 15</span></label>
+            <label class="escolha"><input type="checkbox" name="servico" value="sobrancelha"><span class="escolha-nome">Sobrancelha</span><span class="escolha-info">15 min · R$ 15</span></label>
+          </div>
+          <p class="combo" data-combo hidden>Corte e barba juntos saem <strong>R$ 10 mais barato</strong></p>
+        </fieldset>
+
+        <fieldset class="passo">
+          <legend><span class="passo-num">3</span>Quando?</legend>
+          <div class="dias" data-dias></div>
+          <div class="horas" data-horas></div>
+          <p class="horas-dica" data-horas-dica>Escolha o barbeiro para ver os horários livres.</p>
+        </fieldset>
+      </form>
+
+      <div class="resumo" data-resumo>
+        <div class="resumo-texto" aria-live="polite">
+          <p class="resumo-1" data-resumo-1>Seu horário</p>
+          <p class="resumo-2" data-resumo-2>Escolha barbeiro, serviço e horário</p>
+        </div>
+        <button type="button" class="botao botao-cobre" data-confirmar disabled>
+          <svg class="icone-zap" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2a8.7 8.7 0 0 0-7.5 13.1L3.3 20.8l4.6-1.2A8.7 8.7 0 1 0 12 3.2Z"/><path d="M9 8.6c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5a6.3 6.3 0 0 0 2.9 2.6c.2.1.4 0 .5-.1l.6-.7c.2-.2.4-.2.6-.1l1.6.8c.2.1.3.3.3.5 0 .5-.2 1.2-.8 1.5-.6.4-1.5.5-2.8 0a9 9 0 0 1-4.6-4.2c-.6-1.1-.5-2 0-2.6Z"/></svg>
+          Confirmar
+        </button>
+      </div>
+    </section>
+
+    <section class="secao galeria" id="cortes" aria-labelledby="galeria-titulo">
+      <div class="secao-cabeca">
+        <h2 id="galeria-titulo">Viu, gostou,<br><em>agendou.</em></h2>
+        <p>Cada trabalho leva direto para a agenda, com o serviço e o barbeiro certos.</p>
+      </div>
+      <ul class="trilho" data-trilho>
+        <li class="trabalho">
+          <img src="/epoca/img/corte-degrade.webp" alt="Navalha desenhando o degradê na lateral da cabeça" width="640" height="800" loading="lazy" decoding="async">
+          <div class="trabalho-info">
+            <h3>Degradê navalhado</h3>
+            <p>com Rafa · 45 min · R$ 45</p>
+            <button type="button" class="botao botao-linha botao-pequeno" data-agendar-servico="corte" data-agendar-barbeiro="rafa">Agendar este</button>
+          </div>
+        </li>
+        <li class="trabalho">
+          <img src="/epoca/img/corte-barba.webp" alt="Navalha acertando o contorno de uma barba com espuma" width="640" height="800" loading="lazy" decoding="async">
+          <div class="trabalho-info">
+            <h3>Barba na navalha</h3>
+            <p>com Dú · 30 min · R$ 35</p>
+            <button type="button" class="botao botao-linha botao-pequeno" data-agendar-servico="barba" data-agendar-barbeiro="du">Agendar este</button>
+          </div>
+        </li>
+        <li class="trabalho">
+          <img src="/epoca/img/corte-cachos.webp" alt="Tesoura e pente modelando cabelo cacheado" width="640" height="800" loading="lazy" decoding="async">
+          <div class="trabalho-info">
+            <h3>Cachos na tesoura</h3>
+            <p>com Bia · 45 min · R$ 45</p>
+            <button type="button" class="botao botao-linha botao-pequeno" data-agendar-servico="corte" data-agendar-barbeiro="bia">Agendar este</button>
+          </div>
+        </li>
+      </ul>
+      <p class="nota">Fotos ilustrativas do banco de imagens Pexels.</p>
+    </section>
+
+    <section class="secao clube" id="clube" aria-labelledby="clube-titulo">
+      <div class="secao-cabeca">
+        <h2 id="clube-titulo">Cliente de casa<br><em>paga menos.</em></h2>
+        <p>No Clube Época você paga um valor fixo por mês e vem quantas vezes quiser.</p>
+      </div>
+      <div class="clube-painel" data-clube>
+        <img class="clube-foto" src="/epoca/img/ritual.webp" alt="Pincel, cuia de espuma e navalhas sobre toalha escura" width="1200" height="800" loading="lazy" decoding="async">
+        <fieldset class="planos">
+          <legend class="sr-only">Escolha o plano</legend>
+          <label class="plano">
+            <input type="radio" name="plano" value="corte" checked>
+            <span class="plano-nome">Clube Corte</span>
+            <span class="plano-preco"><strong>R$ 79</strong>/mês</span>
+            <span class="plano-faz">Cortes à vontade</span>
+          </label>
+          <label class="plano">
+            <input type="radio" name="plano" value="completo">
+            <span class="plano-nome">Clube Completo</span>
+            <span class="plano-preco"><strong>R$ 119</strong>/mês</span>
+            <span class="plano-faz">Corte e barba à vontade</span>
+          </label>
+        </fieldset>
+        <fieldset class="vezes">
+          <legend>Quantas vezes você vem por mês?</legend>
+          <div class="segmentos">
+            <label><input type="radio" name="vezes" value="1"><span>1x</span></label>
+            <label><input type="radio" name="vezes" value="2" checked><span>2x</span></label>
+            <label><input type="radio" name="vezes" value="3"><span>3x</span></label>
+            <label><input type="radio" name="vezes" value="4"><span>4x</span></label>
+          </div>
+        </fieldset>
+        <dl class="conta" aria-live="polite">
+          <div><dt>Pagando avulso</dt><dd data-avulso>R$ 90</dd></div>
+          <div><dt>No clube</dt><dd data-mensal>R$ 79</dd></div>
+          <div class="economia"><dt data-economia-rotulo>Você economiza por mês</dt><dd data-economia>R$ 11</dd></div>
+        </dl>
+        <button type="button" class="botao botao-cobre botao-largo" data-assinar>Quero assinar</button>
+      </div>
+      <p class="nota">Planos e valores ilustrativos.</p>
+    </section>
+
+    <section class="secao casa" id="casa" aria-labelledby="casa-titulo">
+      <img class="casa-foto" src="/epoca/img/casa.webp" alt="Cadeira de barbeiro antiga, de couro e cromo, diante de um espelho em arco" width="880" height="1100" loading="lazy" decoding="async">
+      <div class="casa-texto">
+        <h2 id="casa-titulo">Café passado,<br><em>cadeira de couro.</em></h2>
+        <address>Rua das Navalhas, 147<br>Vila Mariana · São Paulo</address>
+        <table class="horarios">
+          <caption class="sr-only">Horário de funcionamento</caption>
+          <tbody data-horarios>
+            <tr data-dias-semana="2 3 4 5"><th scope="row">Terça a sexta</th><td>10h às 20h</td></tr>
+            <tr data-dias-semana="6"><th scope="row">Sábado</th><td>9h às 18h</td></tr>
+            <tr data-dias-semana="0 1"><th scope="row">Domingo e segunda</th><td>Fechado</td></tr>
+          </tbody>
+        </table>
+        <div class="casa-acoes">
+          <a class="botao botao-linha" href="https://www.google.com/maps/search/?api=1&amp;query=Vila%20Mariana%2C%20S%C3%A3o%20Paulo" target="_blank" rel="noopener">Como chegar</a>
+          <button type="button" class="botao botao-linha" data-duvida>Chamar no WhatsApp</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <h2>Sua barbearia<br><em>com um site assim.</em></h2>
+    <p>A GBM Web cria o site do seu negócio com agenda, preços e pedido direto no WhatsApp.</p>
+    <a class="botao botao-cobre" href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20da%20%C3%89poca%20Barbearia%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Quero um site assim</a>
+    <p class="rodape-aviso">A Época Barbearia é fictícia, criada pela GBM Web para demonstração. Nenhum agendamento é enviado. Fotos: Pexels.</p>
+  </footer>
+
+  <dialog class="folha" data-previa aria-labelledby="previa-titulo">
+    <div class="folha-dentro">
+      <header class="folha-cabeca">
+        <h2 id="previa-titulo">A mensagem já sai pronta</h2>
+        <button type="button" class="fechar" data-previa-fechar aria-label="Fechar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </header>
+      <div class="zap">
+        <p class="zap-cabeca"><span class="zap-avatar" aria-hidden="true">é</span><span>Época Barbearia<small>online</small></span></p>
+        <div class="zap-conversa">
+          <p class="zap-bolha"><span data-previa-texto></span><span class="zap-hora" data-previa-hora>14:02</span></p>
+        </div>
+      </div>
+      <div class="folha-pitch">
+        <p><strong>Este site é uma demonstração.</strong> A Época não existe e nada foi enviado. A GBM Web criou este modelo para mostrar o que o site da sua barbearia pode fazer.</p>
+        <a class="botao botao-cobre botao-largo" href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20da%20%C3%89poca%20Barbearia%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Quero um site assim</a>
+        <button type="button" class="botao botao-fantasma botao-largo" data-previa-voltar>Voltar ao site</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/vendor/gsap/gsap.min.js"></script>
+  <script src="/vendor/gsap/ScrollTrigger.min.js"></script>
+  <script type="module" src="/epoca/epoca.js"></script>
+</body>
+</html>
