@@ -58,8 +58,12 @@ const MENU_VIDEOS = {
   casa: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 50, 264, 347], lanche: [0.1, 0.9, 0.737], alto: 0.112, aberto: 1.92, pausa: 3.58 },
   classico: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 48, 262, 342], lanche: [0.083, 0.9, 0.723], alto: 0.11, aberto: 3.17, pausa: 3.58 },
   bacon: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 66, 296, 317], lanche: [0.04, 0.96, 0.71], alto: 0.154, aberto: 2.42, pausa: 3.58 },
-  salada: { n: 44, fps: 12, quadro: [300, 520], recorte: [24, 58, 252, 341], lanche: [0.1, 0.9, 0.74], alto: 0.127, aberto: 2.58, pausa: 3.58 }
+  salada: { n: 44, fps: 12, quadro: [300, 520], recorte: [24, 58, 252, 341], lanche: [0.1, 0.9, 0.74], alto: 0.127, aberto: 2.58, pausa: 3.58 },
+  crispy: { n: 44, fps: 12, quadro: [300, 520], recorte: [20, 56, 258, 364], lanche: [0.1, 0.9, 0.781], alto: 0.123, aberto: 2.67, pausa: 3.58 },
+  frango: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 56, 279, 348], lanche: [0.1, 0.9, 0.75], alto: 0.123, aberto: 2.33, pausa: 3.58 }
 };
+// velocidade da animação dos cartões (o Reel passa pelo cardápio inteiro mais rápido)
+let RITMO_MENU = 1;
 for (const [id, v] of Object.entries(MENU_VIDEOS)) VIDEOS[`menu-${id}`] = { pasta: `/prensa/video/menu/${id}`, ...v };
 
 // Desenha uma sequência de quadros num canvas, com mistura entre quadros vizinhos.
@@ -565,6 +569,7 @@ function cartaoAnimado(cartao, id) {
         .set(caixa, { autoAlpha: 1 }, 0)
         .set(img, { autoAlpha: 0 }, 0.05)
         .to(tag, { autoAlpha: 0, duration: 0.25 }, 0.1)
+        .add(() => marcar("abre-cartao"), 0.1)
         .to(estado, { t: v.aberto, duration: 1.5, ease: "power1.inOut", onUpdate: desenhar }, 0.1)
         .to(estado, { t: v.pausa, duration: 0.9, ease: "none", onUpdate: desenhar })
         .to(estado, { t: 0, duration: 0.9, ease: "power2.in", onUpdate: desenhar })
@@ -574,6 +579,7 @@ function cartaoAnimado(cartao, id) {
         .set(img, { autoAlpha: 1 })
         .set(caixa, { autoAlpha: 0 })
         .to(tag, { autoAlpha: 1, duration: 0.25 }, "<");
+      linha.timeScale(RITMO_MENU);
     });
   };
   return { tocar, parar, carregar: () => video.carregar() };
@@ -724,7 +730,7 @@ function cardapio(carrinho) {
     });
   }
   const pronto = CAPTURA ? Promise.all(MENU.map((_, i) => preparar(i)?.carregar())) : null;
-  return { irPara, pronto, girar: (graus, duracao = 1.2) => gsap.to(estado, { rot: estado.rot + graus, duration: duracao, ease: "power2.inOut", onUpdate: desenhar }) };
+  return { irPara, pronto, ritmo: (v) => { RITMO_MENU = v; }, girar: (graus, duracao = 1.2) => gsap.to(estado, { rot: estado.rot + graus, duration: duracao, ease: "power2.inOut", onUpdate: desenhar }) };
 }
 
 /* ---------- Monte o seu: vídeo da montagem + adicionais ---------- */
