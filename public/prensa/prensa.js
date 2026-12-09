@@ -28,27 +28,29 @@ const sorteio = () => {
 // Vídeos gerados com IA a partir das fotos reais, guardados como sequência de quadros WebP
 // (só a área com lanche). quadro = tamanho do quadro inteiro; recorte = [x, y, l, a] guardado.
 const VIDEOS = {
-  topo: { pasta: "/prensa/video/topo", n: 1, fps: 15, quadro: [720, 1280], recorte: [0, 468, 664, 618] },
-  monte: { pasta: "/prensa/video/monte", n: 1, fps: 20, quadro: [540, 960], recorte: [60, 382, 418, 404] },
-  mes: { pasta: "/prensa/video/mes", n: 1, fps: 20, quadro: [960, 540], recorte: [252, 86, 456, 454] }
+  topo: { pasta: "/prensa/video/topo", n: 81, fps: 16, quadro: [480, 832], recorte: [20, 74, 432, 642] },
+  monte: { pasta: "/prensa/video/monte", n: 49, fps: 20, quadro: [480, 832], recorte: [44, 116, 384, 572] },
+  mes: { pasta: "/prensa/video/mes", n: 41, fps: 16, quadro: [720, 416], recorte: [0, 0, 618, 416] }
 };
 // Vídeo do topo: o lanche abre até `aberto` (s) e flutua até `pausa`; para fechar, o vídeo volta.
+// base/alto: pé do lanche fechado e topo do lanche aberto; carne: [x0, x1, y fechado, y aberto].
 // Etiquetas presas às camadas no lanche aberto:
-// [nome, x da borda direita, y do meio] em fração do quadro, no início e no fim da pausa aberta.
+// [nome, x da borda direita, y do meio] em fração da tela, no início e no fim da pausa aberta.
 const TOPO = {
-  aberto: 3.6, pausa: 4.9,
-  base: 0.744, alto: 0.3, carne: [0.16, 0.84, 0.66],
+  aberto: 2.5, pausa: 4,
+  base: 0.75, alto: 0.12, carne: [0.17, 0.83, 0.65, 0.57],
   etiquetas: [
-    ["pao-topo", [0.78, 0.34], [0.78, 0.34]],
-    ["alface", [0.86, 0.44], [0.86, 0.44]],
-    ["tomate", [0.82, 0.5], [0.82, 0.5]],
-    ["cebola", [0.8, 0.56], [0.8, 0.56]],
-    ["carne", [0.86, 0.64], [0.86, 0.64]],
-    ["pao-base", [0.86, 0.71], [0.86, 0.71]]
+    ["pao-topo", [0.818, 0.23], [0.838, 0.19]],
+    ["alface", [0.88, 0.32], [0.869, 0.29]],
+    ["tomate", [0.793, 0.43], [0.765, 0.385]],
+    ["cebola", [0.797, 0.5], [0.777, 0.455]],
+    ["carne", [0.859, 0.57], [0.849, 0.53]],
+    ["pao-base", [0.885, 0.695], [0.885, 0.695]]
   ]
 };
-// Montagem: quando cada ingrediente pousa (segundos); o último é o pão de cima.
-const POUSOS = [2, 3, 4, 5, 6, 7];
+// Montagem (vídeo de desmontagem tocado ao contrário): quando cada ingrediente pousa (s);
+// o último é o pão de cima.
+const POUSOS = [1.4, 1.5, 1.7, 1.85, 2.1];
 
 // Desenha uma sequência de quadros num canvas, com mistura entre quadros vizinhos.
 function sequencia(nome, tela, { foco = [0.5, 0.5] } = {}) {
@@ -206,7 +208,7 @@ function topo() {
     const alto = r.top + r.height * TOPO.alto;
     const livre = caixa.top + parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--strip")) + 56 + (celular ? 14 : 40);
     const escala = Math.min(1, (base - livre) / (base - alto));
-    return { x: celular ? -caixa.width * 0.15 : 0, escala };
+    return { x: celular ? -caixa.width * 0.13 : 0, escala };
   };
   gsap.set(tela, { transformOrigin: `50% ${TOPO.base * 100}%` });
 
@@ -289,7 +291,8 @@ function topo() {
   }
   const caixaTela = () => fumacaTela.getBoundingClientRect();
   const carne = () => {
-    const [x0, x1, y] = TOPO.carne;
+    const [x0, x1, fechado, aberto] = TOPO.carne;
+    const y = fechado + (aberto - fechado) * Math.min(1, estado.t / TOPO.aberto);
     const a = noQuadro([x0, y]);
     const b = noQuadro([x1, y]);
     return { left: a.x, right: b.x, y: a.y, width: b.x - a.x };
