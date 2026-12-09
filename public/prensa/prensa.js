@@ -1,6 +1,6 @@
 // Prensa Smash Burger: site demonstrativo da GBM Web.
-// Fotos reais recortadas por ingrediente: o lanche desmonta na rolagem, solta vapor
-// que reage ao dedo, gira no cardápio 3D e é montado camada por camada.
+// Vídeos gerados com IA a partir de fotos reais: o lanche abre e é prensado na rolagem,
+// solta vapor que reage ao dedo, gira no cardápio 3D e é montado na frente do cliente.
 import { criarFumaca } from "./fumaca.js";
 
 const { gsap, ScrollTrigger } = window;
@@ -25,51 +25,119 @@ const sorteio = () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-// Fatias de uma foto real de lanche montado (mesma luz, mesma lente), em px do site.
-// y é o topo da fatia medido a partir da base do lanche: com esses valores as fatias
-// formam exatamente a foto original. seat é onde a fatia de cima encosta (fração da
-// altura, a partir do topo); foot é quanto a fatia desce além do apoio (fração, a partir de baixo).
-const LARGURA = 996;
-const CAMADAS = {
-  "pao-base": { x: 102, y: -225, w: 801, h: 219, seat: 0.2685, centro: 0.567 },
-  carne: { x: 102, y: -339, w: 852, h: 288, seat: 0.1203, foot: 0.4, centro: 0.343 },
-  bacon: { x: 6, y: -399, w: 948, h: 258, seat: 0.2048, foot: 0.6332, centro: 0.317 },
-  picles: { x: 150, y: -504, w: 804, h: 261, seat: 0.1911, foot: 0.3953, centro: 0.4 },
-  cebola: { x: 129, y: -567, w: 765, h: 189, seat: 0.1789, foot: 0.4028, centro: 0.418 },
-  tomate: { x: 108, y: -729, w: 849, h: 486, seat: 0.1566, foot: 0.5971, centro: 0.314 },
-  alface: { x: 123, y: -768, w: 870, h: 342, seat: 0.1158, foot: 0.6635, centro: 0.287 },
-  "pao-topo": { x: 180, y: -939, w: 693, h: 246, foot: 0.1439, centro: 0.511 }
+// Vídeos gerados com IA a partir das fotos reais, guardados como sequência de quadros WebP
+// (só a área com lanche). quadro = tamanho do quadro inteiro; recorte = [x, y, l, a] guardado.
+const VIDEOS = {
+  topo: { pasta: "/prensa/video/topo", n: 1, fps: 15, quadro: [720, 1280], recorte: [0, 468, 664, 618] },
+  monte: { pasta: "/prensa/video/monte", n: 1, fps: 20, quadro: [540, 960], recorte: [60, 382, 418, 404] },
+  mes: { pasta: "/prensa/video/mes", n: 1, fps: 20, quadro: [960, 540], recorte: [252, 86, 456, 454] }
 };
-const ORDEM = ["pao-base", "carne", "bacon", "picles", "cebola", "tomate", "alface", "pao-topo"];
+// Momentos do vídeo do topo (segundos) e etiquetas presas às camadas no lanche aberto:
+// [nome, x da borda direita, y do meio] em fração do quadro, no início e no fim da pausa aberta.
+const TOPO = {
+  aberto: 3.2, pausa: 4.8, prensa: 6.9, fim: 8,
+  base: 0.744, alto: 0.3, carne: [0.16, 0.84, 0.66],
+  etiquetas: [
+    ["pao-topo", [0.78, 0.34], [0.78, 0.34]],
+    ["alface", [0.86, 0.44], [0.86, 0.44]],
+    ["tomate", [0.82, 0.5], [0.82, 0.5]],
+    ["cebola", [0.8, 0.56], [0.8, 0.56]],
+    ["carne", [0.86, 0.64], [0.86, 0.64]],
+    ["pao-base", [0.86, 0.71], [0.86, 0.71]]
+  ]
+};
+// Montagem: quando cada ingrediente pousa (segundos); o último é o pão de cima.
+const POUSOS = [2, 3, 4, 5, 6, 7];
 
-function empilhar(ordem) {
-  const topos = [];
-  ordem.forEach((nome, i) => {
-    const camada = CAMADAS[nome];
-    if (!i) return topos.push(camada.y);
-    const anterior = CAMADAS[ordem[i - 1]];
-    const apoio = topos[i - 1] + anterior.h * anterior.seat;
-    topos.push(apoio + camada.h * camada.foot - camada.h);
-  });
-  return topos;
+// Desenha uma sequência de quadros num canvas, com mistura entre quadros vizinhos.
+function sequencia(nome, tela, { foco = [0.5, 0.5] } = {}) {
+  const v = VIDEOS[nome];
+  const [qw, qh] = v.quadro;
+  const [rx, ry, rw, rh] = v.recorte;
+  const quadros = new Array(v.n);
+  const ctx = tela.getContext("2d");
+  const duracao = (v.n - 1) / v.fps;
+  let pronto = null;
+  let geo = null;
+  let ultimo = null;
+  const url = (i) => `${v.pasta}/${String(i).padStart(3, "0")}.webp`;
+  const pendentes = [];
+  const abrir = (i) => (pendentes[i] ||= new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => { quadros[i] = img; resolve(); });
+    img.onerror = () => resolve();
+    img.src = url(i);
+  }));
+  const carregar = (lista) => {
+    if (lista) return Promise.all(lista.map(abrir));
+    if (!pronto) {
+      // primeiro, último e meio; depois o resto em ordem, poucos de cada vez
+      pronto = Promise.all([0, v.n - 1].map(abrir)).then(async () => {
+        const fila = [];
+        for (let i = 1; i < v.n - 1; i++) if (!quadros[i]) fila.push(i);
+        let p = 0;
+        const trabalhador = async () => { while (p < fila.length) await abrir(fila[p++]); };
+        await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
+      });
+    }
+    return pronto;
+  };
+  const medir = () => {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(tela.clientWidth * dpr));
+    const h = Math.max(1, Math.round(tela.clientHeight * dpr));
+    if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
+    // cobre a tela inteira, centrado no foco
+    const s = Math.max(w / qw, h / qh);
+    const x = Math.min(0, Math.max(w - qw * s, w / 2 - foco[0] * qw * s));
+    const y = Math.min(0, Math.max(h - qh * s, h / 2 - foco[1] * qh * s));
+    geo = { s, x, y, w, h };
+    ultimo = null;
+  };
+  const perto = (i) => {
+    for (let d = 0; d < v.n; d++) {
+      if (quadros[i - d]) return quadros[i - d];
+      if (quadros[i + d]) return quadros[i + d];
+    }
+    return null;
+  };
+  const pintar = (img, alfa) => {
+    ctx.globalAlpha = alfa;
+    ctx.drawImage(img, geo.x + rx * geo.s, geo.y + ry * geo.s, rw * geo.s, rh * geo.s);
+  };
+  const desenhar = (t) => {
+    if (!geo || tela.width !== Math.round(tela.clientWidth * Math.min(devicePixelRatio || 1, 2))) medir();
+    const f = Math.min(v.n - 1, Math.max(0, t * v.fps));
+    const chave = Math.round(f * 8) / 8;
+    if (chave === ultimo) return;
+    const i = Math.floor(f);
+    const a = quadros[i] || perto(i);
+    if (!a) return;
+    ultimo = quadros[i] ? chave : null;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, geo.w, geo.h);
+    pintar(a, 1);
+    const b = quadros[i + 1];
+    if (b && f - i > 0.01 && quadros[i]) pintar(b, f - i);
+    ctx.globalAlpha = 1;
+  };
+  addEventListener("resize", () => { geo = null; });
+  return { carregar, desenhar, medir, duracao, primeiro: url(0), ultimo: url(v.n - 1) };
 }
 
-function posicionar(img, nome) {
-  const camada = CAMADAS[nome];
-  img.style.left = `${(camada.x / LARGURA) * 100}%`;
-  img.style.width = `${(camada.w / LARGURA) * 100}%`;
-}
 
 const MENU = [
-  { id: "casa", nome: "Prensa da Casa", preco: 39.9, selo: "Mais pedido", desc: "Pão brioche selado na manteiga, blend 160 g prensado na chapa, queijo prato derretido, bacon crocante, picles da casa, cebola roxa, tomate, alface crespa e molho da casa." },
+  { id: "casa", nome: "Prensa da Casa", preco: 34.9, selo: "Mais pedido", desc: "Pão brioche selado na manteiga, blend 160 g prensado na chapa, cheddar derretido, cebola roxa, tomate, alface crespa e molho da casa." },
   { id: "classico", nome: "Clássico", preco: 26.9, desc: "Pão brioche, blend 160 g prensado na chapa, cheddar derretido e molho da casa. Simples, do jeito que tem que ser." },
   { id: "bacon", nome: "Bacon Prensado", preco: 31.9, desc: "Pão brioche, blend 160 g, cheddar, tiras de bacon crocante e barbecue da casa." },
-  { id: "salada", nome: "Salada", preco: 29.9, desc: "Pão brioche, blend 160 g, cheddar, alface crespa, tomate, cebola roxa e maionese da casa." },
+  { id: "salada", nome: "Salada Bacon", preco: 36.9, desc: "Pão brioche, blend 160 g, queijo prato, bacon crocante, cebola roxa, tomate, alface crespa e maionese da casa." },
   { id: "crispy", nome: "Cebola Crispy", preco: 36.9, selo: "Novo", desc: "Pão brioche, blend 160 g, cheddar, bacon, cebola empanada na hora e maionese defumada." },
   { id: "frango", nome: "Frango Crocante", preco: 33.9, selo: "Picante", desc: "Pão brioche, sobrecoxa empanada e crocante, queijo prato, alface, tomate, cebola roxa e maionese de pimenta." }
 ];
 // Fotos do cardápio na mesma escala (o pão de baixo tem a mesma largura em todas).
-const FOTOS = { casa: [598, 565], classico: [519, 364], bacon: [687, 361], salada: [492, 402], crispy: [513, 484], frango: [632, 537] };
+const FOTOS = { casa: [492, 402], classico: [519, 364], bacon: [687, 361], salada: [583, 542], crispy: [513, 484], frango: [632, 537] };
 const COMBO = { preco: 12.9, desc: "batata frita 150 g + refri lata" };
 const ACOMPANHAMENTOS = [
   { id: "batata", nome: "Batata frita", preco: 16.9 },
@@ -88,7 +156,6 @@ const EXTRAS = {
   carne: { nome: "blend extra", preco: 12 }
 };
 const BASE_MONTE = 24;
-const MAX_RECHEIOS = 8;
 const BAIRROS = [
   ["tatuape", "Tatuapé", 5],
   ["analia", "Anália Franco", 6],
@@ -108,57 +175,41 @@ function status() {
   $("[data-status-text]").textContent = aberto ? "Aberto agora" : "Fechado · abre 11h30";
 }
 
-/* ---------- Topo: o lanche desmonta, solta vapor e é prensado de novo ---------- */
+/* ---------- Topo: vídeo do lanche abrindo e sendo prensado, preso à rolagem ---------- */
 function topo() {
   const secao = $("[data-hero]");
   const pin = $("[data-hero-pin]");
-  const lanche = $("[data-burger]");
-  const balanco = $("[data-bob]");
-  const giro = $("[data-tilt]");
-  const camadas = ORDEM.map((nome) => $(`[data-layer="${nome}"]`, giro));
-  const etiquetas = ORDEM.map((nome) => $(`[data-label="${nome}"]`));
-  const CARNE = ORDEM.indexOf("carne");
+  const tela = $("[data-hero-video]");
+  const etiquetas = TOPO.etiquetas.map(([nome]) => $(`[data-label="${nome}"]`));
   const titulo = $("[data-hero-title]");
   const chamada = $("[data-hero-copy]");
   const prensado = $("[data-hero-press]");
   const dica = $("[data-scroll-hint]");
-  const GAP = 66;
-  const montado = ORDEM.map((nome) => CAMADAS[nome].y);
-  const aberto = ORDEM.map((nome, i) => CAMADAS[nome].y - GAP * i);
-  const alturaMontado = -Math.min(...montado);
-  const alturaAberto = -Math.min(...aberto);
-  const GIRO = [-1.5, 2, -2.5, 1.5, -2, 2.5, -1.5, 2];
-  const DESVIO = [0, -14, 16, -10, 12, -16, 10, 0];
-  const PROFUNDO = [-60, -40, -20, 0, 20, 40, 60, 80];
-  let k = 1;
-
-  camadas.forEach((img, i) => posicionar(img, ORDEM[i]));
-  const medir = () => {
-    k = lanche.clientWidth / LARGURA;
-    lanche.style.height = `${alturaMontado * k}px`;
-  };
-  medir();
-  camadas.forEach((img, i) => gsap.set(img, { y: montado[i] * k }));
-
-  // Onde o lanche aberto cabe na tela (sem a chamada de baixo, que some).
-  const aberturaAlvo = () => {
-    const altura = pin.clientHeight;
-    const largura = pin.clientWidth;
-    const celular = largura < 720;
-    const baseAtual = lanche.offsetTop + lanche.offsetHeight;
-    const baseNova = altura - (celular ? 22 : 56);
-    const topoLivre = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--strip")) + 56 + (celular ? 16 : 44);
-    const escala = Math.min(1, (baseNova - topoLivre) / (alturaAberto * k));
-    return { y: baseNova - baseAtual, x: celular ? -largura * 0.15 : 0, escala };
-  };
+  const video = sequencia("topo", tela);
+  const estado = { t: 0 };
+  video.carregar(CAPTURA ? null : [0]).then(() => video.desenhar(0));
 
   if (REDUZIR) {
     etiquetas.forEach((el) => el.remove());
-    return { camadas, montado: () => montado.map((y) => y * k) };
+    return { pronto: video.carregar([0]) };
   }
+  const pronto = video.carregar();
 
-  let progressoAnterior = 0;
-  let fumaca = null;
+  // No celular o lanche aberto vai um pouco para a esquerda (as etiquetas ficam à direita)
+  // e diminui se o topo dele passar do cabeçalho.
+  const aberturaAlvo = () => {
+    const caixa = pin.getBoundingClientRect();
+    const celular = caixa.width < 720;
+    const r = tela.getBoundingClientRect();
+    const base = r.top + r.height * TOPO.base;
+    const alto = r.top + r.height * TOPO.alto;
+    const livre = caixa.top + parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--strip")) + 56 + (celular ? 14 : 40);
+    const escala = Math.min(1, (base - livre) / (base - alto));
+    return { x: celular ? -caixa.width * 0.15 : 0, escala };
+  };
+  gsap.set(tela, { transformOrigin: `50% ${TOPO.base * 100}%` });
+
+  let tempoAnterior = 0;
   const linha = gsap.timeline({
     defaults: { ease: "none" },
     scrollTrigger: {
@@ -168,11 +219,10 @@ function topo() {
       end: () => `+=${innerHeight * 2.4}`,
       scrub: CAPTURA ? true : 0.7,
       invalidateOnRefresh: true,
-      onRefreshInit: medir,
       onUpdate: () => {
         const tempo = linha.time();
-        if (progressoAnterior < 0.87 && tempo >= 0.87) baforada();
-        progressoAnterior = tempo;
+        if (tempoAnterior < 0.87 && tempo >= 0.87) baforada();
+        tempoAnterior = tempo;
       }
     }
   });
@@ -180,95 +230,82 @@ function topo() {
     .to(chamada, { autoAlpha: 0, y: 30, duration: 0.1 }, 0)
     .to(dica, { autoAlpha: 0, duration: 0.05 }, 0)
     .to(titulo, { autoAlpha: 0.1, scale: 0.9, duration: 0.25 }, 0)
-    .to(lanche, { x: () => aberturaAlvo().x, y: () => aberturaAlvo().y, scale: () => aberturaAlvo().escala, duration: 0.32, ease: "power2.inOut" }, 0.04);
-  camadas.forEach((img, i) => {
-    linha.to(img, {
-      y: () => aberto[i] * k, x: () => DESVIO[i] * k, z: () => PROFUNDO[i] * k, rotation: GIRO[i],
-      duration: 0.32, ease: "power3.inOut"
-    }, 0.04 + (ORDEM.length - 1 - i) * 0.008);
-  });
-  linha
-    .to(etiquetas, { autoAlpha: 1, duration: 0.06, stagger: 0.014 }, 0.3)
+    .to(tela, { x: () => aberturaAlvo().x, scale: () => aberturaAlvo().escala, duration: 0.3, ease: "power2.inOut" }, 0.04)
+    .fromTo(estado, { t: 0 }, { t: TOPO.aberto, duration: 0.3 }, 0.04)
+    .to(estado, { t: TOPO.pausa, duration: 0.4 }, 0.34)
+    .to(etiquetas, { autoAlpha: 1, duration: 0.06, stagger: 0.014 }, 0.32)
     .to(etiquetas, { autoAlpha: 0, duration: 0.05 }, 0.7)
-    .to(lanche, { x: 0, y: 0, scale: 1, duration: 0.12, ease: "power2.in" }, 0.74);
-  camadas.forEach((img, i) => {
-    linha.to(img, {
-      y: () => montado[i] * k, x: 0, z: 0, rotation: 0,
-      duration: 0.1, ease: "power4.in"
-    }, 0.76 + i * 0.002);
-  });
-  linha
+    .to(tela, { x: 0, scale: 1, duration: 0.14, ease: "power2.inOut" }, 0.72)
+    .to(estado, { t: TOPO.prensa, duration: 0.15 }, 0.74)
     .to(titulo, { autoAlpha: 0, duration: 0.04 }, 0.84)
-    .to(balanco, { scaleY: 0.9, scaleX: 1.06, duration: 0.025, ease: "power2.out" }, 0.865)
-    .to(balanco, { scaleY: 1, scaleX: 1, duration: 0.11, ease: "elastic.out(1, 0.35)" }, 0.89)
     .fromTo(prensado, { autoAlpha: 0, y: 24, scale: 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.07, ease: "back.out(2)" }, 0.88)
-    .to({}, { duration: 0.08 }, 0.95);
+    .to(estado, { t: TOPO.fim, duration: 0.11 }, 0.89);
 
-  // Balanço e inclinação: o lanche parece ter volume.
-  gsap.to(balanco, { y: -8, duration: 2.6, ease: "sine.inOut", yoyo: true, repeat: -1 });
-  const finoX = gsap.quickTo(giro, "rotationX", { duration: 0.9, ease: "power3" });
-  const finoY = gsap.quickTo(giro, "rotationY", { duration: 0.9, ease: "power3" });
-  let mouse = false;
-  secao.addEventListener("pointermove", (evento) => {
-    if (evento.pointerType !== "mouse") return;
-    mouse = true;
-    const caixa = pin.getBoundingClientRect();
-    finoY(((evento.clientX - caixa.left) / caixa.width - 0.5) * 18);
-    finoX(-((evento.clientY - caixa.top) / caixa.height - 0.5) * 10);
-  });
-  gsap.fromTo(giro, { rotationY: -9 }, { rotationY: 9, duration: 3.4, ease: "sine.inOut", yoyo: true, repeat: -1, paused: false, onUpdate() { if (mouse) this.kill(); } });
-
-  // Etiquetas presas na borda de cada camada.
+  // Etiquetas presas às camadas do lanche aberto.
+  const noQuadro = ([fx, fy]) => {
+    const r = tela.getBoundingClientRect();
+    return { x: r.left + r.width * fx, y: r.top + r.height * fy };
+  };
   const posicionarEtiquetas = () => {
     if (!etiquetas.some((el) => Number(el.style.opacity) > 0.01)) return;
     const caixa = pin.getBoundingClientRect();
     const celular = caixa.width < 720;
     const traco = celular ? 12 : 34;
-    // de baixo para cima, sem uma etiqueta encostar na outra do mesmo lado
+    const k = Math.min(1, Math.max(0, (estado.t - TOPO.aberto) / (TOPO.pausa - TOPO.aberto)));
     const ultimo = { esquerda: Infinity, direita: Infinity };
     const espaco = celular ? 26 : 38;
-    camadas.forEach((img, i) => {
+    // de baixo para cima, sem uma etiqueta encostar na outra do mesmo lado
+    for (let i = etiquetas.length - 1; i >= 0; i--) {
       const etiqueta = etiquetas[i];
-      const r = img.getBoundingClientRect();
+      const [, de, ate] = TOPO.etiquetas[i];
+      const ponto = noQuadro([de[0] + (ate[0] - de[0]) * k, de[1] + (ate[1] - de[1]) * k]);
       const esquerda = !celular && i % 2 === 1;
       const lado = esquerda ? "esquerda" : "direita";
-      const meio = Math.min(r.top + r.height * CAMADAS[ORDEM[i]].centro - caixa.top, ultimo[lado] - espaco);
+      const meio = Math.min(ponto.y - caixa.top, ultimo[lado] - espaco);
       ultimo[lado] = meio;
       etiqueta.classList.toggle("is-left", esquerda);
       etiqueta.style.setProperty("--line", `${traco}px`);
       const largura = etiqueta.offsetWidth;
+      const r = tela.getBoundingClientRect();
       let x;
-      if (esquerda) x = r.left - caixa.left + r.width * 0.1 - 7 - traco - 6 - largura;
-      else x = r.right - caixa.left - r.width * 0.1 + 7 + traco + 6;
+      if (esquerda) x = r.left + (r.right - ponto.x) - caixa.left - 7 - traco - 6 - largura;
+      else x = ponto.x - caixa.left + 7 + traco + 6;
       x = Math.max(8, Math.min(caixa.width - largura - 8, x));
       etiqueta.style.transform = `translate(${x}px, ${meio - 11}px)`;
-    });
+    }
   };
 
-  // Vapor da chapa.
-  const tela = $("[data-smoke]");
+  // Vapor da chapa: sai da carne e reage ao dedo.
+  let fumaca = null;
+  const fumacaTela = $("[data-smoke]");
   try {
-    fumaca = criarFumaca(tela, { simulacao: innerWidth < 720 ? 96 : 128, tinta: innerWidth < 720 ? 256 : 384, preservar: CAPTURA });
+    fumaca = criarFumaca(fumacaTela, { simulacao: innerWidth < 720 ? 96 : 128, tinta: innerWidth < 720 ? 256 : 384, preservar: CAPTURA });
   } catch (erro) {
     console.warn("Fumaça desligada:", erro);
   }
-  const caixaTela = () => tela.getBoundingClientRect();
-  const fonte = (img, abertura, quantidade, dt) => {
+  const caixaTela = () => fumacaTela.getBoundingClientRect();
+  const carne = () => {
+    const [x0, x1, y] = TOPO.carne;
+    const a = noQuadro([x0, y]);
+    const b = noQuadro([x1, y]);
+    return { left: a.x, right: b.x, y: a.y, width: b.x - a.x };
+  };
+  const fonte = (abertura, quantidade, dt) => {
     const c = caixaTela();
-    const r = img.getBoundingClientRect();
+    const r = carne();
     const x = (r.left + r.width * (0.5 + (sorteio() - 0.5) * abertura) - c.left) / c.width;
-    const y = 1 - (r.top + r.height * 0.3 - c.top) / c.height;
+    const y = 1 - (r.y - c.top) / c.height;
     fumaca.splat(x, y, (sorteio() - 0.5) * 50, 40 + sorteio() * 50, quantidade * dt * 60, 0.0011 + sorteio() * 0.0012);
   };
   function baforada() {
     marcar("prensa");
     if (!fumaca) return;
     const c = caixaTela();
-    const r = camadas[CARNE].getBoundingClientRect();
-    const y = 1 - (r.top + r.height * 0.5 - c.top) / c.height;
+    const r = carne();
+    const y = 1 - (r.y - c.top) / c.height;
     for (let i = 0; i < 6; i++) {
       const lado = i % 2 ? 1 : -1;
-      const x = (lado > 0 ? r.right - r.width * 0.12 : r.left + r.width * 0.12) / c.width - c.left / c.width;
+      const x = ((lado > 0 ? r.right - r.width * 0.06 : r.left + r.width * 0.06) - c.left) / c.width;
       fumaca.splat(x, y + (sorteio() - 0.5) * 0.04, lado * (260 + sorteio() * 220), 60 + sorteio() * 80, 0.22, 0.0035);
     }
   }
@@ -291,19 +328,20 @@ function topo() {
   new IntersectionObserver(([entrada]) => { visivel = entrada.isIntersecting; }).observe(secao);
   let ultimo = 0;
   gsap.ticker.add((tempo) => {
+    if (!visivel || document.hidden) { ultimo = tempo; return; }
+    video.desenhar(estado.t);
     posicionarEtiquetas();
-    if (!fumaca || !visivel || document.hidden) { ultimo = tempo; return; }
+    if (!fumaca) return;
     const dt = Math.min(Math.max(tempo - ultimo, 0), 1 / 30);
     ultimo = tempo;
     if (!dt) return;
     fumaca.resize();
-    if (sorteio() < 0.75) fonte(camadas[CARNE], 0.7, 0.05, dt);
-    if (sorteio() < 0.45) fonte(camadas[ORDEM.length - 1], 0.5, 0.032, dt);
+    if (sorteio() < 0.5) fonte(0.7, 0.035, dt);
     fumaca.step(dt);
     fumaca.render(1);
   });
 
-  return { camadas, montado: () => montado.map((y) => y * k) };
+  return { pronto };
 }
 
 /* ---------- Pedido ---------- */
@@ -585,148 +623,104 @@ function cardapio(carrinho) {
   return { irPara, girar: (graus, duracao = 1.2) => gsap.to(estado, { rot: estado.rot + graus, duration: duracao, ease: "power2.inOut", onUpdate: desenhar }) };
 }
 
-/* ---------- Monte o seu: camadas caem com gravidade e quicam ---------- */
+/* ---------- Monte o seu: vídeo da montagem + adicionais ---------- */
 function monte(carrinho) {
   const palco = $("[data-build-stage]");
-  const pilha = $("[data-build-stack]");
-  const pecas = [];
-  let fechado = false;
-  let k = 1;
-  let escala = 1;
-  const GRAVIDADE = 4200;
+  const tela = $("[data-build-video]");
+  const aviso = $("[data-build-toast]");
+  const video = sequencia("monte", tela, { foco: [0.5, 0.6] });
+  const escolhidos = new Set();
+  let inicio = null;
+  let proximo = 0;
 
-  const criar = (nome) => {
-    const img = new Image();
-    img.src = `/prensa/img/camada-${nome}.webp`;
-    img.alt = "";
-    img.decoding = "async";
-    img.className = "camada";
-    img.dataset.layer = nome;
-    posicionar(img, nome);
-    pilha.append(img);
-    return img;
-  };
-  const desenharPeca = (peca) => {
-    peca.el.style.transform = `translate3d(0, ${peca.y.toFixed(2)}px, 0) scale(${(1 + peca.sq * 0.5).toFixed(4)}, ${(1 - peca.sq).toFixed(4)})`;
-  };
-  const recalcular = (animar = true) => {
-    k = pilha.clientWidth / LARGURA;
-    const topos = empilhar(pecas.map((p) => p.nome));
-    pecas.forEach((peca, i) => {
-      peca.alvo = topos[i] * k;
-      if (peca.assentada) peca.y = peca.alvo;
-      desenharPeca(peca);
+  if (REDUZIR) {
+    video.carregar([VIDEOS.monte.n - 1]).then(() => video.desenhar(video.duracao));
+  } else {
+    video.carregar([0]).then(() => { if (inicio === null) video.desenhar(0); });
+  }
+  const pronto = CAPTURA ? video.carregar() : null;
+  const tocar = () => {
+    if (REDUZIR) return;
+    video.carregar().then(() => {
+      inicio = gsap.ticker.time;
+      proximo = 0;
     });
-    const altura = -Math.min(...topos) * k;
-    pilha.style.height = `${altura}px`;
-    const livre = palco.clientHeight - 46 - 44;
-    escala = Math.min(1, livre / altura);
-    gsap.to(pilha, { scale: escala, duration: animar ? 0.6 : 0, ease: "power2.out" });
   };
-  const adicionarPeca = (nome, cair = true) => {
-    const peca = { nome, el: criar(nome), y: 0, vy: 0, alvo: 0, sq: 0, vsq: 0, assentada: !cair || REDUZIR };
-    pecas.push(peca);
-    recalcular();
-    if (!peca.assentada) {
-      peca.y = peca.alvo - (palco.clientHeight + 120) / escala;
-      peca.vy = 0;
-      desenharPeca(peca);
+  gsap.ticker.add((tempo) => {
+    if (inicio === null) return;
+    const t = tempo - inicio;
+    while (proximo < POUSOS.length && t >= POUSOS[proximo]) {
+      marcar(proximo === POUSOS.length - 1 ? "fecha" : "pouso");
+      proximo++;
     }
-  };
-  ["pao-base", "carne"].forEach((nome) => adicionarPeca(nome, false));
-
-  gsap.ticker.add((tempo, delta) => {
-    const dt = Math.min(delta / 1000, 1 / 30);
-    pecas.forEach((peca, i) => {
-      let mexeu = false;
-      if (!peca.assentada) {
-        peca.vy += GRAVIDADE * dt;
-        peca.y += peca.vy * dt;
-        if (peca.y >= peca.alvo) {
-          peca.y = peca.alvo;
-          const impacto = peca.vy;
-          if (impacto > 380) {
-            if (!peca.tocou) { peca.tocou = true; marcar(peca.nome === "pao-topo" ? "fecha" : "pouso"); }
-            peca.vy = -impacto * 0.2;
-            peca.vsq += impacto * 0.0011;
-            for (let j = i - 1, forca = 0.0006; j >= 0 && forca > 0.0001; j--, forca *= 0.55) pecas[j].vsq += impacto * forca;
-          } else {
-            peca.vy = 0;
-            peca.assentada = true;
-          }
-        }
-        mexeu = true;
-      }
-      if (Math.abs(peca.sq) > 0.0004 || Math.abs(peca.vsq) > 0.004) {
-        const forca = -320 * peca.sq - 16 * peca.vsq;
-        peca.vsq += forca * dt;
-        peca.sq += peca.vsq * dt;
-        mexeu = true;
-      } else if (peca.sq) {
-        peca.sq = 0;
-        peca.vsq = 0;
-        mexeu = true;
-      }
-      if (mexeu) desenharPeca(peca);
-    });
+    video.desenhar(Math.min(t, video.duracao));
+    if (t >= video.duracao) inicio = null;
   });
+  let tocou = false;
+  new IntersectionObserver(([entrada]) => {
+    if (entrada.isIntersecting) video.carregar();
+  }, { rootMargin: "100% 0px" }).observe(palco);
+  // Na gravação do vídeo de demonstração quem dá o play é o roteiro.
+  if (!CAPTURA) {
+    new IntersectionObserver(([entrada]) => {
+      if (entrada.isIntersecting && !tocou) { tocou = true; tocar(); }
+    }, { threshold: 0.6 }).observe(palco);
+  }
+  $("[data-build-replay]").addEventListener("click", tocar);
+  addEventListener("resize", () => video.desenhar(inicio === null ? (tocou ? video.duracao : 0) : gsap.ticker.time - inicio));
 
-  const recheios = () => pecas.slice(2).filter((p) => EXTRAS[p.nome]).map((p) => p.nome);
-  const preco = () => BASE_MONTE + recheios().reduce((soma, nome) => soma + EXTRAS[nome].preco, 0);
-  const descrever = () => {
-    const contagem = {};
-    recheios().forEach((nome) => { contagem[nome] = (contagem[nome] || 0) + 1; });
-    return Object.entries(contagem).map(([nome, qtd]) => `${qtd > 1 ? `${qtd}x ` : ""}${EXTRAS[nome].nome}`).join(", ");
-  };
+  const preco = () => BASE_MONTE + [...escolhidos].reduce((soma, nome) => soma + EXTRAS[nome].preco, 0);
+  const descrever = () => [...escolhidos].map((nome) => EXTRAS[nome].nome).join(", ");
   const atualizar = () => {
     const lista = descrever();
     $("[data-build-price]").textContent = brl(preco());
-    const base = "Pão, blend 160 g com queijo prato, molho da casa";
-    $("[data-build-list]").textContent = `${base}${lista ? `, ${lista}` : ""}${fechado ? " e pão de cima" : ""}`;
-    $$("[data-add]").forEach((botao) => { botao.disabled = fechado || recheios().length >= MAX_RECHEIOS; });
-    $("[data-build-undo]").disabled = pecas.length <= 2;
-    $("[data-build-close]").disabled = fechado || !recheios().length;
-    $("[data-build-add]").disabled = !fechado;
-    $("[data-build-hint]").hidden = pecas.length > 2;
+    $("[data-build-list]").textContent = `Pão, blend 160 g com queijo prato e molho da casa${lista ? `, mais ${lista}` : ""}`;
+    $$("[data-add]").forEach((botao) => botao.setAttribute("aria-pressed", String(escolhidos.has(botao.dataset.add))));
   };
-  const adicionar = (nome) => {
-    if (fechado || recheios().length >= MAX_RECHEIOS) return;
-    adicionarPeca(nome);
+  let avisoTempo = null;
+  const avisar = (texto) => {
+    aviso.textContent = texto;
+    gsap.fromTo(aviso, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.25, ease: "power2.out", overwrite: true });
+    avisoTempo?.kill();
+    avisoTempo = gsap.to(aviso, { autoAlpha: 0, y: -8, duration: 0.3, delay: 1.1, ease: "power2.in" });
+  };
+  const alternar = (nome) => {
+    marcar("toque");
+    const extra = EXTRAS[nome];
+    if (escolhidos.has(nome)) {
+      escolhidos.delete(nome);
+      avisar(`− ${extra.nome}`);
+    } else {
+      escolhidos.add(nome);
+      avisar(`+ ${extra.nome} · ${brl(extra.preco)}`);
+    }
     atualizar();
   };
-  const fechar = () => {
-    if (fechado || !recheios().length) return;
-    fechado = true;
-    adicionarPeca("pao-topo");
-    atualizar();
-  };
-  const desfazer = () => {
-    if (pecas.length <= 2) return;
-    const peca = pecas.pop();
-    if (peca.nome === "pao-topo") fechado = false;
-    peca.el.style.transition = "transform 0.35s ease-in, opacity 0.35s ease-in";
-    peca.el.style.transform = `translate3d(0, ${peca.y - 160}px, 0)`;
-    peca.el.style.opacity = "0";
-    setTimeout(() => peca.el.remove(), 400);
-    recalcular();
-    atualizar();
-  };
-  const limpar = () => {
-    while (pecas.length > 2) pecas.pop().el.remove();
-    fechado = false;
-    recalcular();
-    atualizar();
-  };
-  $$("[data-add]").forEach((botao) => botao.addEventListener("click", () => adicionar(botao.dataset.add)));
-  $("[data-build-undo]").addEventListener("click", desfazer);
-  $("[data-build-close]").addEventListener("click", fechar);
+  $$("[data-add]").forEach((botao) => botao.addEventListener("click", () => alternar(botao.dataset.add)));
   $("[data-build-add]").addEventListener("click", () => {
-    carrinho.adicionar({ id: `monte-${recheios().join("-")}`, nome: "Monte o seu", detalhe: descrever(), preco: preco() });
-    limpar();
+    const ids = [...escolhidos].sort();
+    carrinho.adicionar({ id: `monte-${ids.join("-") || "base"}`, nome: "Monte o seu", detalhe: descrever() || "do jeito da casa", preco: preco() });
+    escolhidos.clear();
+    atualizar();
   });
-  addEventListener("resize", () => recalcular(false));
   atualizar();
-  return { adicionar, fechar, desfazer };
+  return { alternar, tocar, pronto };
+}
+
+/* ---------- Lanche do mês: vídeo em repetição ---------- */
+function mes() {
+  const tela = $("[data-month-video]");
+  const video = sequencia("mes", tela, { foco: [0.5, 0.52] });
+  if (REDUZIR) return video.carregar([0]).then(() => video.desenhar(0));
+  let visivel = false;
+  new IntersectionObserver(([entrada]) => {
+    visivel = entrada.isIntersecting;
+    if (visivel) video.carregar();
+  }, { rootMargin: "60% 0px" }).observe(tela);
+  video.carregar([0]).then(() => video.desenhar(0));
+  const volta = (VIDEOS.mes.n - 1) / VIDEOS.mes.fps;
+  if (volta > 0) gsap.ticker.add((tempo) => { if (visivel) video.desenhar(tempo % volta); });
+  return CAPTURA ? video.carregar() : null;
 }
 
 /* ---------- Início ---------- */
@@ -734,12 +728,13 @@ status();
 setInterval(status, 60000);
 const carrinho = criarCarrinho();
 const loja = pedido(carrinho);
-topo();
+const cabeca = topo();
 const anel = cardapio(carrinho);
 const montador = monte(carrinho);
+const destaque = mes();
 $("[data-month-add]").addEventListener("click", () => carrinho.adicionar({ id: "mes", nome: "Bacon & Ervas (lanche do mês)", preco: 29.9 }));
 addEventListener("load", () => ScrollTrigger.refresh());
 document.fonts?.ready.then(() => ScrollTrigger.refresh());
 
 // Usado só para gravar o vídeo de demonstração (?captura=1).
-if (CAPTURA) window.__prensa = { anel, montador, carrinho, loja };
+if (CAPTURA) window.__prensa = { anel, montador, carrinho, loja, pronto: Promise.all([cabeca.pronto, montador.pronto, destaque]) };

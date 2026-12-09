@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#120f0d">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120f0d'/%3E%3Cpath d='M14 30c0-10 8-16 18-16s18 6 18 16z' fill='%23e0a04a'/%3E%3Crect x='12' y='33' width='40' height='6' rx='3' fill='%23f2b632'/%3E%3Crect x='14' y='41' width='36' height='7' rx='3.5' fill='%235a2e1c'/%3E%3Cpath d='M14 51h36c0 4-4 6-8 6H22c-4 0-8-2-8-6z' fill='%23e0a04a'/%3E%3C/svg%3E">
   <link rel="preload" href="/assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/prensa/img/camada-pao-topo.webp" as="image">
+  <link rel="preload" href="/prensa/video/topo/000.webp" as="image" fetchpriority="high">
   <link rel="stylesheet" href="/prensa/prensa.css">
 </head>
 <body>
@@ -35,21 +35,7 @@
         <div class="hero-glow" aria-hidden="true"></div>
         <h1 class="hero-title" data-hero-title><span class="sr-only">Prensa Smash Burger</span><span aria-hidden="true">Prensa</span></h1>
 
-        <div class="burger" data-burger aria-hidden="true">
-          <div class="burger-bob" data-bob>
-            <div class="burger-tilt" data-tilt>
-              <img class="camada" data-layer="pao-base" src="/prensa/img/camada-pao-base.webp" alt="" width="801" height="219" decoding="async">
-              <img class="camada" data-layer="carne" src="/prensa/img/camada-carne.webp" alt="" width="852" height="288" decoding="async">
-              <img class="camada" data-layer="bacon" src="/prensa/img/camada-bacon.webp" alt="" width="948" height="258" decoding="async">
-              <img class="camada" data-layer="picles" src="/prensa/img/camada-picles.webp" alt="" width="804" height="261" decoding="async">
-              <img class="camada" data-layer="cebola" src="/prensa/img/camada-cebola.webp" alt="" width="765" height="189" decoding="async">
-              <img class="camada" data-layer="tomate" src="/prensa/img/camada-tomate.webp" alt="" width="849" height="486" decoding="async" fetchpriority="high">
-              <img class="camada" data-layer="alface" src="/prensa/img/camada-alface.webp" alt="" width="870" height="342" decoding="async">
-              <img class="camada" data-layer="pao-topo" src="/prensa/img/camada-pao-topo.webp" alt="" width="693" height="246" decoding="async" fetchpriority="high">
-            </div>
-          </div>
-          <div class="burger-shadow" data-shadow></div>
-        </div>
+        <canvas class="hero-video" data-hero-video aria-hidden="true"></canvas>
 
         <canvas class="smoke" data-smoke aria-hidden="true"></canvas>
 
@@ -58,9 +44,7 @@
           <li data-label="alface"><b>Alface crespa</b> <span>lavada no dia</span></li>
           <li data-label="tomate"><b>Tomate</b> <span>fresco, em rodelas</span></li>
           <li data-label="cebola"><b>Cebola roxa</b> <span>em rodelas finas</span></li>
-          <li data-label="picles"><b>Picles</b> <span>feito aqui na casa</span></li>
-          <li data-label="bacon"><b>Bacon crocante</b> <span>fatiado fino</span></li>
-          <li data-label="carne"><b>Blend 160 g</b> <span>prensado, com queijo prato</span></li>
+          <li data-label="carne"><b>Blend 160 g</b> <span>prensado, com cheddar</span></li>
           <li data-label="pao-base"><b>Pão de baixo</b> <span>tostado para não encharcar</span></li>
         </ul>
 
@@ -125,27 +109,26 @@
       </header>
       <div class="build-layout">
         <div class="build-stage" data-build-stage>
-          <div class="build-stack" data-build-stack aria-hidden="true"></div>
-          <div class="build-plate" aria-hidden="true"></div>
-          <p class="build-hint" data-build-hint>Toque nos ingredientes</p>
+          <canvas class="build-video" data-build-video aria-hidden="true"></canvas>
+          <p class="build-toast" data-build-toast aria-live="polite"></p>
+          <button type="button" class="build-replay" data-build-replay>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Ver de novo
+          </button>
         </div>
         <div class="build-panel">
-          <div class="build-options" role="group" aria-label="Ingredientes">
-            <button type="button" class="chip" data-add="bacon"><span>Bacon</span><small>+ R$ 5,00</small></button>
-            <button type="button" class="chip" data-add="picles"><span>Picles</span><small>+ R$ 2,00</small></button>
-            <button type="button" class="chip" data-add="cebola"><span>Cebola roxa</span><small>+ R$ 2,00</small></button>
-            <button type="button" class="chip" data-add="tomate"><span>Tomate</span><small>+ R$ 3,00</small></button>
-            <button type="button" class="chip" data-add="alface"><span>Alface</span><small>+ R$ 2,00</small></button>
-            <button type="button" class="chip" data-add="carne"><span>Blend extra</span><small>+ R$ 12,00</small></button>
-          </div>
-          <div class="build-actions">
-            <button type="button" class="btn btn-ghost" data-build-undo disabled>Desfazer</button>
-            <button type="button" class="btn btn-ghost" data-build-close>Fechar com o pão</button>
+          <div class="build-options" role="group" aria-label="Adicionais">
+            <button type="button" class="chip" data-add="bacon" aria-pressed="false"><span>Bacon</span><small>+ R$ 5,00</small></button>
+            <button type="button" class="chip" data-add="picles" aria-pressed="false"><span>Picles</span><small>+ R$ 2,00</small></button>
+            <button type="button" class="chip" data-add="cebola" aria-pressed="false"><span>Cebola roxa</span><small>+ R$ 2,00</small></button>
+            <button type="button" class="chip" data-add="tomate" aria-pressed="false"><span>Tomate</span><small>+ R$ 3,00</small></button>
+            <button type="button" class="chip" data-add="alface" aria-pressed="false"><span>Alface</span><small>+ R$ 2,00</small></button>
+            <button type="button" class="chip" data-add="carne" aria-pressed="false"><span>Blend extra</span><small>+ R$ 12,00</small></button>
           </div>
           <p class="build-list" data-build-list>Pão, blend 160 g com queijo prato e molho da casa</p>
           <div class="build-total">
             <p><span>Seu lanche</span><strong data-build-price>R$ 24,00</strong></p>
-            <button type="button" class="btn btn-primary" data-build-add disabled>Adicionar ao pedido</button>
+            <button type="button" class="btn btn-primary" data-build-add>Adicionar ao pedido</button>
           </div>
         </div>
       </div>
@@ -154,7 +137,7 @@
     <section class="month" id="mes" aria-labelledby="month-title">
       <div class="month-card">
         <div class="month-visual" data-month aria-hidden="true">
-          <img src="/prensa/img/lanche-do-mes.webp" alt="" width="942" height="816" loading="lazy" decoding="async">
+          <canvas class="month-video" data-month-video></canvas>
         </div>
         <div class="month-copy">
           <p class="eyebrow">Lanche do mês · dezembro</p>
@@ -187,7 +170,7 @@
     <p class="footer-logo">Prensa</p>
     <p>Prensa Smash Burger é uma marca fictícia. Este é um site demonstrativo criado pela GBM Web: nenhum pedido é enviado.</p>
     <p class="footer-gbm">Quer um site assim para o seu negócio? <a href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20da%20Prensa%20Smash%20Burger%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Fale com a GBM Web</a></p>
-    <p class="credits">Fotos: Jonathan Borba (Pexels), recortadas pela GBM Web.</p>
+    <p class="credits">Fotos: Jonathan Borba (Pexels). Vídeos gerados com IA (Google Gemini) a partir das fotos.</p>
   </footer>
 
   <button class="cart-bar" type="button" data-cart-bar hidden>
