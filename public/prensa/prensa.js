@@ -56,7 +56,7 @@ const POUSOS = [1.4, 1.5, 1.7, 1.85, 2.1];
 // lanche aberto, em fração do quadro; aberto/pausa em segundos de vídeo.
 const MENU_VIDEOS = {
   casa: { n: 44, fps: 12, quadro: [600, 1040], recorte: [38, 108, 515, 679], lanche: [0.1, 0.9, 0.736], alto: 0.111, aberto: 1.92, pausa: 3.58 },
-  classico: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 48, 262, 342], lanche: [0.083, 0.9, 0.723], alto: 0.11, aberto: 3.17, pausa: 3.58 },
+  classico: { n: 44, fps: 12, quadro: [600, 1040], recorte: [40, 100, 510, 675], lanche: [0.08, 0.898, 0.724], alto: 0.109, aberto: 3.17, pausa: 3.58 },
   bacon: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 66, 296, 317], lanche: [0.04, 0.96, 0.71], alto: 0.154, aberto: 2.42, pausa: 3.58 },
   salada: { n: 44, fps: 12, quadro: [300, 520], recorte: [24, 58, 252, 341], lanche: [0.1, 0.9, 0.74], alto: 0.127, aberto: 2.58, pausa: 3.58 },
   crispy: { n: 44, fps: 12, quadro: [300, 520], recorte: [20, 56, 258, 364], lanche: [0.1, 0.9, 0.781], alto: 0.123, aberto: 2.67, pausa: 3.58 },
