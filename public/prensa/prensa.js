@@ -59,7 +59,7 @@ const MENU_VIDEOS = {
   classico: { n: 44, fps: 12, quadro: [600, 1040], recorte: [40, 100, 510, 675], lanche: [0.08, 0.898, 0.724], alto: 0.109, aberto: 3.17, pausa: 3.58 },
   bacon: { n: 44, fps: 12, quadro: [600, 1040], recorte: [0, 144, 583, 617], lanche: [0.04, 0.958, 0.711], alto: 0.156, aberto: 2.42, pausa: 3.58 },
   salada: { n: 44, fps: 12, quadro: [600, 1040], recorte: [54, 124, 492, 668], lanche: [0.1, 0.9, 0.74], alto: 0.126, aberto: 2.58, pausa: 3.58 },
-  crispy: { n: 44, fps: 12, quadro: [300, 520], recorte: [20, 56, 258, 364], lanche: [0.1, 0.9, 0.781], alto: 0.123, aberto: 2.67, pausa: 3.58 },
+  crispy: { n: 44, fps: 12, quadro: [600, 1040], recorte: [50, 122, 498, 713], lanche: [0.1, 0.9, 0.782], alto: 0.124, aberto: 2.67, pausa: 3.58 },
   frango: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 56, 279, 348], lanche: [0.1, 0.9, 0.75], alto: 0.123, aberto: 2.33, pausa: 3.58 }
 };
 // velocidade da animação dos cartões (o Reel passa pelo cardápio inteiro mais rápido)
