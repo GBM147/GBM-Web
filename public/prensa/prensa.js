@@ -232,7 +232,7 @@ function topo() {
   linha
     .to(chamada, { autoAlpha: 0, y: 30, duration: 0.1 }, 0)
     .to(dica, { autoAlpha: 0, duration: 0.05 }, 0)
-    .to(titulo, { autoAlpha: 0.1, scale: 0.9, duration: 0.25 }, 0)
+    .to(titulo, { autoAlpha: 0, scale: 0.9, duration: 0.25 }, 0)
     .to(tela, { x: () => aberturaAlvo().x, scale: () => aberturaAlvo().escala, duration: 0.3, ease: "power2.inOut" }, 0.04)
     .fromTo(estado, { t: 0 }, { t: TOPO.aberto, duration: 0.3, ease: "power1.inOut" }, 0.04)
     .to(estado, { t: TOPO.pausa, duration: 0.36 }, 0.34)
@@ -241,7 +241,6 @@ function topo() {
     .to(tela, { x: 0, scale: 1, duration: 0.14, ease: "power2.inOut" }, 0.72)
     // fecha voltando o mesmo vídeo: termina exatamente na foto real
     .to(estado, { t: 0, duration: 0.14, ease: "power2.in" }, 0.72)
-    .to(titulo, { autoAlpha: 0, duration: 0.04 }, 0.84)
     .to(tela, { scaleY: 0.9, scaleX: 1.05, duration: 0.02, ease: "power2.out" }, 0.865)
     .to(tela, { scaleY: 1, scaleX: 1, duration: 0.11, ease: "elastic.out(1, 0.35)" }, 0.885)
     .fromTo(prensado, { autoAlpha: 0, y: 24, scale: 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.07, ease: "back.out(2)" }, 0.88)

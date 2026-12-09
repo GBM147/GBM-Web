@@ -110,7 +110,7 @@ p { margin: 0; }
 /* Topo: o lanche desmonta na rolagem */
 .hero { position: relative; }
 main > section { scroll-margin-top: var(--topo); }
-.hero-pin { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--carvao); isolation: isolate; }
+.hero-pin { --vw: min(87.5vw, 375px); position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--carvao); isolation: isolate; }
 .hero-glow {
   position: absolute; inset: 0;
   background:
@@ -127,7 +127,6 @@ main > section { scroll-margin-top: var(--topo); }
   user-select: none;
 }
 .hero-video {
-  --vw: min(87.5vw, 375px);
   position: absolute; left: calc(50% - var(--vw) / 2); width: var(--vw); height: calc(var(--vw) * 16 / 9);
   bottom: calc(168px + 4svh - var(--vw) * 16 / 9 * 0.25);
   mix-blend-mode: lighten;
@@ -167,6 +166,16 @@ main > section { scroll-margin-top: var(--topo); }
   opacity: 0; visibility: hidden;
 }
 .scroll-hint { display: none; }
+
+/* Tela larga e baixa (notebook): "Prensado na hora" fica à esquerda do lanche, centrado na altura dele */
+@media (min-width: 1000px) and (min-aspect-ratio: 5/4) {
+  .hero-press {
+    --pf: clamp(48px, calc((50vw - var(--vw) * 0.4 - 72px) / 4), 132px);
+    left: auto; right: calc(50% + var(--vw) * 0.4 + 32px); top: auto;
+    bottom: calc(120px + 6vh + var(--vw) * 16 / 9 * 0.185 - var(--pf) * 0.9);
+    text-align: right; font-size: var(--pf);
+  }
+}
 
 /* Cardápio 3D */
 .section-head { max-width: 640px; margin: 0 auto; padding: 0 20px; text-align: center; }
@@ -389,7 +398,8 @@ main > section { scroll-margin-top: var(--topo); }
   .hero-labels span { display: inline; }
   .hero-labels li { width: 210px; }
   .hero-labels b { font-size: 18px; }
-  .hero-video { --vw: min(42.5vw, 450px); bottom: calc(120px + 6vh - var(--vw) * 16 / 9 * 0.25); }
+  .hero-pin { --vw: min(42.5vw, 450px); }
+  .hero-video { bottom: calc(120px + 6vh - var(--vw) * 16 / 9 * 0.25); }
   .hero-copy { left: 40px; right: auto; bottom: 40px; max-width: 360px; text-align: left; }
   .hero-lead { margin-left: 0; }
   .hero-actions { justify-content: flex-start; }
