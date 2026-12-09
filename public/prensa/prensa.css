@@ -202,7 +202,7 @@ main > section { scroll-margin-top: var(--topo); }
   cursor: pointer;
 }
 .ring-card img { position: absolute; left: 50%; bottom: 80px; height: auto; max-width: none; transform: translateX(-50%); pointer-events: none; filter: drop-shadow(0 14px 12px rgba(0, 0, 0, 0.5)); }
-.ring-video { position: absolute; z-index: 1; pointer-events: none; visibility: hidden; opacity: 0; }
+.ring-video { position: absolute; z-index: 3; pointer-events: none; visibility: hidden; opacity: 0; }
 .ring-video canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 14px 12px rgba(0, 0, 0, 0.5)); }
 .ring-tag {
   position: absolute; top: 14px; left: 14px; padding: 4px 9px; border-radius: 999px;

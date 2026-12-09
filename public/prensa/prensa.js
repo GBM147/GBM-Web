@@ -514,12 +514,14 @@ function pedido(carrinho) {
 /* ---------- Cardápio 3D: anel que gira com o dedo ---------- */
 function cartaoAnimado(cartao, id) {
   const v = MENU_VIDEOS[id];
+  // o vídeo fica no palco, fora do anel 3D: dentro do cartão o navegador corta o que passa da borda
+  const palco = cartao.closest("[data-ring]");
   const caixa = document.createElement("div");
   caixa.className = "ring-video";
   const tela = document.createElement("canvas");
   tela.setAttribute("aria-hidden", "true");
   caixa.append(tela);
-  cartao.append(caixa);
+  palco.append(caixa);
   const img = cartao.querySelector("img");
   const tag = cartao.querySelector(".ring-tag") || document.createElement("span");
   const video = sequencia(`menu-${id}`, tela, { transparente: true });
@@ -530,19 +532,23 @@ function cartaoAnimado(cartao, id) {
   let escala = 1;
   // o lanche fechado do vídeo cai em cima da foto do cartão
   const posicionar = () => {
-    const largura = img.offsetWidth / (x1 - x0);
+    const p = palco.getBoundingClientRect();
+    const c = cartao.getBoundingClientRect();
+    const f = img.getBoundingClientRect();
+    const largura = f.width / (x1 - x0);
     const altura = (largura * v.quadro[1]) / v.quadro[0];
-    const chao = img.offsetTop + img.offsetHeight;
+    const chao = f.bottom - p.top;
     const origem = `${((x0 + x1) / 2) * 100}% ${pe * 100}%`;
     Object.assign(caixa.style, {
       width: `${largura}px`, height: `${altura}px`,
-      left: `${cartao.clientWidth / 2 - ((x0 + x1) / 2) * largura}px`,
+      left: `${f.left - p.left + f.width / 2 - ((x0 + x1) / 2) * largura}px`,
       top: `${chao - pe * altura}px`,
       transformOrigin: origem
     });
     tela.style.transformOrigin = origem;
-    // aberto, o lanche cresce até o topo passar um pouco do cartão (sem sair do palco)
-    escala = Math.min(1.45, (chao + (innerWidth < 720 ? 40 : 56)) / ((pe - v.alto) * altura));
+    // aberto, o lanche cresce até o topo passar um pouco do cartão, sem sair do palco
+    const subida = Math.min(chao - (c.top - p.top) + (innerWidth < 720 ? 40 : 56), chao - 6);
+    escala = Math.min(1.45, subida / ((pe - v.alto) * altura));
     video.medir();
   };
   const desenhar = () => {
