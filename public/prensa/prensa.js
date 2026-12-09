@@ -28,9 +28,9 @@ const sorteio = () => {
 // Vídeos gerados com IA a partir das fotos reais, guardados como sequência de quadros WebP
 // (só a área com lanche). quadro = tamanho do quadro inteiro; recorte = [x, y, l, a] guardado.
 const VIDEOS = {
-  topo: { pasta: "/prensa/video/topo", n: 81, fps: 16, quadro: [480, 832], recorte: [20, 74, 432, 642] },
-  monte: { pasta: "/prensa/video/monte", n: 49, fps: 20, quadro: [480, 832], recorte: [44, 116, 384, 572] },
-  mes: { pasta: "/prensa/video/mes", n: 41, fps: 16, quadro: [720, 416], recorte: [0, 0, 618, 416] }
+  topo: { pasta: "/prensa/video/topo", n: 81, fps: 16, quadro: [960, 1664], recorte: [60, 162, 828, 1260] },
+  monte: { pasta: "/prensa/video/monte", n: 49, fps: 20, quadro: [960, 1664], recorte: [100, 244, 742, 1124] },
+  mes: { pasta: "/prensa/video/mes", n: 41, fps: 16, quadro: [1200, 692], recorte: [0, 0, 1010, 692] }
 };
 // Vídeo do topo: o lanche abre até `aberto` (s) e flutua até `pausa`; para fechar, o vídeo volta.
 // base/alto: pé do lanche fechado e topo do lanche aberto; carne: [x0, x1, y fechado, y aberto].
@@ -55,12 +55,12 @@ const POUSOS = [1.4, 1.5, 1.7, 1.85, 2.1];
 // Quadros com fundo transparente. lanche = [x0, x1, pé] do lanche fechado e alto = topo do
 // lanche aberto, em fração do quadro; aberto/pausa em segundos de vídeo.
 const MENU_VIDEOS = {
-  casa: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 50, 264, 347], lanche: [0.1, 0.9, 0.737], alto: 0.112, aberto: 1.92, pausa: 3.58 },
-  classico: { n: 44, fps: 12, quadro: [300, 520], recorte: [16, 48, 262, 342], lanche: [0.083, 0.9, 0.723], alto: 0.11, aberto: 3.17, pausa: 3.58 },
-  bacon: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 66, 296, 317], lanche: [0.04, 0.96, 0.71], alto: 0.154, aberto: 2.42, pausa: 3.58 },
-  salada: { n: 44, fps: 12, quadro: [300, 520], recorte: [24, 58, 252, 341], lanche: [0.1, 0.9, 0.74], alto: 0.127, aberto: 2.58, pausa: 3.58 },
-  crispy: { n: 44, fps: 12, quadro: [300, 520], recorte: [20, 56, 258, 364], lanche: [0.1, 0.9, 0.781], alto: 0.123, aberto: 2.67, pausa: 3.58 },
-  frango: { n: 44, fps: 12, quadro: [300, 520], recorte: [0, 56, 279, 348], lanche: [0.1, 0.9, 0.75], alto: 0.123, aberto: 2.33, pausa: 3.58 }
+  casa: { n: 44, fps: 12, quadro: [600, 1040], recorte: [38, 108, 515, 679], lanche: [0.1, 0.9, 0.736], alto: 0.111, aberto: 1.92, pausa: 3.58 },
+  classico: { n: 44, fps: 12, quadro: [600, 1040], recorte: [40, 100, 510, 675], lanche: [0.08, 0.898, 0.724], alto: 0.109, aberto: 3.17, pausa: 3.58 },
+  bacon: { n: 44, fps: 12, quadro: [600, 1040], recorte: [0, 144, 583, 617], lanche: [0.04, 0.958, 0.711], alto: 0.156, aberto: 2.42, pausa: 3.58 },
+  salada: { n: 44, fps: 12, quadro: [600, 1040], recorte: [54, 124, 492, 668], lanche: [0.1, 0.9, 0.74], alto: 0.126, aberto: 2.58, pausa: 3.58 },
+  crispy: { n: 44, fps: 12, quadro: [600, 1040], recorte: [50, 122, 498, 713], lanche: [0.1, 0.9, 0.782], alto: 0.124, aberto: 2.67, pausa: 3.58 },
+  frango: { n: 44, fps: 12, quadro: [600, 1040], recorte: [0, 120, 551, 682], lanche: [0.1, 0.898, 0.75], alto: 0.123, aberto: 2.33, pausa: 3.58 }
 };
 // velocidade da animação dos cartões (o Reel passa pelo cardápio inteiro mais rápido)
 let RITMO_MENU = 1;
@@ -101,7 +101,7 @@ function sequencia(nome, tela, { foco = [0.5, 0.5], transparente = false } = {})
     return pronto;
   };
   const medir = () => {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, 3);
     const w = Math.max(1, Math.round(tela.clientWidth * dpr));
     const h = Math.max(1, Math.round(tela.clientHeight * dpr));
     if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
@@ -124,7 +124,7 @@ function sequencia(nome, tela, { foco = [0.5, 0.5], transparente = false } = {})
     ctx.drawImage(img, geo.x + rx * geo.s, geo.y + ry * geo.s, rw * geo.s, rh * geo.s);
   };
   const desenhar = (t) => {
-    if (!geo || tela.width !== Math.round(tela.clientWidth * Math.min(devicePixelRatio || 1, 2))) medir();
+    if (!geo || tela.width !== Math.round(tela.clientWidth * Math.min(devicePixelRatio || 1, 3))) medir();
     const f = Math.min(v.n - 1, Math.max(0, t * v.fps));
     const chave = Math.round(f * 8) / 8;
     if (chave === ultimo) return;
@@ -514,12 +514,14 @@ function pedido(carrinho) {
 /* ---------- Cardápio 3D: anel que gira com o dedo ---------- */
 function cartaoAnimado(cartao, id) {
   const v = MENU_VIDEOS[id];
+  // o vídeo fica no palco, fora do anel 3D: dentro do cartão o navegador corta o que passa da borda
+  const palco = cartao.closest("[data-ring]");
   const caixa = document.createElement("div");
   caixa.className = "ring-video";
   const tela = document.createElement("canvas");
   tela.setAttribute("aria-hidden", "true");
   caixa.append(tela);
-  cartao.append(caixa);
+  palco.append(caixa);
   const img = cartao.querySelector("img");
   const tag = cartao.querySelector(".ring-tag") || document.createElement("span");
   const video = sequencia(`menu-${id}`, tela, { transparente: true });
@@ -530,19 +532,23 @@ function cartaoAnimado(cartao, id) {
   let escala = 1;
   // o lanche fechado do vídeo cai em cima da foto do cartão
   const posicionar = () => {
-    const largura = img.offsetWidth / (x1 - x0);
+    const p = palco.getBoundingClientRect();
+    const c = cartao.getBoundingClientRect();
+    const f = img.getBoundingClientRect();
+    const largura = f.width / (x1 - x0);
     const altura = (largura * v.quadro[1]) / v.quadro[0];
-    const chao = img.offsetTop + img.offsetHeight;
+    const chao = f.bottom - p.top;
     const origem = `${((x0 + x1) / 2) * 100}% ${pe * 100}%`;
     Object.assign(caixa.style, {
       width: `${largura}px`, height: `${altura}px`,
-      left: `${cartao.clientWidth / 2 - ((x0 + x1) / 2) * largura}px`,
+      left: `${f.left - p.left + f.width / 2 - ((x0 + x1) / 2) * largura}px`,
       top: `${chao - pe * altura}px`,
       transformOrigin: origem
     });
     tela.style.transformOrigin = origem;
-    // aberto, o lanche cresce até o topo passar um pouco do cartão (sem sair do palco)
-    escala = Math.min(1.45, (chao + (innerWidth < 720 ? 40 : 56)) / ((pe - v.alto) * altura));
+    // aberto, o lanche cresce até o topo passar um pouco do cartão, sem sair do palco
+    const subida = Math.min(chao - (c.top - p.top) + (innerWidth < 720 ? 40 : 56), chao - 6);
+    escala = Math.min(1.45, subida / ((pe - v.alto) * altura));
     video.medir();
   };
   const desenhar = () => {
