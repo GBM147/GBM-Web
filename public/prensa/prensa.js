@@ -32,10 +32,11 @@ const VIDEOS = {
   monte: { pasta: "/prensa/video/monte", n: 1, fps: 20, quadro: [540, 960], recorte: [60, 382, 418, 404] },
   mes: { pasta: "/prensa/video/mes", n: 1, fps: 20, quadro: [960, 540], recorte: [252, 86, 456, 454] }
 };
-// Momentos do vídeo do topo (segundos) e etiquetas presas às camadas no lanche aberto:
+// Vídeo do topo: o lanche abre até `aberto` (s) e flutua até `pausa`; para fechar, o vídeo volta.
+// Etiquetas presas às camadas no lanche aberto:
 // [nome, x da borda direita, y do meio] em fração do quadro, no início e no fim da pausa aberta.
 const TOPO = {
-  aberto: 3.2, pausa: 4.8, prensa: 6.9, fim: 8,
+  aberto: 3.6, pausa: 4.9,
   base: 0.744, alto: 0.3, carne: [0.16, 0.84, 0.66],
   etiquetas: [
     ["pao-topo", [0.78, 0.34], [0.78, 0.34]],
@@ -231,15 +232,18 @@ function topo() {
     .to(dica, { autoAlpha: 0, duration: 0.05 }, 0)
     .to(titulo, { autoAlpha: 0.1, scale: 0.9, duration: 0.25 }, 0)
     .to(tela, { x: () => aberturaAlvo().x, scale: () => aberturaAlvo().escala, duration: 0.3, ease: "power2.inOut" }, 0.04)
-    .fromTo(estado, { t: 0 }, { t: TOPO.aberto, duration: 0.3 }, 0.04)
-    .to(estado, { t: TOPO.pausa, duration: 0.4 }, 0.34)
+    .fromTo(estado, { t: 0 }, { t: TOPO.aberto, duration: 0.3, ease: "power1.inOut" }, 0.04)
+    .to(estado, { t: TOPO.pausa, duration: 0.36 }, 0.34)
     .to(etiquetas, { autoAlpha: 1, duration: 0.06, stagger: 0.014 }, 0.32)
     .to(etiquetas, { autoAlpha: 0, duration: 0.05 }, 0.7)
     .to(tela, { x: 0, scale: 1, duration: 0.14, ease: "power2.inOut" }, 0.72)
-    .to(estado, { t: TOPO.prensa, duration: 0.15 }, 0.74)
+    // fecha voltando o mesmo vídeo: termina exatamente na foto real
+    .to(estado, { t: 0, duration: 0.14, ease: "power2.in" }, 0.72)
     .to(titulo, { autoAlpha: 0, duration: 0.04 }, 0.84)
+    .to(tela, { scaleY: 0.9, scaleX: 1.05, duration: 0.02, ease: "power2.out" }, 0.865)
+    .to(tela, { scaleY: 1, scaleX: 1, duration: 0.11, ease: "elastic.out(1, 0.35)" }, 0.885)
     .fromTo(prensado, { autoAlpha: 0, y: 24, scale: 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.07, ease: "back.out(2)" }, 0.88)
-    .to(estado, { t: TOPO.fim, duration: 0.11 }, 0.89);
+    .to({}, { duration: 0.05 }, 0.95);
 
   // Etiquetas presas às camadas do lanche aberto.
   const noQuadro = ([fx, fy]) => {
