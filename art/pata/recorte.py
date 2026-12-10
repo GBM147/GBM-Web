@@ -1,6 +1,7 @@
 """Recorte e codificação do mascote Paçoca.
 
-  python3 recorte.py verde ULTIMO.png           -> verde.png (cão no fundo verde, para gerar as cenas), cao.png (RGBA), alfa.png
+  python3 recorte.py verde ULTIMO.png           -> verde.png (cão no fundo verde, para gerar as cenas), cao.png (RGBA), alfa.png, pacoca.webp
+  python3 recorte.py foto                        -> só a pacoca.webp (foto parada do mascote), a partir de cao.png
   python3 recorte.py entrada VIDEO.mp4 ULTIMO_ALFA.png  -> entrada.av1/hevc.mp4, topo.webp, topo-perto.webp, quintal.webp
   python3 recorte.py clipe VIDEO.mp4 NOME x0,y0,x1,y1 [--loop] [--larg 432] [--emenda N] [--volta N]
       -> NOME.av1/hevc.mp4 (cor em cima, alfa embaixo); --emenda funde o fim no começo, --volta termina na pose inicial
@@ -135,6 +136,18 @@ def cmd_verde(ultimo):
     patas = [int((bx.min() + bx.max()) / 2), y1]
     print("corpo", corpo, "patas", patas)
     json.dump({"corpo": corpo, "patas": patas}, open(f"{DIR}/pose.json", "w"))
+    cmd_foto()
+
+
+def cmd_foto():
+    """foto parada do mascote (movimento reduzido / sem WebGL): o cão recortado, justo no corpo, 360 px de altura."""
+    cao = Image.open(f"{DIR}/cao.png")
+    x0, y0, x1, y1 = cao.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    m = 6
+    cao = cao.crop((max(x0 - m, 0), max(y0 - m, 0), min(x1 + m, cao.width), min(y1 + m, cao.height)))
+    cao = cao.resize((round(cao.width * 360 / cao.height), 360), Image.LANCZOS)
+    cao.save(f"{SITE}/img/pacoca.webp", quality=86, method=6)
+    print("pacoca.webp", cao.size)
 
 
 def cmd_entrada(video, alfa_ultimo):
@@ -194,6 +207,7 @@ def atualizar(parte):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "verde": cmd_verde(a[1])
+    elif a[0] == "foto": cmd_foto()
     elif a[0] == "entrada": cmd_entrada(a[1], a[2])
     elif a[0] == "clipe":
         larg = int(a[a.index("--larg") + 1]) if "--larg" in a else 432
