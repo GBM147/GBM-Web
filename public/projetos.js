@@ -39,7 +39,7 @@ function show(panel, { scrollTop = false } = {}) {
     });
     if (themeMeta && panel.dataset.themeColor) themeMeta.content = panel.dataset.themeColor;
     document.title = `${panel.dataset.project} · Projetos GBM Web`;
-    // A Prensa é um site completo, embutido: só carrega quando a aba é aberta.
+    // Época e Prensa são sites completos, embutidos: só carregam quando a aba é aberta.
     const frame = panel.querySelector("iframe[data-src]");
     if (frame && !frame.getAttribute("src")) frame.src = frame.dataset.src;
     document.querySelectorAll("[data-quote-active]").forEach((link) => setQuote(link, panel.dataset.project));

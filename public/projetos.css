@@ -37,7 +37,8 @@ svg { display: block; width: 100%; height: auto; }
 .notice-cta:hover { background: #b93c1b; }
 .demo-panel { background: var(--paper); color: var(--ink); }
 /* Prensa Smash Burger: o site completo, embutido abaixo da barra */
-.demo-panel.burger { height: calc(100vh - 56px); height: calc(100dvh - 56px); background: #120f0d; }
+.demo-panel.burger, .demo-panel.barber { height: calc(100vh - 56px); height: calc(100dvh - 56px); background: #120f0d; }
+.demo-panel.barber { background: #1b1a17; }
 .demo-frame { display: block; width: 100%; height: 100%; border: 0; }
 .demo-frame-alt { padding: 40px 24px; text-align: center; }
 .demo-frame-alt a { color: #f2b632; font-weight: 700; text-decoration: underline; }
@@ -99,13 +100,6 @@ svg { display: block; width: 100%; height: auto; }
 .footer-links { display: flex; gap: 25px; }
 .footer-links a { text-decoration: underline; text-underline-offset: 4px; }
 /* Época: typography, precise rules, warm ink and copper. */
-.barber .brand { font-size: 36px; }
-.barber .hero-art { padding-top: 20px; }
-.barber .hero h1 { max-width: 590px; }
-.barber .story-art { max-width: 320px; margin: auto; }
-.barber .final-cta { background: #b45a3b; }
-.barber .final-cta .button:hover { background: #23221f; }
-.barber .section-heading h2 em { font-style: italic; color: var(--accent); }
 /* Terra & Mesa: a soft editorial restaurant menu. */
 .restaurant { --ink: #35472f; --paper: #f7f2e6; --accent: #a64625; --soft: #e8e5d4; --line: rgb(53 71 47 / 20%); }
 .restaurant .brand { line-height: 1.03; font-size: 30px; font-weight: 400; }
@@ -178,7 +172,6 @@ svg { display: block; width: 100%; height: auto; }
   .shell { width: calc(100% - 40px); }
   .site-header { height: 90px; gap: 14px; }
   .brand, .restaurant .brand { font-size: 27px; }
-  .barber .brand { font-size: 31px; }
   .pet .brand { font-size: 25px; }
   .nav { gap: 16px; font-size: 11px; }
   .nav .desktop-link { display: none; }
@@ -190,7 +183,6 @@ svg { display: block; width: 100%; height: auto; }
   .eyebrow { margin-bottom: 22px; font-size: 10px; }
   .hero-note { margin-top: 18px; }
   .hero-art { width: min(100%, 460px); margin-inline: auto; }
-  .barber .hero-art { padding-top: 0; }
   .service-strip { flex-wrap: wrap; justify-content: center; gap: 18px 30px; padding-block: 23px; font-size: 9px; }
   .restaurant .service-strip { gap: 18px 25px; }
   .service-strip span { gap: 8px; }
@@ -237,6 +229,5 @@ svg { display: block; width: 100%; height: auto; }
 
 /* Blender photos at the top of each demo (art/demos.py) */
 .hero-photo img { display: block; width: 100%; height: auto; }
-.barber .hero-photo img { border-radius: 50% 50% 6px 6px / 42% 42% 6px 6px; }
 .restaurant .hero-photo img { border-radius: 48% 48% 3px 3px; }
 .pet .hero-photo img { border-radius: 45% 45% 30px 30px; }
