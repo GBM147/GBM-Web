@@ -1,0 +1,181 @@
+"""Recorte e codificação do mascote Paçoca.
+
+  python3 recorte.py verde ULTIMO.png           -> verde.png (cão no fundo verde, para gerar as cenas), cao.png (RGBA), alfa.png
+  python3 recorte.py entrada VIDEO.mp4 ULTIMO_ALFA.png  -> entrada.av1/hevc.mp4, topo.webp, topo-perto.webp, quintal.webp
+  python3 recorte.py clipe VIDEO.mp4 NOME x0,y0,x1,y1 [--loop] [--larg 432]  -> NOME.av1/hevc.mp4 (cor em cima, alfa embaixo)
+
+O quadro de referência é 1024x1536 (2:3). As cenas extras são geradas num recorte desse quadro
+(x0,y0,x1,y1) com fundo verde liso, e recortadas por chave de cor, sem IA.
+"""
+import json, os, subprocess, sys
+import numpy as np, cv2
+from PIL import Image
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+# pasta de trabalho (fora do repositório): imagens, vídeos crus e conferências
+DIR = os.environ.get("PATA_TRABALHO", "/tmp/pata-trabalho")
+os.makedirs(DIR, exist_ok=True)
+SITE = os.path.normpath(os.path.join(AQUI, "../../public/pata"))
+VERDE = np.array([31, 176, 74], np.float32) / 255
+Q = (1024, 1536)
+
+
+def ler_video(caminho, tam=None):
+    w, h = tam or tuple(int(v) for v in subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=width,height", "-of", "csv=p=0", caminho]).decode().strip().split(","))
+    fps = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "stream=r_frame_rate", "-of", "csv=p=0", caminho]).decode().strip()
+    cru = subprocess.run(["ffmpeg", "-v", "error", "-i", caminho, "-vf", f"scale={w}:{h}:flags=lanczos", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    q = np.frombuffer(cru, np.uint8).reshape(-1, h, w, 3)
+    n, d = fps.split("/")
+    return q, float(n) / float(d)
+
+
+def gravar(nome, quadros, fps, pilha):
+    """quadros: lista de arrays uint8 HxWx3 (já empilhados se pilha)."""
+    h, w = quadros[0].shape[:2]
+    saidas = {
+        "av1": ["-c:v", "libaom-av1", "-crf", "40" if pilha else "36", "-b:v", "0", "-cpu-used", "4", "-row-mt", "1", "-pix_fmt", "yuv420p"],
+        "hevc": ["-c:v", "libx265", "-crf", "30" if pilha else "28", "-preset", "slow", "-tag:v", "hvc1", "-pix_fmt", "yuv420p", "-x265-params", "log-level=error"],
+    }
+    for fmt, cod in saidas.items():
+        destino = f"{SITE}/video/{nome}.{fmt}.mp4"
+        p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", f"{fps:.3f}", "-i", "-",
+                              *cod, "-an", "-movflags", "+faststart", destino], stdin=subprocess.PIPE)
+        for q in quadros: p.stdin.write(np.ascontiguousarray(q).tobytes())
+        p.stdin.close(); p.wait()
+        print(destino, os.path.getsize(destino) // 1024, "KB")
+
+
+def fundo_estimado(img, peso, sigma=31):
+    """Estima o fundo atrás do cão espalhando as cores dos pixels de fundo (convolução normalizada)."""
+    k = (0, 0)
+    num = cv2.GaussianBlur(img * peso[..., None], k, sigma)
+    den = cv2.GaussianBlur(peso, k, sigma)[..., None]
+    return num / np.maximum(den, 1e-4)
+
+
+def frente(img, alfa, fundo):
+    """Cor do cão sem a mistura do fundo: F = (I - (1-a)B) / a, e preenche o fundo com a cor vizinha."""
+    a = alfa[..., None]
+    F = np.clip((img - (1 - a) * fundo) / np.maximum(a, 0.05), 0, 1)
+    F = np.where(a > 0.02, F, img)
+    nucleo = (alfa > 0.6).astype(np.float32)
+    ext = fundo_estimado(F, nucleo, 6)
+    return np.where(a > 0.02, F, ext)
+
+
+def birefnet(img_u8):
+    import onnxruntime as ort
+    from scipy.ndimage import uniform_filter, binary_dilation
+    sess = ort.InferenceSession(os.environ.get("PATA_BIREFNET", f"{DIR}/birefnet.onnx"), providers=["CPUExecutionProvider"])
+    H, W = img_u8.shape[:2]
+    x = cv2.resize(img_u8, (1024, 1024), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255
+    x = ((x - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None].astype(np.float32)
+    m = 1 / (1 + np.exp(-sess.run(None, {sess.get_inputs()[0].name: x})[-1][0, 0]))
+    m = cv2.resize(m.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC).clip(0, 1)
+    I = cv2.cvtColor(img_u8, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255
+    r, eps = 6, 1e-4
+    box = lambda a: uniform_filter(a, size=2 * r + 1, mode="reflect")
+    mI, mp = box(I), box(m)
+    a = (box(I * m) - mI * mp) / (box(I * I) - mI * mI + eps)
+    q = np.clip(box(a) * I + box(mp - a * mI), 0, 1)
+    borda = binary_dilation((m > 0.02) & (m < 0.98), iterations=4)
+    return limpar(np.where(borda, q, m))
+
+
+def limpar(alfa, piso=0.04):
+    """Zera ruído do fundo e mantém só a mancha principal (o cão)."""
+    alfa = np.clip((alfa - piso) / (1 - 2 * piso), 0, 1)
+    n, rot, est, _ = cv2.connectedComponentsWithStats((alfa > 0.5).astype(np.uint8))
+    if n > 2:
+        maior = 1 + np.argmax(est[1:, cv2.CC_STAT_AREA])
+        manter = cv2.dilate((rot == maior).astype(np.uint8), np.ones((15, 15), np.uint8))
+        alfa = alfa * manter
+    return alfa.astype(np.float32)
+
+
+def chave_verde(img):
+    """Chave de cor para fundo verde. k = g - max(r,b); a = (k_fundo - k) / (k_fundo - k_cao),
+    com k_cao medido no pelo vizinho (o caramelo tem k negativo; supor zero deixaria a borda verde)."""
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    k = g - np.maximum(r, b)
+    certo = (k > 0.18).astype(np.float32)
+    B = fundo_estimado(img, cv2.erode(certo, np.ones((9, 9), np.uint8)), 41)
+    kB = np.maximum(B[..., 1] - np.maximum(B[..., 0], B[..., 2]), 0.08)
+    a0 = 1 - np.clip(k / kB, 0, 1)
+    dentro = cv2.erode((a0 > 0.98).astype(np.uint8), np.ones((5, 5), np.uint8)).astype(np.float32)
+    kF = np.minimum(cv2.GaussianBlur(k * dentro, (0, 0), 5) / np.maximum(cv2.GaussianBlur(dentro, (0, 0), 5), 1e-4), 0)
+    alfa = np.clip((kB - k) / np.maximum(kB - kF, 0.05), 0, 1)
+    alfa = limpar(alfa, 0.02)
+    F = frente(img, alfa, B)
+    # tira o reflexo verde: na borda, verde até a média de vermelho e azul; no meio do pelo, um limite mais solto
+    media, maximo = (F[..., 0] + F[..., 2]) / 2, np.maximum(F[..., 0], F[..., 2])
+    limite = media * (1 - alfa) + (0.6 * media + 0.4 * maximo) * alfa
+    F[..., 1] = np.minimum(F[..., 1], limite)
+    return alfa, F
+
+
+def cmd_verde(ultimo):
+    img = np.asarray(Image.open(ultimo).convert("RGB").resize(Q, Image.LANCZOS))
+    alfa = birefnet(img)
+    f = img.astype(np.float32) / 255
+    B = fundo_estimado(f, (alfa < 0.02).astype(np.float32), 25)
+    F = frente(f, alfa, B)
+    a = alfa[..., None]
+    verde = F * a + VERDE * (1 - a)
+    Image.fromarray((verde * 255).round().astype(np.uint8)).save(f"{DIR}/verde.png")
+    Image.fromarray((alfa * 255).round().astype(np.uint8)).save(f"{DIR}/alfa.png")
+    rgba = np.dstack([(F * 255).round(), (alfa * 255).round()]).astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(f"{DIR}/cao.png")
+    ys, xs = np.where(alfa > 0.5)
+    corpo = [int(xs.min()), int(ys.min()), int(xs.max() - xs.min()), int(ys.max() - ys.min())]
+    patas = [int((xs.min() + xs.max()) / 2), int(ys.max())]
+    print("corpo", corpo, "patas", patas)
+    json.dump({"corpo": corpo, "patas": patas}, open(f"{DIR}/pose.json", "w"))
+
+
+def cmd_entrada(video, alfa_ultimo):
+    q, fps = ler_video(video, Q)
+    gravar("entrada", list(q), fps, False)
+    Image.fromarray(q[0]).save(f"{SITE}/img/topo.webp", quality=82, method=6)
+    Image.fromarray(q[-1]).save(f"{SITE}/img/topo-perto.webp", quality=82, method=6)
+    # quintal vazio: último quadro com o lugar do cão trocado pelo primeiro quadro (o cão ainda estava longe)
+    a = np.asarray(Image.open(alfa_ultimo).convert("L").resize(Q), np.float32) / 255
+    m = cv2.GaussianBlur(cv2.dilate((a > 0.05).astype(np.uint8), np.ones((41, 41), np.uint8)).astype(np.float32), (0, 0), 9)[..., None]
+    placa = q[-1] * (1 - m) + q[0] * m
+    Image.fromarray(placa.round().astype(np.uint8)).save(f"{SITE}/img/quintal.webp", quality=82, method=6)
+    atualizar({"entrada": {"dur": round(len(q) / fps, 2)}})
+
+
+def cmd_clipe(video, nome, corte, loop, larg):
+    x0, y0, x1, y1 = corte
+    alt = round(larg * (y1 - y0) / (x1 - x0) / 16) * 16
+    q, fps = ler_video(video, (larg, alt))
+    pilha = []
+    for quadro in q:
+        alfa, F = chave_verde(quadro.astype(np.float32) / 255)
+        cor = (F * 255).round().astype(np.uint8)
+        a = np.repeat((alfa * 255).round().astype(np.uint8)[..., None], 3, 2)
+        pilha.append(np.vstack([cor, a]))
+    gravar(nome, pilha, fps, True)
+    Image.fromarray(pilha[0]).save(f"{DIR}/conf-{nome}.png")
+    atualizar({"clipes": {nome: {"dur": round(len(q) / fps, 2), "corte": [x0, y0, x1, y1], **({"loop": True} if loop else {})}}})
+
+
+def atualizar(parte):
+    caminho = f"{SITE}/video/mascote.json"
+    m = json.load(open(caminho))
+    if os.path.exists(f"{DIR}/pose.json"): m.update(json.load(open(f"{DIR}/pose.json")))
+    m["formatos"] = ["av1", "hevc"]
+    for k, v in parte.items():
+        if isinstance(v, dict) and isinstance(m.get(k), dict): m[k].update(v)
+        else: m[k] = v
+    json.dump(m, open(caminho, "w"), indent=1, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[0] == "verde": cmd_verde(a[1])
+    elif a[0] == "entrada": cmd_entrada(a[1], a[2])
+    elif a[0] == "clipe":
+        larg = int(a[a.index("--larg") + 1]) if "--larg" in a else 432
+        cmd_clipe(a[1], a[2], [int(v) for v in a[3].split(",")], "--loop" in a, larg)

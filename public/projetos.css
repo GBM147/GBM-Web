@@ -37,7 +37,8 @@ svg { display: block; width: 100%; height: auto; }
 .notice-cta:hover { background: #b93c1b; }
 .demo-panel { background: var(--paper); color: var(--ink); }
 /* Prensa Smash Burger: o site completo, embutido abaixo da barra */
-.demo-panel.burger, .demo-panel.barber { height: calc(100vh - 56px); height: calc(100dvh - 56px); background: #120f0d; }
+.demo-panel.burger, .demo-panel.barber, .demo-panel.pet { height: calc(100vh - 56px); height: calc(100dvh - 56px); background: #120f0d; }
+.demo-panel.pet { background: #fbf3e4; }
 .demo-panel.barber { background: #1b1a17; }
 .demo-frame { display: block; width: 100%; height: 100%; border: 0; }
 .demo-frame-alt { padding: 40px 24px; text-align: center; }
@@ -122,44 +123,16 @@ svg { display: block; width: 100%; height: auto; }
 .restaurant .story { padding: 65px 75px; background: #e5e7d8; gap: 65px; }
 .restaurant .story-art { order: 2; }
 .restaurant .final-cta h2 em { color: #d3dbb6; }
-/* Pata Club: rounded shapes and a friendly, structured service page. */
-.pet { --ink: #3b2552; --paper: #fbf7ff; --accent: #693892; --soft: #eee4ff; --line: rgb(59 37 82 / 20%); }
-.pet .brand { flex-direction: row; align-items: center; gap: 7px; font-family: var(--sans); font-size: 28px; font-weight: 800; letter-spacing: -.08em; }
-.pet .brand svg { width: 32px; }
-.pet .nav-cta { border-radius: 30px; }
-.pet .hero { padding-top: 65px; gap: 40px; }
-.pet .hero h1 { font-family: var(--sans); font-size: clamp(62px, 6.6vw, 93px); font-weight: 750; line-height: 1.02; letter-spacing: -.075em; }
-.pet .hero h1 em { font-style: normal; }
-.pet .hero-art { background: #eee4ff; border-radius: 45% 45% 35px 35px; }
-.pet .hero-art svg { overflow: visible; }
-.pet .button { border-radius: 50px; }
-.pet .hero-note::before { background: #693892; }
-.pet .art-caption { padding: 0 30px 24px; color: #3b2552; }
-.pet .service-strip { padding-inline: 32px; border-radius: 20px; border: 0; background: #f6cc62; font-weight: 600; }
-.pet .service-strip span::before { background: var(--ink); }
-.pet .section-heading h2, .pet .story h2, .pet .final-cta h2 { font-family: var(--sans); font-size: clamp(37px, 4vw, 58px); font-weight: 700; letter-spacing: -.065em; }
-.pet .service-card { padding: 32px; border: 0; border-radius: 25px; background: #eee4ff; }
-.pet .service-card:nth-child(2) { background: #f9dce9; }
-.pet .service-card:nth-child(3) { background: #f9e6b0; }
-.pet .service-card .number { font-family: var(--sans); font-style: normal; color: var(--ink); font-weight: 600; font-size: 12px; }
-.pet .service-card h3 { font-family: var(--sans); font-weight: 700; letter-spacing: -.05em; font-size: 24px; }
-.pet .service-card p { min-height: 80px; }
-.pet .story { border-radius: 30px; background: #eee4ff; }
-.pet .final-cta { border-radius: 30px; }
-.pet .final-cta h2 { max-width: 580px; }
-.pet .final-cta h2 em { font-style: normal; color: #f6cc62; }
-.pet .final-cta .button:hover { background: #f6cc62; color: var(--ink); }
 @media (min-width: 1500px) { .hero { min-height: 730px; } }
 @media (max-width: 1050px) {
   .shell { width: calc(100% - 64px); }
   .hero { min-height: 590px; gap: 25px; }
-  .hero h1, .restaurant .hero h1, .pet .hero h1 { font-size: clamp(60px, 7vw, 78px); }
+  .hero h1, .restaurant .hero h1 { font-size: clamp(60px, 7vw, 78px); }
   .nav { gap: 18px; }
   .story, .restaurant .story { padding: 45px; gap: 45px; }
   .service-strip { gap: 12px; font-size: 10px; letter-spacing: .08em; }
   .service-strip span { gap: 10px; }
   .final-cta { padding: 45px; }
-  .pet .service-card { padding: 25px; }
 }
 @media (max-width: 760px) {
   html { scroll-padding-top: 76px; }
@@ -172,13 +145,11 @@ svg { display: block; width: 100%; height: auto; }
   .shell { width: calc(100% - 40px); }
   .site-header { height: 90px; gap: 14px; }
   .brand, .restaurant .brand { font-size: 27px; }
-  .pet .brand { font-size: 25px; }
   .nav { gap: 16px; font-size: 11px; }
   .nav .desktop-link { display: none; }
   .nav-cta { display: none; }
-  .hero, .restaurant .hero, .pet .hero { grid-template-columns: 1fr; min-height: auto; padding-block: 48px 45px; gap: 42px; }
-  .hero h1, .restaurant .hero h1, .pet .hero h1 { max-width: 570px; font-size: clamp(58px, 13vw, 86px); }
-  .pet .hero h1 { font-size: clamp(40px, 11.8vw, 68px); }
+  .hero, .restaurant .hero { grid-template-columns: 1fr; min-height: auto; padding-block: 48px 45px; gap: 42px; }
+  .hero h1, .restaurant .hero h1 { max-width: 570px; font-size: clamp(58px, 13vw, 86px); }
   .hero-description { max-width: 390px; margin-block: 24px; font-size: 14px; }
   .eyebrow { margin-bottom: 22px; font-size: 10px; }
   .hero-note { margin-top: 18px; }
@@ -208,11 +179,6 @@ svg { display: block; width: 100%; height: auto; }
   .menu-filters { gap: 7px; margin-top: 0; }
   .menu-filter { padding-inline: 18px; }
   .menu-title h3 { font-size: 23px; }
-  .pet .service-strip { padding-inline: 15px; }
-  .pet .service-card { padding: 28px; }
-  .pet .service-card p { min-height: auto; }
-  .pet .story, .pet .final-cta { border-radius: 22px; }
-  .pet .section-heading h2, .pet .story h2, .pet .final-cta h2 { font-size: 39px; }
 }
 @media (max-width: 360px) {
   .demo-notice { padding-inline: 10px; font-size: 10px; }
@@ -230,4 +196,3 @@ svg { display: block; width: 100%; height: auto; }
 /* Blender photos at the top of each demo (art/demos.py) */
 .hero-photo img { display: block; width: 100%; height: auto; }
 .restaurant .hero-photo img { border-radius: 48% 48% 3px 3px; }
-.pet .hero-photo img { border-radius: 45% 45% 30px 30px; }

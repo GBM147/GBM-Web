@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pata Club · site demonstrativo da GBM Web</title>
+  <script>if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embutido");</script>
+  <meta name="description" content="Pata Club é um pet shop fictício de Perdizes, em São Paulo. Site demonstrativo criado pela GBM Web, com orçamento de banho na hora, agenda com leva e traz e banho ao vivo pelo WhatsApp.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#3b2552">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%233b2552'/%3E%3Cg fill='%23e8963d'%3E%3Cellipse cx='19' cy='26' rx='5.5' ry='7'/%3E%3Cellipse cx='29' cy='18' rx='5.5' ry='7'/%3E%3Cellipse cx='40' cy='19' rx='5.5' ry='7'/%3E%3Cellipse cx='48' cy='29' rx='5' ry='6.5'/%3E%3Cpath d='M33 30c7 0 14 9 14 16 0 5-4 7-8 6-3-1-4-2-6-2s-3 1-6 2c-4 1-8-1-8-6 0-7 7-16 14-16z'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-opsz-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/pata/img/topo.webp" as="image" fetchpriority="high" media="(prefers-reduced-motion: no-preference)">
+  <link rel="preload" href="/pata/img/topo-perto.webp" as="image" fetchpriority="high" media="(prefers-reduced-motion: reduce)">
+  <link rel="stylesheet" href="/pata/pata.css">
+</head>
+<body>
+  <a class="pular" href="#agenda">Pular para a agenda</a>
+
+  <p class="faixa">Site demonstrativo da <a href="https://gbm-web.netlify.app/" target="_blank" rel="noopener">GBM Web</a> · o Pata Club é fictício</p>
+
+  <header class="barra">
+    <a class="marca" href="#topo" aria-label="Pata Club, voltar ao topo">
+      <svg class="marca-pata" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="19" cy="26" rx="5.5" ry="7"/><ellipse cx="29" cy="18" rx="5.5" ry="7"/><ellipse cx="40" cy="19" rx="5.5" ry="7"/><ellipse cx="48" cy="29" rx="5" ry="6.5"/><path d="M33 30c7 0 14 9 14 16 0 5-4 7-8 6-3-1-4-2-6-2s-3 1-6 2c-4 1-8-1-8-6 0-7 7-16 14-16z"/></svg>
+      <span class="marca-nome">pata club</span>
+    </a>
+    <nav class="menu" aria-label="Seções">
+      <a href="#servicos">Serviços</a>
+      <a href="#precos">Preços</a>
+      <a href="#aovivo">Banho ao vivo</a>
+      <a href="#clube">Clube</a>
+    </nav>
+    <a class="botao botao-ameixa botao-pequeno" href="#agenda">Agendar</a>
+  </header>
+
+  <main>
+    <section class="topo" id="topo" aria-labelledby="topo-titulo">
+      <div class="topo-texto">
+        <h1 id="topo-titulo">Ele sai cheiroso. <span class="topo-tom">Você acompanha tudo.</span></h1>
+        <p class="topo-sub">Banho e tosa em Perdizes, com leva e traz e uma foto de cada etapa no seu WhatsApp.</p>
+        <div class="topo-acoes">
+          <a class="botao botao-ameixa" href="#agenda">Agendar banho</a>
+          <a class="botao botao-linha" href="#precos">Ver quanto fica</a>
+        </div>
+        <ul class="topo-fatos">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h2.5l2-5h8l3 5H21v3h-2"/><path d="M5 18H3v-3"/><circle cx="7.5" cy="18" r="2"/><circle cx="16.5" cy="18" r="2"/><path d="M9.5 18h5"/></svg>Leva e traz no bairro</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 6 7.4 6 11a6 6 0 0 1-12 0c0-3.6 3-7 6-11z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2.5"/></svg>Secagem morna, sem gaiola</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Seg a sáb, das 8h às 19h</li>
+        </ul>
+      </div>
+      <figure class="cartao" data-cartao>
+        <picture><source media="(prefers-reduced-motion: reduce)" srcset="/pata/img/topo-perto.webp"><img class="cartao-foto" data-cartao-foto src="/pata/img/topo.webp" alt="Paçoca, filhote vira-lata caramelo, no quintal" width="1024" height="1536" fetchpriority="high"></picture>
+        <img class="cartao-quintal" data-cartao-quintal src="/pata/img/quintal.webp" alt="" width="1024" height="1536" decoding="async" fetchpriority="low">
+        <div class="cartao-video" data-cartao-video></div>
+        <figcaption class="cartao-legenda"><strong>Paçoca</strong>, 4 meses, mascote da casa</figcaption>
+      </figure>
+    </section>
+
+    <section class="servicos" id="servicos" aria-labelledby="servicos-titulo" data-mascote="chacoalha" data-fala="Esse chacoalhão é depois do banho!">
+      <div class="secao-cabeca">
+        <h2 id="servicos-titulo">Do banho ao hotelzinho</h2>
+        <p>Tudo com hora marcada, produtos hipoalergênicos e secagem em temperatura morna, sem gaiola e sem pressa.</p>
+      </div>
+      <ul class="bento">
+        <li class="peca peca-banho">
+          <svg class="peca-arte" viewBox="0 0 96 96" aria-hidden="true"><circle class="tinta-clara" cx="38" cy="54" r="22"/><circle cx="38" cy="54" r="22"/><circle class="tinta-clara" cx="66" cy="34" r="13"/><circle cx="66" cy="34" r="13"/><circle cx="70" cy="68" r="8"/><circle cx="22" cy="24" r="6"/><path d="M28 46a12 12 0 0 1 10-6"/><path d="M61 30a6 6 0 0 1 5-3"/></svg>
+          <h3>Banho</h3>
+          <p>Shampoo certo para o tipo de pelo, secagem morna e perfume suave que não incomoda o focinho.</p>
+          <p class="peca-preco">a partir de <strong>R$ 55</strong></p>
+        </li>
+        <li class="peca peca-tosa">
+          <svg class="peca-arte" viewBox="0 0 96 96" aria-hidden="true"><circle class="tinta-clara" cx="28" cy="70" r="11"/><circle cx="28" cy="70" r="11"/><circle class="tinta-clara" cx="68" cy="70" r="11"/><circle cx="68" cy="70" r="11"/><path d="M35 61 62 16"/><path d="M61 61 34 16"/><circle cx="48" cy="41" r="2.5"/></svg>
+          <h3>Tosa</h3>
+          <p>Higiênica ou na tesoura, do jeito que você pedir. A gente manda foto antes de terminar.</p>
+          <p class="peca-preco">a partir de <strong>R$ 40</strong></p>
+        </li>
+        <li class="peca peca-hidra">
+          <svg class="peca-arte" viewBox="0 0 96 96" aria-hidden="true"><path class="tinta-clara" d="M48 14c11 15 22 27 22 41a22 22 0 0 1-44 0c0-14 11-26 22-41z"/><path d="M48 14c11 15 22 27 22 41a22 22 0 0 1-44 0c0-14 11-26 22-41z"/><path d="M38 58a10 10 0 0 0 10 10"/></svg>
+          <h3>Hidratação</h3>
+          <p>Máscara para pelo ressecado ou embaraçado.</p>
+          <p class="peca-preco"><strong>+ R$ 25</strong></p>
+        </li>
+        <li class="peca peca-unha">
+          <svg class="peca-arte" viewBox="0 0 96 96" aria-hidden="true"><ellipse class="tinta-clara" cx="48" cy="62" rx="18" ry="15"/><ellipse cx="48" cy="62" rx="18" ry="15"/><ellipse cx="25" cy="40" rx="7" ry="9"/><ellipse cx="40" cy="28" rx="7" ry="9"/><ellipse cx="57" cy="28" rx="7" ry="9"/><ellipse cx="71" cy="40" rx="7" ry="9"/></svg>
+          <h3>Unhas</h3>
+          <p>Corte e lixa, com petisco no final.</p>
+          <p class="peca-preco"><strong>+ R$ 15</strong></p>
+        </li>
+        <li class="peca peca-dente">
+          <svg class="peca-arte" viewBox="0 0 96 96" aria-hidden="true"><rect class="tinta-clara" x="14" y="40" width="30" height="16" rx="8"/><rect x="14" y="40" width="30" height="16" rx="8"/><path d="M44 48h38"/><path d="M20 40v-8M27 40v-10M34 40v-8"/></svg>
+          <h3>Dentes</h3>
+          <p>Escovação com pasta própria para cães.</p>
+          <p class="peca-preco"><strong>+ R$ 15</strong></p>
+        </li>
+        <li class="peca peca-hotel">
+          <svg class="peca-arte" viewBox="0 0 96 96" aria-hidden="true"><path class="tinta-clara" d="M18 44 48 18l30 26v34H18z"/><path d="M18 44 48 18l30 26v34H18z"/><path d="M40 78V60a8 8 0 0 1 16 0v18"/><circle cx="64" cy="48" r="5"/></svg>
+          <h3>Hotelzinho e creche</h3>
+          <p>Diária com quintal, soneca depois do almoço e câmera para você espiar pelo celular.</p>
+          <p class="peca-preco"><strong>R$ 95</strong> a diária</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="monte painel" id="precos" aria-labelledby="monte-titulo" data-mascote="cabeca" data-fala="Será que cabe uma hidratação?">
+      <div class="secao-cabeca">
+        <h2 id="monte-titulo">Quanto fica o banho do seu cão?</h2>
+        <p>Escolha o porte, o pelo e os extras. O preço e o tempo mudam na hora.</p>
+      </div>
+      <div class="monte-corpo">
+        <form class="monte-form" data-monte>
+          <fieldset class="escolha">
+            <legend>Porte</legend>
+            <div class="opcoes">
+              <label class="opcao"><input type="radio" name="porte" value="mini"><span>Mini<small>até 5 kg</small></span></label>
+              <label class="opcao"><input type="radio" name="porte" value="pequeno" checked><span>Pequeno<small>5 a 10 kg</small></span></label>
+              <label class="opcao"><input type="radio" name="porte" value="medio"><span>Médio<small>10 a 25 kg</small></span></label>
+              <label class="opcao"><input type="radio" name="porte" value="grande"><span>Grande<small>25 a 40 kg</small></span></label>
+              <label class="opcao"><input type="radio" name="porte" value="gigante"><span>Gigante<small>mais de 40 kg</small></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="escolha">
+            <legend>Pelo</legend>
+            <div class="opcoes">
+              <label class="opcao"><input type="radio" name="pelo" value="curto" checked><span>Curto<small>como o do Paçoca</small></span></label>
+              <label class="opcao"><input type="radio" name="pelo" value="longo"><span>Longo<small>Shih Tzu, Yorkshire</small></span></label>
+              <label class="opcao"><input type="radio" name="pelo" value="duplo"><span>Duplo<small>Spitz, Husky</small></span></label>
+            </div>
+          </fieldset>
+          <fieldset class="escolha">
+            <legend>Extras</legend>
+            <div class="opcoes opcoes-extras">
+              <label class="opcao"><input type="checkbox" name="extra" value="higienica"><span>Tosa higiênica<small>+ R$ 20</small></span></label>
+              <label class="opcao"><input type="checkbox" name="extra" value="tesoura"><span>Tosa na tesoura<small>+ R$ 45</small></span></label>
+              <label class="opcao"><input type="checkbox" name="extra" value="hidratacao"><span>Hidratação<small>+ R$ 25</small></span></label>
+              <label class="opcao"><input type="checkbox" name="extra" value="unhas"><span>Unhas<small>+ R$ 15</small></span></label>
+              <label class="opcao"><input type="checkbox" name="extra" value="dentes"><span>Dentes<small>+ R$ 15</small></span></label>
+              <label class="opcao"><input type="checkbox" name="extra" value="leva" checked><span>Leva e traz<small>+ R$ 20</small></span></label>
+            </div>
+          </fieldset>
+        </form>
+        <aside class="conta" aria-labelledby="conta-titulo" data-poleiro>
+          <h3 id="conta-titulo" class="conta-titulo">Seu orçamento</h3>
+          <p class="conta-preco"><span class="sr">Total: </span><span data-preco>R$ 85</span></p>
+          <p class="sr" aria-live="polite" data-anuncio></p>
+          <p class="conta-tempo">Fica pronto em <strong data-tempo>1h15</strong></p>
+          <ul class="conta-itens" data-itens></ul>
+          <a class="botao botao-ameixa botao-largo" href="#agenda" data-levar>Agendar este banho</a>
+          <p class="conta-nota">Preço final confirmado na chegada, depois de ver o pelo.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section class="agenda" id="agenda" aria-labelledby="agenda-titulo">
+      <div class="secao-cabeca">
+        <h2 id="agenda-titulo">Escolha o dia. A gente busca.</h2>
+        <p>Com leva e traz, o motorista passa na sua porta na janela escolhida e devolve o cão cheiroso.</p>
+      </div>
+      <form class="agenda-form" data-agenda novalidate>
+        <label class="campo">
+          <span>Nome do seu cão</span>
+          <input name="pet" autocomplete="off" maxlength="20" placeholder="Ex.: Paçoca" data-nome>
+        </label>
+        <fieldset class="agenda-grupo">
+          <legend>Dia</legend>
+          <div class="dias" data-dias></div>
+        </fieldset>
+        <fieldset class="agenda-grupo">
+          <legend>Chegada</legend>
+          <div class="horas" data-horas></div>
+          <p class="agenda-vazio" data-horas-vazio hidden>Este dia está lotado. Que tal o próximo?</p>
+        </fieldset>
+        <div class="agenda-leva">
+          <label class="chave"><input type="checkbox" name="leva" checked data-leva><span class="chave-trilho" aria-hidden="true"></span><span>Quero leva e traz</span></label>
+          <label class="campo campo-bairro" data-bairro-campo>
+            <span>Bairro</span>
+            <select name="bairro" data-bairro>
+              <option>Perdizes</option>
+              <option>Pompeia</option>
+              <option>Sumaré</option>
+              <option>Água Branca</option>
+              <option>Vila Madalena</option>
+              <option>Pinheiros</option>
+            </select>
+          </label>
+        </div>
+        <p class="agenda-resumo" data-resumo aria-live="polite"></p>
+        <button class="botao botao-ameixa botao-largo" type="submit" data-confirmar>Confirmar pelo WhatsApp</button>
+      </form>
+    </section>
+
+    <section class="aovivo painel" id="aovivo" aria-labelledby="aovivo-titulo" data-mascote="deita" data-fala="Acordo quando estiver cheiroso.">
+      <div class="secao-cabeca">
+        <h2 id="aovivo-titulo">Banho ao vivo, no seu WhatsApp</h2>
+        <p>Uma foto a cada etapa e um aviso quando ele estiver pronto. Você trabalha tranquilo e sabe exatamente a hora da volta.</p>
+      </div>
+      <div class="aovivo-palco" data-aovivo>
+        <ol class="etapas" data-etapas>
+          <li class="etapa"><span class="etapa-hora">09:02</span><span class="etapa-nome">Chegou</span><span class="etapa-texto">Recebido, com coleira e guia na mochila.</span></li>
+          <li class="etapa"><span class="etapa-hora">09:15</span><span class="etapa-nome">No banho</span><span class="etapa-texto">Água morna e shampoo para pelo curto.</span></li>
+          <li class="etapa"><span class="etapa-hora">09:40</span><span class="etapa-nome">Secando</span><span class="etapa-texto">Toalha e secador em temperatura baixa.</span></li>
+          <li class="etapa"><span class="etapa-hora">10:05</span><span class="etapa-nome">Perfume e lacinho</span><span class="etapa-texto">Colônia suave e unhas conferidas.</span></li>
+          <li class="etapa"><span class="etapa-hora">10:20</span><span class="etapa-nome">Pronto</span><span class="etapa-texto">Saindo para casa com o motorista.</span></li>
+        </ol>
+        <div class="celular" aria-label="Exemplo das mensagens que o tutor recebe">
+          <p class="celular-cabeca"><span class="celular-avatar" aria-hidden="true"><svg viewBox="0 0 64 64"><ellipse cx="19" cy="26" rx="5.5" ry="7"/><ellipse cx="29" cy="18" rx="5.5" ry="7"/><ellipse cx="40" cy="19" rx="5.5" ry="7"/><ellipse cx="48" cy="29" rx="5" ry="6.5"/><path d="M33 30c7 0 14 9 14 16 0 5-4 7-8 6-3-1-4-2-6-2s-3 1-6 2c-4 1-8-1-8-6 0-7 7-16 14-16z"/></svg></span><span>Pata Club<small>online</small></span></p>
+          <div class="celular-conversa" data-conversa>
+            <p class="msg">O <b data-pet>Paçoca</b> chegou e já fez amizade com a recepção.<span class="msg-hora">09:02</span></p>
+            <p class="msg">Entrou no banho agora, água morna e shampoo para pelo curto.<span class="msg-hora">09:15</span></p>
+            <figure class="msg msg-foto"><img src="/pata/img/topo-perto.webp" alt="Foto do Paçoca depois do banho, sentado e de pelo seco" width="1024" height="1536" loading="lazy" decoding="async"><figcaption>Sequinho e cheiroso.<span class="msg-hora">10:05</span></figcaption></figure>
+            <p class="msg msg-pronto">Pronto! O motorista sai agora e chega em uns 15 minutos.<span class="msg-hora">10:20</span></p>
+          </div>
+          <p class="carimbo" data-carimbo aria-hidden="true">banho<br>tomado</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="clube" id="clube" aria-labelledby="clube-titulo">
+      <div class="secao-cabeca">
+        <h2 id="clube-titulo">Clube Pata</h2>
+        <p>Banho garantido todo mês, com horário fixo e preço menor. Cancele quando quiser.</p>
+      </div>
+      <div class="clube-corpo">
+        <div class="planos" role="radiogroup" aria-label="Planos do clube" data-planos>
+          <label class="plano">
+            <input type="radio" name="plano" value="dois" checked>
+            <span class="plano-nome">2 banhos por mês</span>
+            <span class="plano-preco"><strong>R$ 119</strong>/mês</span>
+            <span class="plano-texto">Avulso sairia R$ 130 para porte pequeno.</span>
+          </label>
+          <label class="plano">
+            <input type="radio" name="plano" value="quatro">
+            <span class="plano-nome">4 banhos por mês</span>
+            <span class="plano-preco"><strong>R$ 219</strong>/mês</span>
+            <span class="plano-texto">Com uma hidratação inclusa. Avulso sairia R$ 285.</span>
+          </label>
+        </div>
+        <div class="carteira-bloco">
+          <label class="campo">
+            <span>Como o seu cão se chama?</span>
+            <input autocomplete="off" maxlength="16" placeholder="Ex.: Paçoca" data-carteira-nome>
+          </label>
+          <div class="carteira" data-carteira>
+            <div class="carteira-topo"><span class="carteira-marca">pata club</span><span class="carteira-tipo">carteirinha de sócio</span></div>
+            <div class="carteira-meio">
+              <div class="carteira-foto"><img src="/pata/img/topo-perto.webp" alt="" width="1024" height="1536" loading="lazy" decoding="async"></div>
+              <dl class="carteira-dados">
+                <dt>Nome</dt><dd data-carteira-mostra>Paçoca</dd>
+                <dt>Plano</dt><dd data-carteira-plano>2 banhos por mês</dd>
+                <dt>Sócio nº</dt><dd data-carteira-numero>0147</dd>
+              </dl>
+            </div>
+            <p class="carteira-pe">Válida em Perdizes · Membro desde 12/2026</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="duvidas" id="duvidas" aria-labelledby="duvidas-titulo">
+      <div class="secao-cabeca">
+        <h2 id="duvidas-titulo">Antes de marcar</h2>
+      </div>
+      <div class="duvidas-lista">
+        <details>
+          <summary>Precisa estar com a vacina em dia?</summary>
+          <p>Sim. Pedimos a carteirinha de vacinação com V8 ou V10 e antirrábica dentro da validade. Pode mandar foto pelo WhatsApp antes do primeiro banho.</p>
+        </details>
+        <details>
+          <summary>Meu cão tem medo de secador. E agora?</summary>
+          <p>A gente seca com toalha e secador em velocidade baixa, com pausas. Se ele ficar muito agitado, paramos e avisamos você antes de continuar.</p>
+        </details>
+        <details>
+          <summary>Como funciona o leva e traz?</summary>
+          <p>Você escolhe a janela de busca. O motorista chega com caixa de transporte limpa, e a volta é avisada pelo WhatsApp uns 15 minutos antes.</p>
+        </details>
+        <details>
+          <summary>Posso esperar na loja?</summary>
+          <p>Pode, temos café e uma janela para a área de banho. Mas a maioria prefere acompanhar pelas fotos.</p>
+        </details>
+        <details>
+          <summary>Quais formas de pagamento?</summary>
+          <p>Pix, cartão de débito e crédito. O Clube Pata é cobrado todo mês no cartão.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="final" id="contato" aria-labelledby="final-titulo" data-mascote="festa" data-fala="Bora marcar!">
+      <h2 id="final-titulo">Bora marcar o primeiro banho?</h2>
+      <p>Rua das Laranjeiras, 147 · Perdizes · São Paulo<br>Seg a sáb, das 8h às 19h</p>
+      <a class="botao botao-ameixa" href="#agenda">Agendar banho</a>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <h2>Seu pet shop<br>com um site assim.</h2>
+    <p>A GBM Web cria o site do seu negócio com orçamento na hora, agenda e pedido direto no WhatsApp.</p>
+    <a class="botao botao-caramelo" href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20do%20Pata%20Club%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Quero um site assim</a>
+    <p class="rodape-aviso">O Pata Club é fictício, criado pela GBM Web para demonstração. Nenhum agendamento é enviado. O endereço não existe. O mascote Paçoca foi criado com inteligência artificial.</p>
+  </footer>
+
+  <canvas class="mascote" data-mascote-tela aria-hidden="true"></canvas>
+  <p class="balao" data-balao aria-hidden="true"></p>
+  <button class="mascote-pausa" type="button" data-mascote-pausa aria-pressed="false" hidden>
+    <span class="mascote-selo" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="icone-pausa" d="M9 6v12M15 6v12"/><path class="icone-play" d="M8 5.5v13l11-6.5z"/></svg></span>
+    <span class="sr" data-mascote-pausa-texto>Pausar animação do mascote</span>
+  </button>
+
+  <dialog class="folha" data-previa aria-labelledby="previa-titulo">
+    <div class="folha-dentro">
+      <header class="folha-cabeca">
+        <h2 id="previa-titulo">A mensagem já sai pronta</h2>
+        <button type="button" class="fechar" data-previa-fechar aria-label="Fechar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </header>
+      <div class="zap">
+        <p class="zap-cabeca"><span class="celular-avatar" aria-hidden="true"><svg viewBox="0 0 64 64"><ellipse cx="19" cy="26" rx="5.5" ry="7"/><ellipse cx="29" cy="18" rx="5.5" ry="7"/><ellipse cx="40" cy="19" rx="5.5" ry="7"/><ellipse cx="48" cy="29" rx="5" ry="6.5"/><path d="M33 30c7 0 14 9 14 16 0 5-4 7-8 6-3-1-4-2-6-2s-3 1-6 2c-4 1-8-1-8-6 0-7 7-16 14-16z"/></svg></span><span>Pata Club<small>online</small></span></p>
+        <div class="zap-conversa">
+          <p class="zap-bolha"><span data-previa-texto></span><span class="msg-hora" data-previa-hora>14:02</span></p>
+        </div>
+      </div>
+      <div class="folha-pitch">
+        <p><strong>Este site é uma demonstração.</strong> O Pata Club não existe e nada foi enviado. A GBM Web criou este modelo para mostrar o que o site do seu pet shop pode fazer.</p>
+        <a class="botao botao-caramelo botao-largo" href="https://wa.me/5511958974750?text=Ol%C3%A1!%20Vi%20o%20site%20do%20Pata%20Club%20e%20quero%20um%20site%20assim%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Quero um site assim</a>
+        <button type="button" class="botao botao-linha botao-largo" data-previa-voltar>Voltar ao site</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/pata/pata.js"></script>
+</body>
+</html>
