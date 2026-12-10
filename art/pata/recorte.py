@@ -113,6 +113,15 @@ def chave_verde(img):
     media, maximo = (F[..., 0] + F[..., 2]) / 2, np.maximum(F[..., 0], F[..., 2])
     limite = media * (1 - alfa) + (0.6 * media + 0.4 * maximo) * alfa
     F[..., 1] = np.minimum(F[..., 1], limite)
+    # borda: o vídeo traz um contorno de luz no pelo (vira halo claro sobre o ameixa).
+    # Nos 7 px junto ao fundo, a cor não pode ficar mais clara que o pelo logo para dentro.
+    d = cv2.distanceTransform((alfa > 0.05).astype(np.uint8), cv2.DIST_L2, 3)
+    nucleo = (d > 6).astype(np.float32)
+    den = cv2.GaussianBlur(nucleo, (0, 0), 5)
+    cor = cv2.GaussianBlur(F * nucleo[..., None], (0, 0), 5) / np.maximum(den, 1e-3)[..., None]
+    peso = (np.clip((7 - d) / 4, 0, 1) * (den > 0.01))[..., None]
+    F = F * (1 - peso) + np.minimum(F, cor) * peso
+    alfa = np.clip((alfa - 0.06) / 0.94, 0, 1)
     return alfa, F
 
 
@@ -155,11 +164,11 @@ def cmd_entrada(video, alfa_ultimo):
     gravar("entrada", list(q), fps, False)
     Image.fromarray(q[0]).save(f"{SITE}/img/topo.webp", quality=82, method=6)
     Image.fromarray(q[-1]).save(f"{SITE}/img/topo-perto.webp", quality=82, method=6)
-    # quintal vazio: último quadro com o lugar do cão trocado pelo primeiro quadro (o cão ainda estava longe)
-    a = np.asarray(Image.open(alfa_ultimo).convert("L").resize(Q), np.float32) / 255
-    m = cv2.GaussianBlur(cv2.dilate((a > 0.05).astype(np.uint8), np.ones((41, 41), np.uint8)).astype(np.float32), (0, 0), 9)[..., None]
-    placa = q[-1] * (1 - m) + q[0] * m
-    Image.fromarray(placa.round().astype(np.uint8)).save(f"{SITE}/img/quintal.webp", quality=82, method=6)
+    # quintal vazio: último quadro sem o cão (LaMa no muro, retalhos de grama no gramado; ver placa.py)
+    import placa
+    Image.fromarray(q[-1]).save(f"{DIR}/ultimo.png")
+    placa.fazer(f"{DIR}/ultimo.png", alfa_ultimo, f"{DIR}/quintal.png")
+    Image.open(f"{DIR}/quintal.png").save(f"{SITE}/img/quintal.webp", quality=82, method=6)
     atualizar({"entrada": {"dur": round(len(q) / fps, 2)}})
 
 
