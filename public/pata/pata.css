@@ -237,7 +237,8 @@ main > section { padding: clamp(80px, 13vw, 136px) max(var(--margem), (100% - va
   box-shadow: var(--sombra-alta);
 }
 .conta-titulo, .conta-itens, .conta-nota { display: none; }
-.conta-preco { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.so-largo { display: none; }
+.conta-preco { white-space: nowrap; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .conta-preco [data-preco] { display: inline-block; }
 .conta-tempo { grid-column: 1; font-size: 14px; color: var(--texto-2); }
 .conta-tempo strong { color: var(--ameixa); font-variant-numeric: tabular-nums; }
@@ -501,6 +502,7 @@ main > .final { padding-block: clamp(96px, 16vw, 168px); text-align: center; bac
   .conta-itens li { display: flex; justify-content: space-between; gap: 12px; }
   .conta-itens li span:last-child { font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .conta .botao { width: 100%; min-height: 54px; font-size: 17px; }
+  .so-largo { display: inline; }
   .conta-nota { display: block; margin-top: 12px; font-size: 13.5px; color: var(--texto-2); }
   .agenda { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
   .agenda .secao-cabeca { position: sticky; top: calc(var(--topo) + 32px); }
