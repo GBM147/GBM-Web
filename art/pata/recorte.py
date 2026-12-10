@@ -2,7 +2,8 @@
 
   python3 recorte.py verde ULTIMO.png           -> verde.png (cão no fundo verde, para gerar as cenas), cao.png (RGBA), alfa.png
   python3 recorte.py entrada VIDEO.mp4 ULTIMO_ALFA.png  -> entrada.av1/hevc.mp4, topo.webp, topo-perto.webp, quintal.webp
-  python3 recorte.py clipe VIDEO.mp4 NOME x0,y0,x1,y1 [--loop] [--larg 432]  -> NOME.av1/hevc.mp4 (cor em cima, alfa embaixo)
+  python3 recorte.py clipe VIDEO.mp4 NOME x0,y0,x1,y1 [--loop] [--larg 432] [--emenda N] [--volta N]
+      -> NOME.av1/hevc.mp4 (cor em cima, alfa embaixo); --emenda funde o fim no começo, --volta termina na pose inicial
 
 O quadro de referência é 1024x1536 (2:3). As cenas extras são geradas num recorte desse quadro
 (x0,y0,x1,y1) com fundo verde liso, e recortadas por chave de cor, sem IA.
@@ -127,8 +128,11 @@ def cmd_verde(ultimo):
     rgba = np.dstack([(F * 255).round(), (alfa * 255).round()]).astype(np.uint8)
     Image.fromarray(rgba, "RGBA").save(f"{DIR}/cao.png")
     ys, xs = np.where(alfa > 0.5)
-    corpo = [int(xs.min()), int(ys.min()), int(xs.max() - xs.min()), int(ys.max() - ys.min())]
-    patas = [int((xs.min() + xs.max()) / 2), int(ys.max())]
+    y0, y1 = int(ys.min()), int(ys.max())
+    corpo = [int(xs.min()), y0, int(xs.max() - xs.min()), y1 - y0]
+    # patas: meio das patas (faixa de baixo do corpo), não da caixa toda, que inclui o rabo
+    bx = np.where((alfa[y1 - max(8, (y1 - y0) // 16): y1 + 1] > 0.5).any(0))[0]
+    patas = [int((bx.min() + bx.max()) / 2), y1]
     print("corpo", corpo, "patas", patas)
     json.dump({"corpo": corpo, "patas": patas}, open(f"{DIR}/pose.json", "w"))
 
@@ -146,10 +150,25 @@ def cmd_entrada(video, alfa_ultimo):
     atualizar({"entrada": {"dur": round(len(q) / fps, 2)}})
 
 
-def cmd_clipe(video, nome, corte, loop, larg):
+def suave(n, ate_um):
+    t = np.arange(1, n + 1) / (n if ate_um else n + 1)
+    return (t * t * (3 - 2 * t))[:, None, None, None]
+
+
+def cmd_clipe(video, nome, corte, loop, larg, emenda=0, volta=0):
+    """emenda N: funde os N últimos quadros nos N primeiros (loop sem corte).
+    volta N: os N últimos quadros voltam para o primeiro (a cena termina na pose em que começou)."""
     x0, y0, x1, y1 = corte
     alt = round(larg * (y1 - y0) / (x1 - x0) / 16) * 16
     q, fps = ler_video(video, (larg, alt))
+    q = q.astype(np.float32)
+    if emenda:
+        n, w = len(q), suave(emenda, False)
+        q = np.concatenate([q[emenda:n - emenda], q[n - emenda:] * (1 - w) + q[:emenda] * w])
+    if volta:
+        w = suave(volta, True)
+        q[-volta:] = q[-volta:] * (1 - w) + q[0] * w
+    q = q.round().astype(np.uint8)
     pilha = []
     for quadro in q:
         alfa, F = chave_verde(quadro.astype(np.float32) / 255)
@@ -178,4 +197,5 @@ if __name__ == "__main__":
     elif a[0] == "entrada": cmd_entrada(a[1], a[2])
     elif a[0] == "clipe":
         larg = int(a[a.index("--larg") + 1]) if "--larg" in a else 432
-        cmd_clipe(a[1], a[2], [int(v) for v in a[3].split(",")], "--loop" in a, larg)
+        num = lambda k: int(a[a.index(k) + 1]) if k in a else 0
+        cmd_clipe(a[1], a[2], [int(v) for v in a[3].split(",")], "--loop" in a, larg, num("--emenda"), num("--volta"))
