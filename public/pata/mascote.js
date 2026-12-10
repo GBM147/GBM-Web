@@ -130,10 +130,11 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
   /* estado */
   const Q = manifesto.quadro, PATAS = manifesto.patas, CORPO = manifesto.corpo;
   const poleiros = [...document.querySelectorAll("[data-poleiro]")];
+  const controles = [...document.querySelectorAll("main a, main button, main input, main select, main textarea, main label, main summary")];
   const est = {
     fase: "espera", atual: null, anterior: null, pendente: null, mistura: 1,
     solto: 0, doca: null, surge: 0, pausado: false, bloqueado: false, fala: 0,
-    w: 0, h: 0, dpr: 0, t: 0, desenhou: false,
+    w: 0, h: 0, dpr: 0, t: 0, desenhou: false, checou: 0, cobre: false, abaixouEm: -1e9,
   };
   // marca a borda de baixo da área visível, já sem a barra do iPhone
   const sonda = document.createElement("div");
@@ -160,7 +161,16 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
         y = r.top + 4; x = Math.min(x, r.right - 18 - larg / 2);
       }
     }
-    return { x: x - PATAS[0] * s, y: y - PATAS[1] * s, s };
+    // se em pé ele ficaria sobre um botão ou campo, abaixa atrás da borda e só a cabeça aparece
+    const agora = performance.now();
+    if (agora - est.checou > 120) {
+      est.checou = agora;
+      const l = x - (PATAS[0] - CORPO[0]) * s, r = x + 300 * s, t = y - CORPO[3] * s;
+      est.cobre = controles.some((el) => { const q = el.getBoundingClientRect(); return q.width > 0 && q.bottom > t && q.top < y - 4 && q.right > l && q.left < r; });
+    }
+    if (est.cobre) est.abaixouEm = agora;
+    const a = agora - est.abaixouEm < 450 ? 0.6 : 0;
+    return { x: x - PATAS[0] * s, y: y - PATAS[1] * s + a * CORPO[3] * s, s, b: y, a };
   }
   const distancia = () => Math.max(260, innerHeight * 0.42);
 
@@ -303,18 +313,20 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     if (est.pendente) trocar(t);
 
     const A = noCartao();
-    let T = { x: A.x, y: A.y, s: A.s }, giro = 0, u = 0, mexendo = false;
+    let T = { x: A.x, y: A.y, s: A.s }, giro = 0, u = 0, mexendo = false, linha = Infinity, afunda = 0;
     if (est.fase === "solto") {
       est.solto = Math.min(est.solto, scrollY);
       u = limitar((scrollY - est.solto) / distancia(), 0, 1);
       const alvo = docaAlvo();
       if (!est.doca) est.doca = { ...alvo };
       const k = 1 - Math.exp(-dt * 12);
-      for (const p of ["x", "y", "s"]) {
+      for (const p of ["x", "y", "s", "b", "a"]) {
         est.doca[p] += (alvo[p] - est.doca[p]) * k;
-        if (Math.abs(alvo[p] - est.doca[p]) > (p === "s" ? 0.0005 : 0.3)) mexendo = true;
+        if (Math.abs(alvo[p] - est.doca[p]) > (p === "s" ? 0.0005 : p === "a" ? 0.002 : 0.3)) mexendo = true;
       }
+      if (alvo.a && !est.cobre) mexendo = true;
       const e = suave(u), arco = Math.sin(Math.PI * e);
+      linha = est.doca.b + (1 - e) * 4000; afunda = est.doca.a * e;
       T = { x: misturar(A.x, est.doca.x, e), y: misturar(A.y, est.doca.y, e) - arco * Math.min(130, innerHeight * 0.14), s: misturar(A.s, est.doca.s, e) };
       giro = -0.13 * arco;
       if (u > 0.04 && !est.pulou) { est.pulou = true; tocar("pulinho"); }
@@ -334,10 +346,12 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     est.desenhou = false;
     if (est.fase === "solto" && est.atual && enviar(est.atual)) {
-      const piv = [pataX, pataY, giro];
-      desenharSombra(pataX, pataY, CORPO[2] * T.s * 0.95, 0.2 * (1 - 0.5 * Math.sin(Math.PI * suave(u))) * surgir);
+      const piv = [pataX, pataY, giro], corta = linha < est.h;
+      if (corta) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((est.h - Math.max(linha, 0)) * est.dpr), tela.width, Math.round(Math.max(linha, 0) * est.dpr)); }
+      desenharSombra(pataX, pataY, CORPO[2] * T.s * 0.95, 0.2 * (1 - 0.5 * Math.sin(Math.PI * suave(u))) * surgir * (1 - afunda / 0.6));
       if (est.anterior && est.mistura < 1 && enviar(est.anterior)) desenharClipe(est.anterior, T, 1 - est.mistura, piv);
       desenharClipe(est.atual, T, est.anterior ? est.mistura : 1, piv);
+      if (corta) gl.disable(gl.SCISSOR_TEST);
       est.desenhou = true;
     }
 
@@ -345,7 +359,9 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     if (!botao.hidden) {
       const s = botao.style;
       s.setProperty("--x", `${(T.x + CORPO[0] * T.s).toFixed(1)}px`); s.setProperty("--y", `${(T.y + CORPO[1] * T.s).toFixed(1)}px`);
-      s.setProperty("--w", `${(CORPO[2] * T.s).toFixed(1)}px`); s.setProperty("--h", `${(CORPO[3] * T.s).toFixed(1)}px`);
+      const topo = T.y + CORPO[1] * T.s;
+      s.setProperty("--w", `${(CORPO[2] * T.s).toFixed(1)}px`); s.setProperty("--h", `${Math.max(0, Math.min(CORPO[3] * T.s, linha - topo)).toFixed(1)}px`);
+      botao.classList.toggle("abaixado", afunda > 0.3);
     }
     if (est.fala) {
       if (t > est.fala || est.pausado) { est.fala = 0; balao.classList.remove("ativo"); }
@@ -386,7 +402,7 @@ function foto(cartao, reduzir) {
   el.src = "/pata/img/pacoca.webp";
   el.alt = "";
   el.setAttribute("aria-hidden", "true");
-  el.width = 384; el.height = 512;
+  el.width = 260; el.height = 360;
   el.hidden = true;
   document.body.append(el);
   if ("IntersectionObserver" in window) new IntersectionObserver((es) => { el.hidden = es[0].isIntersecting; }).observe(cartao);
