@@ -68,6 +68,8 @@ Os cães e as cenas foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0,
    - `rabo`: polígono e `pivo_rabo`, onde o rabo nasce. Opcionais: `giro_rabo` (`[mín, máx]` em graus, padrão `[-6, 8]`) e `base_rabo` (elipse de pelo atrás da emenda, para rabo grande não descolar quando abana);
    - `pescoco`: elipse `[cx, cy, rx, ry, papel]`, atrás do corpo. Ela cobre a fresta quando a cabeça inclina; em cão de orelha comprida, faça larga o bastante para chegar embaixo das orelhas, sem passar do contorno do cão;
    - `laco`: `[x, y, giro, escala]`;
+   - `olhos`: `[[x, y, raio], [x, y, raio]]`, só quando o vetorizador mostra "0 olhos" (olho que encosta numa mancha escura, como a máscara do Buldogue);
+   - raça de rabo curtinho (Buldogue) fica sem `rabo`: o desenho só pisca e mexe a cabeça;
    - `pintar`: consertos, cada um com `papel` e `poligono`. O papel `fundo` apaga; os outros repintam só o que já é cão, a não ser com `"cobrir": true`, que pinta por cima do fundo também. Com `"de": "<papel>"`, só repinta o que hoje é daquele papel (ex.: nariz e boca que viraram `pelo` num cão preto voltam a ser `tinta`);
    - a linha de baixo da `cabeca` passa acima da coleira: pedaço de coleira dentro da cabeça vira um risco escuro quando ela inclina;
 5. **Vetorizar:**
