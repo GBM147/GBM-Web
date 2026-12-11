@@ -49,11 +49,14 @@ Pasta: `public/pata/`. O visitante conta quem é o cão (nome, raça e pelagem; 
 Os cães e as cenas foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comercial liberado. Depois foram vetorizados. O passo a passo da instalação está em `art/pata/LEIA.md`.
 
 1. **Prompt:** crie `art/pata/prompts/caes/<raça>.txt` só com a raça (porte, pelo, orelhas, rabo, cores). Use as cores do estilo: caramelo, caramelo escuro, creme, cinza quente e a tinta.
+   - Descreva o que só aquela raça tem: corpo comprido e pernas curtas, franja e barba, orelhas em pé.
+   - Se a raça não tem manchas, peça a cor por igual na cabeça e no corpo ("no white markings on the face") e "one single tail".
+   - Para oferecer várias pelagens com um desenho só, desenhe a raça preta e caramelo: no site o preto vira `pelo` e o caramelo vira `claro`, e o CSS troca as duas cores (veja o Pinscher).
 2. **Gerar** (uns 15 minutos por imagem de 640 px, só com o processador), com o Paçoca de referência para manter o traço:
    ```bash
    python3 art/pata/local.py /tmp/caes/<raça>-11.png art/pata/prompts/caes/ref.txt+art/pata/prompts/caes/<raça>.txt+art/pata/prompts/caes/estilo-raca.txt --ref /tmp/caes/ref-640.png --seed 11 --w 640 --h 640
    ```
-   `ref-640.png` é o desenho do vira-lata reduzido para 640 px. Para as cenas: `art/pata/prompts/cenas/<id>.txt+art/pata/prompts/cenas/estilo.txt`.
+   `ref-640.png` é o desenho do vira-lata reduzido para 640 px. A referência só ajuda em raça de silhueta marcante (orelhas em pé, pelo bem diferente). Raça de formato comum sai com a cara do Paçoca: gere sem `--ref` e sem `ref.txt`, só `<raça>.txt+estilo-raca.txt`. Para as cenas: `art/pata/prompts/cenas/<id>.txt+art/pata/prompts/cenas/estilo.txt`.
 3. **Escolher** a melhor semente. Confira:
    - formas chapadas;
    - o cão inteiro dentro da imagem;
@@ -63,9 +66,10 @@ Os cães e as cenas foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0,
 4. **Marcar as partes** em `art/pata/partes.json`, em pixels da imagem gerada (abra a imagem com uma grade por cima):
    - `cabeca`: polígono e `pivo_cabeca`;
    - `rabo`: polígono e `pivo_rabo`, onde o rabo nasce. Opcionais: `giro_rabo` (`[mín, máx]` em graus, padrão `[-6, 8]`) e `base_rabo` (elipse de pelo atrás da emenda, para rabo grande não descolar quando abana);
-   - `pescoco`: elipse `[cx, cy, rx, ry, papel]`;
+   - `pescoco`: elipse `[cx, cy, rx, ry, papel]`, atrás do corpo. Ela cobre a fresta quando a cabeça inclina; em cão de orelha comprida, faça larga o bastante para chegar embaixo das orelhas, sem passar do contorno do cão;
    - `laco`: `[x, y, giro, escala]`;
-   - `pintar`: consertos, cada um com `papel` e `poligono`. O papel `fundo` apaga; os outros repintam só o que já é cão, a não ser com `"cobrir": true`, que pinta por cima do fundo também.
+   - `pintar`: consertos, cada um com `papel` e `poligono`. O papel `fundo` apaga; os outros repintam só o que já é cão, a não ser com `"cobrir": true`, que pinta por cima do fundo também. Com `"de": "<papel>"`, só repinta o que hoje é daquele papel (ex.: nariz e boca que viraram `pelo` num cão preto voltam a ser `tinta`);
+   - a linha de baixo da `cabeca` passa acima da coleira: pedaço de coleira dentro da cabeça vira um risco escuro quando ela inclina;
 5. **Vetorizar:**
    ```bash
    python3 art/pata/vetor.py cao /tmp/caes/<raça>-11.png <raça> --previa /tmp/caes/previa.png
