@@ -210,7 +210,7 @@ export async function iniciar({ cao, REDUZIR }) {
   }
 
   async function atualizar(estado, { pular } = {}) {
-    $$(".cao, .palco, .etapa-cena, .zap-msg .foto").forEach((c) => { c.classList.add("cao"); c.dataset.pelagem = estado.pelagem; c.dataset.porte = estado.porte; });
+    $$(".cao, .palco, .etapa-cena, .zap-msg .foto").forEach((c) => { c.classList.add("cao"); c.dataset.pelagem = estado.pelagem; c.dataset.porte = estado.porte; c.dataset.desenho = estado.desenho; });
     const mudouPorte = estado.porte !== porteAtual;
     porteAtual = estado.porte;
     const trocou = await trocarTipo(estado.desenho);
