@@ -27,6 +27,8 @@ void main() {
   vec3 cor = texture2D(uImg, vec2(vUv.x, min(vUv.y * 0.5, 0.5 - uMeio))).rgb;
   float al = texture2D(uImg, vec2(vUv.x, max(0.5 + vUv.y * 0.5, 0.5 + uMeio))).g;
   al = clamp((al - 0.04) * 1.09, 0.0, 1.0) * uOpac;
+  // a ponta do rabo que encosta na borda da cena some aos poucos, sem corte reto
+  al *= smoothstep(0.0, 0.025, vUv.x) * smoothstep(1.0, 0.975, vUv.x);
   gl_FragColor = vec4(cor * al, al);
 }`;
 const FRAG_SOMBRA = `
@@ -133,7 +135,7 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
   const est = {
     fase: "espera", atual: null, anterior: null, pendente: null, mistura: 1,
     solto: 0, surge: 0, pausado: false, bloqueado: false, fala: 0,
-    naDoca: false, poleiro: null, voo: null, ultimo: null,
+    naDoca: false, poleiro: null, candidato: null, candidatoEm: 0, candidatoTopo: 0, candidatoRolagem: 0, voo: null, ultimo: null,
     w: 0, h: 0, dpr: 0, t: 0, desenhou: false,
   };
   // marca a borda de baixo da área visível, já sem a barra do iPhone
@@ -150,19 +152,23 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
   }
   const noCartao = () => { const r = cartao.getBoundingClientRect(); return { x: r.left, y: r.top, s: r.width / Q[0], r }; };
   // canto da tela; quando o cartão de preço ocupa o canto, ele sobe e fica em cima do cartão
-  function docaAlvo() {
+  function docaAlvo(t) {
     const W = document.documentElement.clientWidth, H = sonda.getBoundingClientRect().top;
     const alto = W < 640 ? 116 : W < 960 ? 150 : limitar(H * 0.24, 140, 190);
     const s = alto / CORPO[3], larg = CORPO[2] * s, sobra = (W - 1140) / 2;
     let x = sobra >= larg + 24 ? W - sobra / 2 : W - (W < 640 ? 10 : 20) - larg / 2;
-    let y = H - (W < 640 ? 12 : 22), poleiro = null;
+    let y = H - (W < 640 ? 12 : 22), cand = null, rc = null;
     for (const el of poleiros) {
       const r = el.getBoundingClientRect(), ja = el === est.poleiro; // quem já subiu só desce com folga
-      if (r.width && r.top > H * (ja ? 0.34 : 0.42) && r.top < H - (ja ? 24 : 40) && r.bottom > H - (ja ? 90 : 70) && r.right > W - larg - 60) {
-        y = r.top + 4; x = Math.min(x, r.right - 18 - larg / 2); poleiro = el;
-      }
+      if (r.width && r.top > H * (ja ? 0.34 : 0.42) && r.top < H - (ja ? 24 : 40) && r.bottom > H - (ja ? 90 : 70) && r.right > W - larg - 60) { cand = el; rc = r; }
     }
-    return { x: x - PATAS[0] * s, y: y - PATAS[1] * s, s, poleiro };
+    // só sobe num cartão parado na tela: parado um instante, ou fixo enquanto a página rola (a barra do celular);
+    // passando por ele rolando, fica no canto. Descer é na hora
+    if (cand !== est.candidato || (rc && Math.abs(rc.top - est.candidatoTopo) > 3)) { est.candidato = cand; est.candidatoEm = t; est.candidatoTopo = rc ? rc.top : 0; est.candidatoRolagem = scrollY; }
+    const firme = cand && (t - est.candidatoEm > 280 || Math.abs(scrollY - est.candidatoRolagem) > 40);
+    const poleiro = cand && (cand === est.poleiro || firme) ? cand : null;
+    if (poleiro) { y = rc.top + 4; x = Math.min(x, rc.right - 18 - larg / 2); }
+    return { x: x - PATAS[0] * s, y: y - PATAS[1] * s, s, poleiro, espera: !!cand && !poleiro };
   }
   // pulo com tempo próprio, de onde ele está até o destino (que pode andar durante o voo);
   // saindo do cartão, a origem é o próprio cartão, então ele não descola antes de pular
@@ -195,7 +201,9 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
       est.fase = "solto";
       cartao.classList.add("solto");
       const r = cartao.getBoundingClientRect();
-      if (r.bottom < 90 || r.top > innerHeight - 90) { est.solto = scrollY - distancia(); est.surge = t; est.naDoca = true; }
+      // longe do cartão: ele surge no canto e só volta ao cartão lá no topo da página, como no caminho normal
+      if (r.bottom < 90) { est.solto = 0; est.surge = t; est.naDoca = true; }
+      else if (r.top > innerHeight - 90) { est.solto = scrollY - distancia(); est.surge = t; est.naDoca = true; }
       else { est.solto = scrollY; est.naDoca = false; }
       ["pulinho", "festa", "cabeca", "chacoalha", "deita"].forEach((n) => { if (manifesto.clipes[n]) clipe(n); });
     }
@@ -224,6 +232,7 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     if (est.fase === "soltando" || est.fase === "solto") return;
     est.fase = "soltando";
     botao.hidden = false;
+    if (!entrada.ended) entrada.pause();
     tocar("sentado");
   }
   const tentarDeNovo = () => {
@@ -312,12 +321,15 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     if (est.pendente) trocar(t);
 
     const A = noCartao();
+    // saiu de perto do cartão no meio da entrada: ele já aparece no canto, sem esperar o vídeo acabar
+    if (est.fase === "intro" && (A.r.bottom < 90 || A.r.top > innerHeight - 90)) soltar();
     let T = { x: A.x, y: A.y, s: A.s }, giro = 0, no_ar = 0, mexendo = false;
     if (est.fase === "solto") {
       // toda troca de lugar é um pulo com tempo próprio; a rolagem só decide quando pular
       est.solto = Math.min(est.solto, scrollY);
       const desceu = scrollY - est.solto, quer = est.naDoca ? desceu > 12 : desceu > 36;
-      const alvo = docaAlvo(), de = est.ultimo || A;
+      const alvo = docaAlvo(t), de = est.ultimo || A;
+      if (alvo.espera) mexendo = true;
       if (quer !== est.naDoca) { voar(t, est.voo ? 0 : 140, de, quer ? alvo : A, quer && !est.voo); est.naDoca = quer; }
       else if (est.naDoca && alvo.poleiro !== est.poleiro) voar(t, est.voo ? 0 : 60, de, alvo);
       est.poleiro = alvo.poleiro;

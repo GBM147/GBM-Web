@@ -5,6 +5,8 @@
   python3 recorte.py entrada VIDEO.mp4 ULTIMO_ALFA.png  -> entrada.av1/hevc.mp4, topo.webp, topo-perto.webp, quintal.webp
   python3 recorte.py clipe VIDEO.mp4 NOME x0,y0,x1,y1 [--loop] [--larg 432] [--emenda N] [--volta N]
       -> NOME.av1/hevc.mp4 (cor em cima, alfa embaixo); --emenda funde o fim no começo, --volta termina na pose inicial
+  python3 recorte.py aparar NOME K1 K2 [--n 5]
+      -> tira do clipe pronto os quadros entre K1 e K2 (ex.: o cão saindo do quadro) e emenda K1 em K2 com N quadros de mistura
 
 O quadro de referência é 1024x1536 (2:3). As cenas extras são geradas num recorte desse quadro
 (x0,y0,x1,y1) com fundo verde liso, e recortadas por chave de cor, sem IA.
@@ -203,6 +205,39 @@ def cmd_clipe(video, nome, corte, loop, larg, emenda=0, volta=0):
     atualizar({"clipes": {nome: {"dur": round(len(q) / fps, 2), "corte": [x0, y0, x1, y1], **({"loop": True} if loop else {})}}})
 
 
+def cmd_aparar(nome, k1, k2, n=5):
+    """Corta um trecho do clipe já codificado e emenda as pontas, misturando cor e transparência pré-multiplicadas."""
+    origem = f"{SITE}/video/{nome}.hevc.mp4"
+    q, fps = ler_video(origem)
+    q = q.astype(np.float32) / 255
+    h = q.shape[1] // 2
+    F, A = q[:, :h], q[:, h:, :, :1]
+    # a pose depois do corte fica um pouco deslocada: os quadros antes da emenda andam até ela
+    a, b = A[k1, ..., 0] > 0.5, A[k2, ..., 0] > 0.5
+    def iou(dx, dy):
+        c = np.roll(np.roll(b, dy, 0), dx, 1)
+        return (a & c).sum() / max((a | c).sum(), 1)
+    _, dx, dy = max((iou(dx, dy), dx, dy) for dy in range(-30, 31, 2) for dx in range(-30, 31, 2))
+    ini, larg = max(0, k1 - n + 1 - 10), F.shape[2]
+    for j, i in enumerate(range(ini, k1 + 1)):
+        u = (j + 1) / (k1 + 1 - ini); u = u * u * (3 - 2 * u)
+        M = np.float32([[1, 0, -dx * u], [0, 1, -dy * u]])
+        F[i] = cv2.warpAffine(F[i], M, (larg, h), borderMode=cv2.BORDER_REPLICATE)
+        A[i] = cv2.warpAffine(A[i], M, (larg, h), borderMode=cv2.BORDER_CONSTANT)[..., None]
+    w = suave(n, False)
+    a1, a2 = A[k1 - n + 1:k1 + 1], A[k2 - n + 1:k2 + 1]
+    am = a1 * (1 - w) + a2 * w
+    fm = (F[k1 - n + 1:k1 + 1] * a1 * (1 - w) + F[k2 - n + 1:k2 + 1] * a2 * w) / np.maximum(am, 1e-3)
+    fm = np.where(am > 1e-3, fm, F[k1 - n + 1:k1 + 1] * (1 - w) + F[k2 - n + 1:k2 + 1] * w)
+    F = np.concatenate([F[:k1 - n + 1], fm, F[k2 + 1:]])
+    A = np.concatenate([A[:k1 - n + 1], am, A[k2 + 1:]])
+    pilha = [np.vstack([(f * 255).round().astype(np.uint8), np.repeat((a * 255).round().astype(np.uint8), 3, 2)]) for f, a in zip(F, A)]
+    gravar(nome, pilha, fps, True)
+    Image.fromarray(pilha[len(pilha) // 2]).save(f"{DIR}/conf-{nome}.png")
+    info = json.load(open(f"{SITE}/video/mascote.json"))["clipes"][nome]
+    atualizar({"clipes": {nome: {**info, "dur": round(len(pilha) / fps, 2)}}})
+
+
 def atualizar(parte):
     caminho = f"{SITE}/video/mascote.json"
     m = json.load(open(caminho))
@@ -223,3 +258,4 @@ if __name__ == "__main__":
         larg = int(a[a.index("--larg") + 1]) if "--larg" in a else 432
         num = lambda k: int(a[a.index(k) + 1]) if k in a else 0
         cmd_clipe(a[1], a[2], [int(v) for v in a[3].split(",")], "--loop" in a, larg, num("--emenda"), num("--volta"))
+    elif a[0] == "aparar": cmd_aparar(a[1], int(a[2]), int(a[3]), int(a[a.index("--n") + 1]) if "--n" in a else 5)
