@@ -314,6 +314,12 @@ def cao(args):
             L[cb == c] = idx["pelo"]
 
     olhos = olhos_de(L, idx, caixa)
+    if partes.get("olhos"):  # olhos marcados à mão, [[x, y, raio], ...]: para olho que encosta em outra mancha escura
+        olhos = []
+        for x, y, r in partes["olhos"]:
+            disco = np.zeros(L.shape, np.uint8)
+            cv2.circle(disco, (round(x), round(y)), round(r), 1, -1)
+            olhos.append({"mascara": encher(disco.astype(bool) & (L == idx["tinta"])), "centro": [x, y], "raio": r})
     # olho sem brilho ganha o do outro, na mesma posição relativa ao centro
     if len(olhos) == 2:
         furos = [o["mascara"] & (L != idx["tinta"]) for o in olhos]
