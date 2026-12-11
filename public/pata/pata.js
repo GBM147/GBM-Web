@@ -25,6 +25,7 @@ export const NEGOCIO = {
     spitz: { nome: "Spitz Alemão", desenho: "spitz", porte: "P", pelo: "longo", pelagens: ["caramelo", "branco", "preto"] },
     pinscher: { nome: "Pinscher", desenho: "pinscher", porte: "P", pelo: "curto", pelagens: ["preto-caramelo", "caramelo", "chocolate-caramelo"] },
     poodle: { nome: "Poodle", desenho: "poodle", porte: "P", pelo: "longo", pelagens: ["caramelo", "branco", "preto", "cinza", "chocolate"] },
+    golden: { nome: "Golden Retriever", desenho: "golden", porte: "G", pelo: "longo", pelagens: ["caramelo", "creme"] },
     labrador: { nome: "Labrador", desenho: "labrador", porte: "G", pelo: "curto", pelagens: ["caramelo", "preto", "chocolate"] },
     buldogue: { nome: "Buldogue Francês", desenho: "buldogue", porte: "M", pelo: "curto", pelagens: ["caramelo", "preto-branco", "cinza"] },
   },
@@ -33,7 +34,7 @@ export const NEGOCIO = {
   pelagens: {
     caramelo: "caramelo", chocolate: "chocolate", preto: "preto", cinza: "cinza", branco: "branco", malhado: "malhado",
     "branco-caramelo": "branco e caramelo", "preto-branco": "preto e branco", "preto-caramelo": "preto e caramelo",
-    "chocolate-caramelo": "chocolate e caramelo",
+    "chocolate-caramelo": "chocolate e caramelo", creme: "creme",
   },
   extras: {
     higienica: { nome: "tosa higiênica", preco: 20, minutos: 10, rival: "tesoura" },
