@@ -35,7 +35,8 @@ GERADOR=/caminho python3 art/pata/local.py SAIDA.png prompt.txt+estilo.txt [--re
 - **Prompts:** ficam em `prompts/caes/` e `prompts/cenas/`. Os arquivos ligados por `+` viram um prompt só.
   - `vira-lata.txt` + `estilo.txt`: o Paçoca, que é a referência de traço;
   - `ref.txt` + `<raça>.txt` + `estilo-raca.txt`, com `--ref`: raças de silhueta marcante (Shih Tzu, Yorkshire, Spitz, Pinscher, Poodle);
-  - `<raça>.txt` + `estilo-raca.txt`, sem `--ref`: raças de formato comum (Labrador, Golden, Dachshund, Lhasa, Buldogue). Com a referência, elas saíam com a cara do Paçoca: a mesma mancha branca, as mesmas orelhas e até dois rabos.
+  - `<raça>.txt` + `estilo-raca.txt`, sem `--ref`: raças de formato comum (Labrador, Golden, Buldogue). Com a referência, elas saíam com a cara do Paçoca: a mesma mancha branca, as mesmas orelhas e até dois rabos.
+  - Lhasa Apso e Dachshund ficaram de fora: o modelo não desenhou nenhum dos dois de um jeito reconhecível. O Lhasa virava spaniel, com e sem referência; o Dachshund sentado perdia o corpo comprido.
 - **`--ref`:** usa outro desenho como referência, para manter o traço. As raças usam o Paçoca reduzido para 640 px.
 - O programa grava o andamento em `SAIDA.log`.
 
