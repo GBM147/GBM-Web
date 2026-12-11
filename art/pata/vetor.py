@@ -290,13 +290,16 @@ def cao(args):
     L = limpar(L, n, max(30, int(area * 0.00012)), protege=(idx["branco"],))
 
     # retoques à mão para defeitos da IA (partes.json → "pintar": papel "fundo" apaga;
-    # os outros papéis só repintam o que já é cão, a não ser com "cobrir": true, que também cobre o fundo)
+    # os outros papéis só repintam o que já é cão, a não ser com "cobrir": true, que também cobre o fundo;
+    # com "de", só repintam o que hoje é daquele papel)
     for retoque in partes.get("pintar", []):
         m = np.zeros(L.shape, np.uint8)
         cv2.fillPoly(m, [np.array(retoque["poligono"], np.int32)], 1)
         m = m.astype(bool)
         if retoque["papel"] != "fundo" and not retoque.get("cobrir"):
             m &= L > 0
+        if retoque.get("de"):  # só troca o que hoje é deste papel, ex.: "de": "tinta"
+            m &= L == idx[retoque["de"]]
         L[m] = 0 if retoque["papel"] == "fundo" else idx[retoque["papel"]]
     if partes.get("pintar"):
         L = moda(L, n, passos=1)
