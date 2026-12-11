@@ -143,8 +143,9 @@ function aplicarCao({ origem, pular } = {}) {
   $("[data-preco-topo]") && ($("[data-preco-topo]").textContent = reais(b.preco));
   $("[data-tempo-topo]") && ($("[data-tempo-topo]").textContent = duracao(b.minutos));
   const figura = $("[data-cao-topo]");
-  const quem = cao.raca === "vira-lata" ? `vira-lata de porte ${b.porte.nome} e pelo ${b.pelo.nome}` : raca().nome;
-  figura?.setAttribute("aria-label", `Desenho de ${nome}, ${quem}, pelagem ${NEGOCIO.pelagens[cao.pelagem]}`);
+  const cor = NEGOCIO.pelagens[cao.pelagem];
+  const quem = cao.raca === "vira-lata" ? `vira-lata ${cor} de porte ${b.porte.nome} e pelo ${b.pelo.nome}` : `${raca().nome} ${cor}`;
+  figura?.setAttribute("aria-label", `Desenho de ${nome}, ${quem}`);
   numeroSocio();
   desenho?.atualizar(estadoDesenho(), { pular });
   calcular(false);
