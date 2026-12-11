@@ -62,10 +62,10 @@ Os cães e as cenas foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0,
    - nada de pata, rabo ou orelha a mais. Se só um pedaço sair errado, dá para consertar no passo 4.
 4. **Marcar as partes** em `art/pata/partes.json`, em pixels da imagem gerada (abra a imagem com uma grade por cima):
    - `cabeca`: polígono e `pivo_cabeca`;
-   - `rabo`: polígono e `pivo_rabo`;
+   - `rabo`: polígono e `pivo_rabo`, onde o rabo nasce. Opcionais: `giro_rabo` (`[mín, máx]` em graus, padrão `[-6, 8]`) e `base_rabo` (elipse de pelo atrás da emenda, para rabo grande não descolar quando abana);
    - `pescoco`: elipse `[cx, cy, rx, ry, papel]`;
    - `laco`: `[x, y, giro, escala]`;
-   - `pintar`: consertos, cada um com `papel` e `poligono`. O papel `fundo` apaga; os outros repintam só o que já é cão.
+   - `pintar`: consertos, cada um com `papel` e `poligono`. O papel `fundo` apaga; os outros repintam só o que já é cão, a não ser com `"cobrir": true`, que pinta por cima do fundo também.
 5. **Vetorizar:**
    ```bash
    python3 art/pata/vetor.py cao /tmp/caes/<raça>-11.png <raça> --previa /tmp/caes/previa.png
