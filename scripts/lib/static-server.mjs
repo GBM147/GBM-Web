@@ -38,9 +38,27 @@ export async function startStaticServer() {
 }
 
 // Phone-size print of a demo from /projetos, without the GBM tab bar, so it looks like the client's own site.
+// A demo shown in an iframe (data-src="/pata/?embed=1") is opened on its own page, in embed mode, without the demo strip.
 export async function captureDemo(page, base, demo, file, height) {
   await page.goto(`${base}/projetos.html#${demo}`, { waitUntil: "networkidle" });
-  await page.addStyleTag({ content: ".demo-notice { display: none !important; } body { padding-top: 0 !important; }" });
+  const frame = await page.evaluate((id) => document.querySelector(`#${id} iframe.demo-frame`)?.dataset.src || "", demo);
+  if (frame) {
+    await page.goto(new URL(frame, base).href, { waitUntil: "networkidle" });
+    // Parts built only near the screen (the Pata Club journey) need a pass down the page first.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 600) {
+        window.scrollTo({ top: y, behavior: "instant" });
+        await new Promise((done) => setTimeout(done, 120));
+      }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    // The paper grain (body::after, fixed) would cover only the first screen of the tall print.
+    const tall = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.addStyleTag({ content: `body::after { position: absolute !important; inset: 0 0 auto !important; height: ${tall}px !important; }` });
+    await page.waitForTimeout(600);
+  } else {
+    await page.addStyleTag({ content: ".demo-notice { display: none !important; } body { padding-top: 0 !important; }" });
+  }
   await page.evaluate(() => document.fonts.ready);
   // The photo of a demo shown by a tab can still be loading when the network goes quiet.
   await page.evaluate(() => Promise.all([...document.images].filter((image) => image.offsetParent).map((image) => image.decode().catch(() => {}))));
