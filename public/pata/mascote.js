@@ -42,7 +42,7 @@ void main() {
 
 const limitar = (v, a, b) => Math.min(b, Math.max(a, v));
 const misturar = (a, b, t) => a + (b - a) * t;
-const suave = (u) => u * u * (3 - 2 * u);
+const curva = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const voltaComMola = (u) => { const c = 1.70158 * 1.3; return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2; };
 
 function criarVideo(src, loop) {
@@ -130,11 +130,11 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
   /* estado */
   const Q = manifesto.quadro, PATAS = manifesto.patas, CORPO = manifesto.corpo;
   const poleiros = [...document.querySelectorAll("[data-poleiro]")];
-  const controles = [...document.querySelectorAll("main a, main button, main input, main select, main textarea, main label, main summary")];
   const est = {
     fase: "espera", atual: null, anterior: null, pendente: null, mistura: 1,
-    solto: 0, doca: null, surge: 0, pausado: false, bloqueado: false, fala: 0,
-    w: 0, h: 0, dpr: 0, t: 0, desenhou: false, checou: 0, cobre: false, abaixouEm: -1e9,
+    solto: 0, surge: 0, pausado: false, bloqueado: false, fala: 0,
+    naDoca: false, poleiro: null, voo: null, ultimo: null,
+    w: 0, h: 0, dpr: 0, t: 0, desenhou: false,
   };
   // marca a borda de baixo da área visível, já sem a barra do iPhone
   const sonda = document.createElement("div");
@@ -149,28 +149,27 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     gl.viewport(0, 0, tela.width, tela.height);
   }
   const noCartao = () => { const r = cartao.getBoundingClientRect(); return { x: r.left, y: r.top, s: r.width / Q[0], r }; };
+  // canto da tela; quando o cartão de preço ocupa o canto, ele sobe e fica em cima do cartão
   function docaAlvo() {
     const W = document.documentElement.clientWidth, H = sonda.getBoundingClientRect().top;
-    const alto = W < 640 ? 116 : W < 960 ? 150 : 190;
+    const alto = W < 640 ? 116 : W < 960 ? 150 : limitar(H * 0.24, 140, 190);
     const s = alto / CORPO[3], larg = CORPO[2] * s, sobra = (W - 1140) / 2;
     let x = sobra >= larg + 24 ? W - sobra / 2 : W - (W < 640 ? 10 : 20) - larg / 2;
-    let y = H - (W < 640 ? 12 : 22);
+    let y = H - (W < 640 ? 12 : 22), poleiro = null;
     for (const el of poleiros) {
-      const r = el.getBoundingClientRect();
-      if (r.width && r.top > H * 0.42 && r.top < H - 40 && r.bottom > H - 70 && r.right > W - larg - 60) {
-        y = r.top + 4; x = Math.min(x, r.right - 18 - larg / 2);
+      const r = el.getBoundingClientRect(), ja = el === est.poleiro; // quem já subiu só desce com folga
+      if (r.width && r.top > H * (ja ? 0.34 : 0.42) && r.top < H - (ja ? 24 : 40) && r.bottom > H - (ja ? 90 : 70) && r.right > W - larg - 60) {
+        y = r.top + 4; x = Math.min(x, r.right - 18 - larg / 2); poleiro = el;
       }
     }
-    // se em pé ele ficaria sobre um botão ou campo, abaixa atrás da borda e só a cabeça aparece
-    const agora = performance.now();
-    if (agora - est.checou > 120) {
-      est.checou = agora;
-      const l = x - (PATAS[0] - CORPO[0]) * s, r = x + 300 * s, t = y - CORPO[3] * s;
-      est.cobre = controles.some((el) => { const q = el.getBoundingClientRect(); return q.width > 0 && q.bottom > t && q.top < y - 4 && q.right > l && q.left < r; });
-    }
-    if (est.cobre) est.abaixouEm = agora;
-    const a = agora - est.abaixouEm < 450 ? 0.6 : 0;
-    return { x: x - PATAS[0] * s, y: y - PATAS[1] * s + a * CORPO[3] * s, s, b: y, a };
+    return { x: x - PATAS[0] * s, y: y - PATAS[1] * s, s, poleiro };
+  }
+  // pulo com tempo próprio, de onde ele está até o destino (que pode andar durante o voo);
+  // saindo do cartão, a origem é o próprio cartão, então ele não descola antes de pular
+  function voar(t, espera, de, para, doCartao) {
+    const d = Math.hypot(para.x + PATAS[0] * para.s - de.x - PATAS[0] * de.s, para.y + PATAS[1] * para.s - de.y - PATAS[1] * de.s);
+    est.voo = { de: { x: de.x, y: de.y, s: de.s }, doCartao, t0: t + espera, dur: limitar(520 + d * 0.45, 620, 880), alto: limitar(18 + d * 0.22, 26, Math.min(84, innerHeight * 0.1)) };
+    tocar("pulinho");
   }
   const distancia = () => Math.max(260, innerHeight * 0.42);
 
@@ -196,8 +195,8 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
       est.fase = "solto";
       cartao.classList.add("solto");
       const r = cartao.getBoundingClientRect();
-      if (r.bottom < 90 || r.top > innerHeight - 90) { est.solto = scrollY - distancia(); est.surge = t; }
-      else est.solto = scrollY;
+      if (r.bottom < 90 || r.top > innerHeight - 90) { est.solto = scrollY - distancia(); est.surge = t; est.naDoca = true; }
+      else { est.solto = scrollY; est.naDoca = false; }
       ["pulinho", "festa", "cabeca", "chacoalha", "deita"].forEach((n) => { if (manifesto.clipes[n]) clipe(n); });
     }
   }
@@ -239,7 +238,7 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
   /* reações das seções */
   function reagir(nome, fala) {
     if (est.fase !== "solto" || est.pausado) return;
-    if (scrollY - est.solto < distancia() * 0.9) return;
+    if (!est.naDoca || est.voo) return;
     const ok = tocar(nome);
     if (fala && ok) { balao.textContent = fala; balao.classList.add("ativo"); est.fala = performance.now() + 2600; agendar(); }
   }
@@ -255,7 +254,7 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
   }
   document.addEventListener("mascote", (e) => {
     if (e.detail === "festa" || e.detail === "cabeca") {
-      if (est.fase === "solto" && !est.pausado) tocar(e.detail);
+      if (est.fase === "solto" && !est.pausado && !est.voo) tocar(e.detail);
     }
   });
 
@@ -313,24 +312,26 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     if (est.pendente) trocar(t);
 
     const A = noCartao();
-    let T = { x: A.x, y: A.y, s: A.s }, giro = 0, u = 0, mexendo = false, linha = Infinity, afunda = 0;
+    let T = { x: A.x, y: A.y, s: A.s }, giro = 0, no_ar = 0, mexendo = false;
     if (est.fase === "solto") {
+      // toda troca de lugar é um pulo com tempo próprio; a rolagem só decide quando pular
       est.solto = Math.min(est.solto, scrollY);
-      u = limitar((scrollY - est.solto) / distancia(), 0, 1);
-      const alvo = docaAlvo();
-      if (!est.doca) est.doca = { ...alvo };
-      const k = 1 - Math.exp(-dt * 12);
-      for (const p of ["x", "y", "s", "b", "a"]) {
-        est.doca[p] += (alvo[p] - est.doca[p]) * k;
-        if (Math.abs(alvo[p] - est.doca[p]) > (p === "s" ? 0.0005 : p === "a" ? 0.002 : 0.3)) mexendo = true;
-      }
-      if (alvo.a && !est.cobre) mexendo = true;
-      const e = suave(u), arco = Math.sin(Math.PI * e);
-      linha = est.doca.b + (1 - e) * 4000; afunda = est.doca.a * e;
-      T = { x: misturar(A.x, est.doca.x, e), y: misturar(A.y, est.doca.y, e) - arco * Math.min(130, innerHeight * 0.14), s: misturar(A.s, est.doca.s, e) };
-      giro = -0.13 * arco;
-      if (u > 0.04 && !est.pulou) { est.pulou = true; tocar("pulinho"); }
-      else if (u === 0) est.pulou = false;
+      const desceu = scrollY - est.solto, quer = est.naDoca ? desceu > 12 : desceu > 36;
+      const alvo = docaAlvo(), de = est.ultimo || A;
+      if (quer !== est.naDoca) { voar(t, est.voo ? 0 : 140, de, quer ? alvo : A, quer && !est.voo); est.naDoca = quer; }
+      else if (est.naDoca && alvo.poleiro !== est.poleiro) voar(t, est.voo ? 0 : 60, de, alvo);
+      est.poleiro = alvo.poleiro;
+      const D = est.naDoca ? alvo : A;
+      if (est.voo) {
+        const v = est.voo, O = v.doCartao ? A : v.de, u = limitar((t - v.t0) / v.dur, 0, 1), c = curva(u);
+        no_ar = Math.sin(Math.PI * u);
+        T = { x: misturar(O.x, D.x, c), y: misturar(O.y, D.y, c) - no_ar * v.alto, s: misturar(O.s, D.s, c) };
+        const dx = (D.x + PATAS[0] * D.s) - (O.x + PATAS[0] * O.s);
+        giro = 0.07 * no_ar * limitar(dx / 160, -1, 1);
+        mexendo = true;
+        if (u >= 1) est.voo = null;
+      } else T = { x: D.x, y: D.y, s: D.s };
+      est.ultimo = { x: T.x, y: T.y, s: T.s };
     }
     let surgir = 1;
     if (est.surge) {
@@ -346,22 +347,20 @@ export async function iniciar({ CAPTURA = false, REDUZIR = false } = {}) {
     gl.clear(gl.COLOR_BUFFER_BIT);
     est.desenhou = false;
     if (est.fase === "solto" && est.atual && enviar(est.atual)) {
-      const piv = [pataX, pataY, giro], corta = linha < est.h;
-      if (corta) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.round((est.h - Math.max(linha, 0)) * est.dpr), tela.width, Math.round(Math.max(linha, 0) * est.dpr)); }
-      desenharSombra(pataX, pataY, CORPO[2] * T.s * 0.95, 0.2 * (1 - 0.5 * Math.sin(Math.PI * suave(u))) * surgir * (1 - afunda / 0.6));
+      const piv = [pataX, pataY, giro];
+      // a sombra fica no chão (sem o arco do pulo) e some um pouco enquanto ele está no ar
+      const chao = est.voo ? no_ar * est.voo.alto : 0;
+      desenharSombra(pataX, pataY + chao, CORPO[2] * T.s * 0.95 * (1 - 0.3 * no_ar), 0.2 * (1 - 0.75 * no_ar) * surgir);
       if (est.anterior && est.mistura < 1 && enviar(est.anterior)) desenharClipe(est.anterior, T, 1 - est.mistura, piv);
       desenharClipe(est.atual, T, est.anterior ? est.mistura : 1, piv);
-      if (corta) gl.disable(gl.SCISSOR_TEST);
       est.desenhou = true;
     }
 
-    // o botão de pausa é o próprio cão; o balão fica acima e à esquerda da cabeça
+    // o botão de pausa acompanha o cão (só o selo recebe o toque); o balão fica acima e à esquerda da cabeça
     if (!botao.hidden) {
       const s = botao.style;
       s.setProperty("--x", `${(T.x + CORPO[0] * T.s).toFixed(1)}px`); s.setProperty("--y", `${(T.y + CORPO[1] * T.s).toFixed(1)}px`);
-      const topo = T.y + CORPO[1] * T.s;
-      s.setProperty("--w", `${(CORPO[2] * T.s).toFixed(1)}px`); s.setProperty("--h", `${Math.max(0, Math.min(CORPO[3] * T.s, linha - topo)).toFixed(1)}px`);
-      botao.classList.toggle("abaixado", afunda > 0.3);
+      s.setProperty("--w", `${(CORPO[2] * T.s).toFixed(1)}px`); s.setProperty("--h", `${(CORPO[3] * T.s).toFixed(1)}px`);
     }
     if (est.fala) {
       if (t > est.fala || est.pausado) { est.fala = 0; balao.classList.remove("ativo"); }

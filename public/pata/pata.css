@@ -423,9 +423,11 @@ main > .final { padding-block: clamp(96px, 16vw, 168px); text-align: center; bac
   border: 0; border-radius: 26px;
   background: transparent; color: var(--ameixa);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
+  pointer-events: none; /* o corpo do cão não bloqueia a página; só o selo recebe o toque */
   transform: translate3d(var(--x, -999px), var(--y, 0px), 0);
 }
-.mascote-selo { position: absolute; left: -12px; bottom: -4px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--papel); box-shadow: var(--sombra); transition: transform 0.3s var(--mola), opacity 0.2s; }
+.mascote-selo { position: absolute; left: -12px; bottom: -4px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--papel); box-shadow: var(--sombra); pointer-events: auto; transition: transform 0.3s var(--mola); }
+.mascote-selo::before { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
 .mascote-pausa:hover .mascote-selo { transform: scale(1.15); }
 .mascote-selo svg { width: 13px; height: 13px; }
 .icone-pausa { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
@@ -433,8 +435,6 @@ main > .final { padding-block: clamp(96px, 16vw, 168px); text-align: center; bac
 .mascote-pausa[aria-pressed="true"] .icone-pausa { display: none; }
 .mascote-pausa[aria-pressed="true"] .icone-play { display: block; }
 .mascote-pausa:focus-visible { outline: 3px solid var(--ameixa); outline-offset: 4px; }
-.mascote-pausa.abaixado { pointer-events: none; }
-.mascote-pausa.abaixado .mascote-selo { opacity: 0; transform: scale(0.5); }
 
 /* prévia do WhatsApp */
 .folha {
