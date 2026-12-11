@@ -164,10 +164,11 @@ def cmd_entrada(video, alfa_ultimo):
     gravar("entrada", list(q), fps, False)
     Image.fromarray(q[0]).save(f"{SITE}/img/topo.webp", quality=82, method=6)
     Image.fromarray(q[-1]).save(f"{SITE}/img/topo-perto.webp", quality=82, method=6)
-    # quintal vazio: último quadro sem o cão (LaMa no muro, retalhos de grama no gramado; ver placa.py)
+    # quintal vazio: último quadro sem o cão, com o fundo do 1º quadro (a câmera é parada; ver placa.py)
     import placa
+    Image.fromarray(q[0]).save(f"{DIR}/primeiro.png")
     Image.fromarray(q[-1]).save(f"{DIR}/ultimo.png")
-    placa.fazer(f"{DIR}/ultimo.png", alfa_ultimo, f"{DIR}/quintal.png")
+    placa.fazer(f"{DIR}/primeiro.png", f"{DIR}/ultimo.png", alfa_ultimo, f"{DIR}/quintal.png")
     Image.open(f"{DIR}/quintal.png").save(f"{SITE}/img/quintal.webp", quality=82, method=6)
     atualizar({"entrada": {"dur": round(len(q) / fps, 2)}})
 
