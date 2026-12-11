@@ -14,6 +14,9 @@ const el = (nome, attrs = {}, filhos = []) => {
 };
 
 let META = null;
+// cenários desenhados em código (cenas.js); carregam junto com a jornada
+let DESENHOS = {};
+const parte = (html) => { const g = el("g"); g.innerHTML = html; return g; };
 const cache = new Map();
 function carregarTipo(tipo) {
   if (!cache.has(tipo)) cache.set(tipo, fetch(`${BASE}${tipo}.svg`).then((r) => { if (!r.ok) throw new Error(`${tipo}: ${r.status}`); return r.text(); }));
@@ -101,23 +104,34 @@ function montarCena(caixa, cena, meta, porte, copia) {
   const escala = (cena.cao.altura * (META.portes[porte] || 1)) / h;
   const x = cena.cao.x - (w * escala) / 2, y = cena.cao.chao - h * escala;
   const id = `cena-${cena.id}-${copia}`;
+  // lugar do cão na cena, para os objetos do cenário se ajustarem ao porte
+  const lugar = { id, x0: x, x1: x + w * escala, topo: y, alt: h * escala, larg: w * escala, chao: cena.cao.chao };
+  // pescoço: onde a cabeça termina (o pivô da cabeça), para a espuma do banho parar logo abaixo
+  lugar.pescoco = meta.cabeca?.pivo ? y + meta.cabeca.pivo[1] * escala : y + lugar.alt * 0.42;
   const img = (attrs = {}) => el("image", { href: `/pata/cenas/${cena.id}.svg`, width: 1000, height: 1000, ...attrs });
-  const svg = el("svg", { viewBox: "0 0 1000 1000", "aria-hidden": "true", focusable: "false" });
-  // cena sem arte ainda (cena.arte falso): o cão aparece sozinho no fundo do palco
+  const svg = el("svg", { viewBox: "0 0 1000 1000", "aria-hidden": "true", focusable: "false", class: "cena-arte" });
+  // sem arte em arquivo (cena.arte falso), o cenário vem de cenas.js
+  const desenho = !cena.arte && DESENHOS[cena.id];
   const filhos = cena.arte ? [img()] : [];
-  // o lugar do cão fica no grupo de fora; o de dentro (.cena-cao) é o que pula
-  const grupo = el("g", { class: "cena-cao" }, [el("use", { href: "#cao-arte", width: w, height: h })]);
+  if (desenho?.fundo) filhos.push(parte(desenho.fundo(lugar)));
+  // o lugar do cão fica no grupo de fora; o do meio (.cena-cao) é o que pula na troca de etapa
+  // e o de dentro (.cena-mexe) faz o movimento da etapa
+  const movel = el("g", { class: "cena-mexe" }, [el("use", { href: "#cao-arte", width: w, height: h })]);
   if (cena.extra === "laco" && meta.laco) {
-    const [lx, ly, lr = 0, le = 2] = meta.laco;
-    grupo.append(el("use", { href: "#laco", x: lx - 30 * le, y: ly - 20 * le, width: 60 * le, height: 40 * le, transform: `rotate(${lr} ${lx} ${ly})` }));
+    // na etapa do laço ele aparece maior, para ler bem no cartão
+    const [lx, ly, lr = 0, l0 = 2] = meta.laco, le = l0 * 1.6;
+    movel.append(el("g", { class: "cena-laco" }, [el("use", { href: "#laco", x: lx - 30 * le, y: ly - 20 * le, width: 60 * le, height: 40 * le, transform: `rotate(${lr} ${lx} ${ly})` })]));
   }
-  filhos.push(el("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(4)})` }, [grupo]));
+  filhos.push(el("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(4)})` }, [el("g", { class: "cena-cao" }, [movel])]));
   if (cena.arte && cena.frente) {
     svg.append(el("defs", {}, [el("clipPath", { id }, [el("path", { d: cena.frente })])]));
     filhos.push(img({ "clip-path": `url(#${id})` }));
   }
+  if (desenho?.frente) filhos.push(parte(desenho.frente(lugar)));
   svg.append(...filhos);
   caixa.replaceChildren(svg);
+  caixa.dataset.cena = cena.id;
+  caixa.lugar = lugar;
 }
 
 export async function iniciar({ cao, REDUZIR }) {
@@ -129,18 +143,63 @@ export async function iniciar({ cao, REDUZIR }) {
   const mexe = !REDUZIR && !!gsap;
   let tipoAtual = null, metaAtual = null, porteAtual = "M";
 
-  // as cenas só são montadas quando a jornada chega perto da tela (o primeiro carregamento fica leve)
+  // as cenas são montadas uma a uma, quando cada caixa chega perto da tela (o primeiro carregamento fica leve);
+  // caixa escondida (o palco no celular, os cartões no computador) nem chega a ser montada
   let cenasProntas = false;
+  const pendentes = new Map();
+  const perto = "IntersectionObserver" in window
+    ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) montarPendente(e.target); }, { rootMargin: "60% 0px" })
+    : null;
+  function montarPendente(caixa) {
+    const pedido = pendentes.get(caixa);
+    if (!pedido || !metaAtual) return;
+    pendentes.delete(caixa);
+    perto?.unobserve(caixa);
+    montarCena(caixa, pedido[0], metaAtual, porteAtual, pedido[1]);
+    filmar(caixa);
+  }
   function cenas() {
     if (!cenasProntas || !metaAtual) return;
     const palco = $("[data-palco]");
     if (palco && !palco.children.length) {
       palco.append(...META.cenas.map((c, i) => { const d = document.createElement("div"); d.className = "palco-cena"; d.dataset.i = i; return d; }));
     }
-    $$(".palco-cena").forEach((d) => montarCena(d, META.cenas[d.dataset.i], metaAtual, porteAtual, `p${d.dataset.i}`));
-    $$("[data-cena-mini]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, porteAtual, `m${i}`));
-    $$("[data-cena-foto]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, porteAtual, `f${i}`));
+    const caixas = [
+      ...$$(".palco-cena").map((d) => [d, META.cenas[d.dataset.i], `p${d.dataset.i}`]),
+      ...$$("[data-cena-mini]").map((d, i) => [d, META.cenas[i], `m${i}`]),
+      ...$$("[data-cena-foto]").map((d, i) => [d, META.cenas[i], `f${i}`]),
+    ];
+    for (const [caixa, cena, copia] of caixas) {
+      pendentes.set(caixa, [cena, copia]);
+      if (perto) { perto.unobserve(caixa); perto.observe(caixa); } else montarPendente(caixa);
+    }
     marcar(Math.max(atual, 0));
+  }
+
+  // movimento de cada etapa: só se mexe a cena que está na tela (no computador, a do palco; no celular, cada cartão)
+  const filmes = new Map();
+  const vistos = new Set();
+  const olho = mexe && "IntersectionObserver" in window
+    ? new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? vistos.add(e.target) : vistos.delete(e.target); tocar(); }, { threshold: 0.2 })
+    : null;
+  // a miniatura da mensagem do WhatsApp é uma foto: fica parada
+  function filmar(caixa) {
+    filmes.get(caixa)?.kill();
+    filmes.delete(caixa);
+    if (!mexe || caixa.matches("[data-cena-foto]")) return;
+    const desenho = DESENHOS[caixa.dataset.cena], svg = $("svg", caixa);
+    if (!desenho?.anima || !svg) return;
+    filmes.set(caixa, desenho.anima(gsap, svg, caixa.lugar).pause());
+    olho?.observe(caixa.classList.contains("palco-cena") ? caixa.parentElement : caixa);
+    tocar();
+  }
+  function tocar() {
+    filmes.forEach((t, caixa) => {
+      const doPalco = caixa.classList.contains("palco-cena");
+      const ver = doPalco ? vistos.has(caixa.parentElement) && caixa.classList.contains("ativa") : vistos.has(caixa);
+      if (!ver) t.pause();
+      else if (t.paused()) t.play();
+    });
   }
 
   // vida do cão do topo: respira, pisca e abana o rabo
@@ -225,6 +284,7 @@ export async function iniciar({ cao, REDUZIR }) {
   function marcar(i) {
     $$(".palco-cena").forEach((c, k) => c.classList.toggle("ativa", k === i));
     etapas.forEach((e, k) => e.classList.toggle("ativa", k === i));
+    tocar();
   }
   function mostrar(i) {
     if (i === atual || !palco) return;
@@ -233,8 +293,10 @@ export async function iniciar({ cao, REDUZIR }) {
     marcar(i);
     const entra = $$(".palco-cena", palco)[i];
     if (!mexe || antes < 0 || !entra) return;
+    filmes.get(entra)?.restart();
     gsap.fromTo(entra, { clipPath: i > antes ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.75, ease: "expo.out" });
-    gsap.fromTo($(".cena-cao", entra), { y: -70 }, { y: 0, duration: 0.7, ease: "bounce.out", delay: 0.15, clearProps: "transform" });
+    const cao = $(".cena-cao", entra);
+    if (cao) gsap.fromTo(cao, { y: -70 }, { y: 0, duration: 0.7, ease: "bounce.out", delay: 0.15, clearProps: "transform" });
   }
   if (palco && etapas.length) {
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) mostrar(Number(e.target.dataset.etapa)); }, { rootMargin: "-45% 0px -45% 0px" });
@@ -248,7 +310,11 @@ export async function iniciar({ cao, REDUZIR }) {
   }
 
   const jornada = $("#jornada");
-  const abrirCenas = () => { if (!cenasProntas) { cenasProntas = true; cenas(); } };
+  const abrirCenas = () => {
+    if (cenasProntas) return;
+    cenasProntas = true;
+    import("/pata/cenas.js").then((m) => { DESENHOS = m.CENAS; }).catch(() => {}).finally(cenas);
+  };
   if (jornada && "IntersectionObserver" in window) {
     new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); abrirCenas(); } }, { rootMargin: "120% 0px" }).observe(jornada);
   } else abrirCenas();

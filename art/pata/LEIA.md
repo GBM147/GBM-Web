@@ -1,6 +1,8 @@
 # Desenhos do Pata Club
 
-Ferramentas que criam os desenhos de `public/pata/`: os cães e, se um dia forem desenhadas, as cenas da jornada (hoje a jornada mostra só o cão). Nada aqui vai para o ar; o site só recebe os SVGs prontos.
+Ferramentas que criam os desenhos dos cães de `public/pata/`. Nada aqui vai para o ar; o site só recebe os SVGs prontos.
+
+Os cenários da jornada não saem daqui: são desenhados em código, em `public/pata/cenas.js`. A cena em arquivo (`vetor.py cena`) é opcional e substitui o cenário desenhado em código.
 
 ## Gerador local (grátis, sem internet depois de instalado)
 

@@ -19,7 +19,8 @@ Pasta: `public/pata/`. O visitante conta quem é o cão (nome, raça e pelagem; 
 | `cao.js` | monta o cão por partes e anima | não |
 | `caes/<raça>.svg` | um desenho por raça; só carrega quando a raça é escolhida | só com raça nova |
 | `caes/caes.json` | partes que se mexem, tamanho por porte e posição do cão em cada cena | só com desenho novo |
-| `cenas/<id>.svg` | os cenários da jornada; ainda não existem, e a jornada mostra só o cão | opcional |
+| `cenas.js` | os cenários da jornada (van, banho, secagem, tosa, laço e casa), desenhados em código, com o movimento de cada etapa; só carrega quando a jornada chega perto da tela | só se as etapas mudarem |
+| `cenas/<id>.svg` | cenário em arquivo, no lugar do desenhado em código (`arte: true`) | opcional |
 
 ## O que trocar
 
@@ -78,12 +79,33 @@ Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comerc
    ```
    O programa lista cada cor achada e o papel que ela ganhou (pelo, sombra, cinza, claro, língua ou tinta). Se uma cor cair no papel errado, corrija com `--mapa "#66372d=sombra"` e, quando acertar, guarde a correção em `partes.json`, no campo `mapa`, para a próxima vetorização sair igual. A prévia mostra as cores separadas, a cabeça (vermelho), o rabo (azul), o pescoço (verde) e os olhos.
 6. **Pôr no site:** acrescente a raça em `NEGOCIO.racas` (`pata.js`), com `desenho` igual ao nome do arquivo, o `porte`, o `pelo` e as `pelagens`. A primeira pelagem da lista é a que aparece ao escolher a raça. A pelagem `natural` mostra o desenho com as cores dele mesmo; nesse caso, a raça leva `natural: [nome, amostra]`, por exemplo `["preto e caramelo", "preto-caramelo"]`.
-7. **Cenas da jornada** (opcional; hoje nenhuma tem arte e a jornada mostra o cão sozinho no palco; os prompts das 6 cenas já estão em `art/pata/prompts/cenas/`): `python3 art/pata/vetor.py cena /tmp/cenas/banho-11.png banho`, depois, em `caes/caes.json` → `cenas`:
-   - `arte: true` quando o cenário existe;
+7. **Cenas da jornada:** cada etapa tem um cenário em `cenas.js`, com:
+   - `fundo`: o que fica atrás do cão;
+   - `frente`: o que fica na frente dele;
+   - `anima`: o movimento da etapa.
+
+   O `cena` de cada etapa em `NEGOCIO.jornada` liga a etapa ao desenho de mesmo nome.
+
+   **Etapa nova** (ex.: hidratação):
+   - desenhe a cena em `cenas.js` como as outras: área de 1000 × 1000, cão com os pés em y = 860, cores pelas classes `.cena-arte` do `pata.css`;
+   - use o lugar do cão (`g.x0`, `g.x1`, `g.topo`, `g.alt`, `g.pescoco`), para os objetos não caírem em cima dele em nenhum porte;
+   - acrescente a cena em `caes/caes.json` → `cenas`.
+
+   **Cenário gerado em arquivo, no lugar do desenhado em código:**
+   - rode `python3 art/pata/vetor.py cena /tmp/cenas/banho-11.png banho`;
+   - os prompts estão em `art/pata/prompts/cenas/`;
+   - depois, em `caes/caes.json` → `cenas`, ajuste os campos abaixo.
+
+   Campos de `caes/caes.json` → `cenas`:
+   - `arte: true` quando o cenário em arquivo existe;
    - `cao.x` e `cao.chao`: o centro dos pés, numa cena de 1000 × 1000;
    - `cao.altura`: a altura do cão grande; o pequeno e o médio saem proporcionais (`portes`);
    - `frente`: polígono do que fica na frente do cão, como a borda da banheira.
-8. **Conferir no navegador:** cada raça com cada pelagem, a cabeça inclinando sem emenda, a piscada e cada cena da jornada.
+8. **Conferir no navegador:**
+   - cada raça com cada pelagem;
+   - a cabeça inclinando sem emenda;
+   - a piscada;
+   - cada cena da jornada em P, M e G, no celular e no computador.
 
 ## Conferência final
 
