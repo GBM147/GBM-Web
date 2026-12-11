@@ -6,7 +6,7 @@ Ferramentas que criam os desenhos de `public/pata/`, os cães e as cenas da jorn
 
 - **Modelo:** FLUX.2 klein 4B, da Black Forest Labs, licença Apache 2.0, com uso comercial liberado.
 - **Programa:** stable-diffusion.cpp, só com o processador.
-- **Tempo:** com 4 núcleos, cada imagem de 1024 × 1024 leva de 3 a 6 minutos.
+- **Tempo:** com 4 núcleos, uma imagem de 640 × 640 leva uns 15 minutos, e uma de 1024 × 1024, uns 30.
 
 ### Instalação, uma vez por máquina
 
@@ -29,20 +29,23 @@ A pasta `GERADOR` fica fora do repositório, com uns 9 GB.
 ### Uso
 
 ```bash
-GERADOR=/caminho python3 art/pata/local.py SAIDA.png prompt.txt+estilo.txt [--ref referencia.png] [--seed 7]
+GERADOR=/caminho python3 art/pata/local.py SAIDA.png prompt.txt+estilo.txt [--ref referencia.png] [--seed 11] [--w 640 --h 640]
 ```
 
 - **Prompts:** ficam em `prompts/caes/` e `prompts/cenas/`. Os arquivos ligados por `+` viram um prompt só.
-- **`--ref`:** usa outro desenho como referência, para manter o traço. Os outros 5 cães usam o vira-lata caramelo, e o `ref.txt` vai na frente do prompt.
+  - `vira-lata.txt` + `estilo.txt`: o Paçoca, que é a referência de traço;
+  - `ref.txt` + `<raça>.txt` + `estilo-raca.txt`: as outras raças.
+- **`--ref`:** usa outro desenho como referência, para manter o traço. As raças usam o Paçoca reduzido para 640 px.
+- O programa grava o andamento em `SAIDA.log`.
 
 ## Vetorização
 
 `vetor.py` transforma o PNG em SVG leve, separado por papel de cor. Veja o passo a passo em `modelos/pet-shop.md`.
 
-- **Cão:** `python3 art/pata/vetor.py cao ENTRADA.png M-curto --previa previa.png`
-  - grava `public/pata/caes/M-curto.svg`;
+- **Cão:** `python3 art/pata/vetor.py cao ENTRADA.png shih-tzu --previa previa.png [--mapa "#66372d=sombra"]`
+  - grava `public/pata/caes/shih-tzu.svg`;
   - atualiza `caes.json`;
-  - as partes que se mexem saem de `partes.json`.
+  - as partes que se mexem e os consertos (`pintar`) saem de `partes.json`.
 - **Cena:** `python3 art/pata/vetor.py cena ENTRADA.png banho` grava `public/pata/cenas/banho.svg`.
 
 ## Versão anterior (mascote em vídeo, fora do site)
