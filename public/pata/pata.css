@@ -236,6 +236,7 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .amostra-branco { background: var(--papel); }
 .amostra-branco-caramelo { background: linear-gradient(135deg, var(--papel) 50%, var(--caramelo) 50%); }
 .amostra-preto-branco { background: linear-gradient(135deg, var(--papel) 50%, var(--tinta) 50%); box-shadow: inset 0 0 0 1.5px var(--papel); }
+.amostra-chocolate-caramelo { background: linear-gradient(135deg, transparent 50%, var(--caramelo) 50%), radial-gradient(circle, var(--tinta) 1.5px, transparent 1.8px) 0 0 / 4.5px 4.5px, var(--caramelo); box-shadow: inset 0 0 0 1.5px var(--papel); }
 .amostra-preto-caramelo { background: linear-gradient(135deg, var(--tinta) 50%, var(--caramelo) 50%); box-shadow: inset 0 0 0 1.5px var(--papel); }
 .amostra-malhado { background: radial-gradient(circle at 68% 34%, var(--caramelo) 0 30%, transparent 31%), radial-gradient(circle at 26% 76%, var(--caramelo) 0 20%, transparent 21%), var(--papel); }
 
@@ -257,6 +258,8 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .cao[data-pelagem="branco-caramelo"] { --contorno: var(--tinta); }
 .cao[data-pelagem="preto-branco"] { --laco: var(--caramelo); --laco-no: var(--tinta); --pelo: color-mix(in srgb, var(--tinta) 80%, var(--papel)); --pelo-sombra: var(--tinta); --pelo-claro: var(--papel-3); --pelo-cinza: url(#ret-cinza); --contorno: var(--tinta); }
 .cao[data-pelagem="preto-caramelo"] { --laco: var(--caramelo); --laco-no: var(--tinta); --pelo: color-mix(in srgb, var(--tinta) 80%, var(--papel)); --pelo-sombra: var(--tinta); --pelo-claro: var(--caramelo); --pelo-cinza: var(--tinta); }
+.cao[data-pelagem="chocolate-caramelo"] { --pelo: url(#ret-choco); --pelo-sombra: url(#ret-choco-sombra); --pelo-claro: var(--caramelo); --pelo-cinza: url(#ret-choco-sombra); }
+.cao[data-desenho="pinscher"][data-pelagem="caramelo"] { --pelo-claro: var(--pelo); }
 .cao[data-desenho="spitz"][data-pelagem="preto"] { --pelo-claro: color-mix(in srgb, var(--tinta) 71%, var(--papel)); }
 
 #cao-arte .r-olho { transform-box: fill-box; transform-origin: 50% 55%; }

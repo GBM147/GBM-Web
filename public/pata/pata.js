@@ -23,12 +23,14 @@ export const NEGOCIO = {
     "shih-tzu": { nome: "Shih Tzu", desenho: "shih-tzu", porte: "P", pelo: "longo", pelagens: ["branco-caramelo", "preto-branco", "branco"] },
     yorkshire: { nome: "Yorkshire", desenho: "yorkshire", porte: "P", pelo: "longo", pelagens: ["natural"], natural: ["preto e caramelo", "preto-caramelo"] },
     spitz: { nome: "Spitz Alemão", desenho: "spitz", porte: "P", pelo: "longo", pelagens: ["caramelo", "branco", "preto"] },
+    pinscher: { nome: "Pinscher", desenho: "pinscher", porte: "P", pelo: "curto", pelagens: ["preto-caramelo", "caramelo", "chocolate-caramelo"] },
   },
   // pelagens: o nome que o visitante vê; a cor sai do pata.css (.cao[data-pelagem]) e a amostra de .amostra-<id>.
   // "natural" é o desenho com as cores dele mesmo; o nome e a amostra ficam na raça (natural: [nome, amostra]).
   pelagens: {
     caramelo: "caramelo", chocolate: "chocolate", preto: "preto", cinza: "cinza", branco: "branco", malhado: "malhado",
     "branco-caramelo": "branco e caramelo", "preto-branco": "preto e branco", "preto-caramelo": "preto e caramelo",
+    "chocolate-caramelo": "chocolate e caramelo",
   },
   extras: {
     higienica: { nome: "tosa higiênica", preco: 20, minutos: 10, rival: "tesoura" },
