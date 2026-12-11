@@ -21,11 +21,13 @@ export const NEGOCIO = {
   racas: {
     "vira-lata": { nome: "Vira-lata", desenho: "vira-lata", pelagens: ["caramelo", "chocolate", "preto", "cinza", "branco", "malhado"] },
     "shih-tzu": { nome: "Shih Tzu", desenho: "shih-tzu", porte: "P", pelo: "longo", pelagens: ["branco-caramelo", "preto-branco", "branco"] },
+    yorkshire: { nome: "Yorkshire", desenho: "yorkshire", porte: "P", pelo: "longo", pelagens: ["natural"], natural: ["preto e caramelo", "preto-caramelo"] },
   },
-  // pelagens: o nome que o visitante vê; a cor sai do pata.css (.cao[data-pelagem]) e a amostra de .amostra-<id>
+  // pelagens: o nome que o visitante vê; a cor sai do pata.css (.cao[data-pelagem]) e a amostra de .amostra-<id>.
+  // "natural" é o desenho com as cores dele mesmo; o nome e a amostra ficam na raça (natural: [nome, amostra]).
   pelagens: {
     caramelo: "caramelo", chocolate: "chocolate", preto: "preto", cinza: "cinza", branco: "branco", malhado: "malhado",
-    "branco-caramelo": "branco e caramelo", "preto-branco": "preto e branco", "preto-caramelo": "preto e caramelo", "cinza-caramelo": "cinza e caramelo",
+    "branco-caramelo": "branco e caramelo", "preto-branco": "preto e branco", "preto-caramelo": "preto e caramelo",
   },
   extras: {
     higienica: { nome: "tosa higiênica", preco: 20, minutos: 10, rival: "tesoura" },
@@ -78,6 +80,8 @@ const peloDe = () => raca().pelo || cao.pelo;
 const banho = () => { const a = NEGOCIO.portes[porteDe()], b = NEGOCIO.pelos[peloDe()]; return { porte: a, pelo: b, preco: a.preco + b.preco, minutos: a.minutos + b.minutos }; };
 const acertarPelagem = () => { if (!raca().pelagens.includes(cao.pelagem)) cao.pelagem = raca().pelagens[0]; };
 acertarPelagem();
+const nomePelagem = (p = cao.pelagem) => (p === "natural" ? raca().natural[0] : NEGOCIO.pelagens[p]);
+const amostraDe = (p) => (p === "natural" ? raca().natural[1] : p);
 const nomeCao = () => cao.nome.trim() || "Paçoca";
 const nomeRaca = () => (cao.raca === "vira-lata" ? "vira-lata" : raca().nome);
 const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(cao)); } catch {} };
@@ -101,8 +105,8 @@ function desenharAmostras() {
   amostrasDe = cao.raca;
   caixaAmostras.replaceChildren(...raca().pelagens.map((p) => {
     const l = document.createElement("label");
-    l.innerHTML = `<input type="radio" name="pelagem" value="${p}"><span class="amostra amostra-${p}"></span>`;
-    const nome = NEGOCIO.pelagens[p];
+    l.innerHTML = `<input type="radio" name="pelagem" value="${p}"><span class="amostra amostra-${amostraDe(p)}"></span>`;
+    const nome = nomePelagem(p);
     l.querySelector("input").setAttribute("aria-label", nome[0].toUpperCase() + nome.slice(1));
     return l;
   }));
@@ -143,7 +147,7 @@ function aplicarCao({ origem, pular } = {}) {
   $("[data-preco-topo]") && ($("[data-preco-topo]").textContent = reais(b.preco));
   $("[data-tempo-topo]") && ($("[data-tempo-topo]").textContent = duracao(b.minutos));
   const figura = $("[data-cao-topo]");
-  const cor = NEGOCIO.pelagens[cao.pelagem];
+  const cor = nomePelagem();
   const quem = cao.raca === "vira-lata" ? `vira-lata ${cor} de porte ${b.porte.nome} e pelo ${b.pelo.nome}` : `${raca().nome} ${cor}`;
   figura?.setAttribute("aria-label", `Desenho de ${nome}, ${quem}`);
   numeroSocio();

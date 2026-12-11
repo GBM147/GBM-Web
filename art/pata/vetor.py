@@ -231,8 +231,9 @@ def olhos_de(L, idx, caixa):
             continue  # encosta no fundo: é orelha ou contorno, não olho
         brilhos[c] = int((encher(m) & ~m).sum())  # o pontinho de brilho é um furo dentro do olho
         cands.append(c)
-    if any(brilhos.values()):
-        cands = [c for c in cands if brilhos[c]]  # olho de verdade tem o pontinho de brilho
+    com_brilho = [c for c in cands if brilhos[c]]
+    if len(com_brilho) >= 2:
+        cands = com_brilho  # olho de verdade tem o pontinho de brilho (às vezes um deles some na redução de cores)
     melhor, nota = None, 1e9
     for i in cands:
         for j in cands:
@@ -275,7 +276,9 @@ def cao(args):
     idx = {p: i + 1 for i, p in enumerate(nomes)}
     L = np.zeros(frente.shape, np.uint8)
     refs = [(c, i) for i, (_, c) in enumerate(PAPEIS)]
-    for par in filter(None, (args.mapa or "").split(",")):
+    # cores extras por papel: as guardadas em partes.json ("mapa") e as do --mapa
+    partes = json.load(open(args.partes)).get(args.tipo, {}) if os.path.exists(args.partes) else {}
+    for par in filter(None, ",".join(filter(None, [partes.get("mapa"), args.mapa])).split(",")):
         cor, papel = par.split("=")
         refs.append((cor.strip(), nomes.index(papel.strip())))
     L[frente] = quantizar(Lb[frente], refs, nomes=nomes) + 1
@@ -288,7 +291,6 @@ def cao(args):
 
     # retoques à mão para defeitos da IA (partes.json → "pintar": papel "fundo" apaga;
     # os outros papéis só repintam o que já é cão, a não ser com "cobrir": true, que também cobre o fundo)
-    partes = json.load(open(args.partes)).get(args.tipo, {}) if os.path.exists(args.partes) else {}
     for retoque in partes.get("pintar", []):
         m = np.zeros(L.shape, np.uint8)
         cv2.fillPoly(m, [np.array(retoque["poligono"], np.int32)], 1)
@@ -309,6 +311,15 @@ def cao(args):
             L[cb == c] = idx["pelo"]
 
     olhos = olhos_de(L, idx, caixa)
+    # olho sem brilho ganha o do outro, na mesma posição relativa ao centro
+    if len(olhos) == 2:
+        furos = [o["mascara"] & (L != idx["tinta"]) for o in olhos]
+        for de, para in ((0, 1), (1, 0)):
+            if furos[de].any() and not furos[para].any():
+                dx = round(olhos[para]["centro"][0] - olhos[de]["centro"][0])
+                dy = round(olhos[para]["centro"][1] - olhos[de]["centro"][1])
+                copia = np.roll(np.roll(furos[de], dy, axis=0), dx, axis=1) & olhos[para]["mascara"]
+                L[copia] = idx["branco"]
     no_olho = np.zeros_like(silhueta)
     for o in olhos:
         no_olho |= o["mascara"]

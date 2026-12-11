@@ -77,7 +77,7 @@ function montarCao(caixa, meta, id) {
   const todo = el("g", { class: "cao-todo" });
   // pescoço e base do rabo ficam atrás do corpo e só aparecem quando a cabeça inclina ou o rabo abana
   const fundo = (classe, [cx, cy, rx, ry, papel]) => {
-    const cor = { claro: "--pelo-claro", sombra: "--pelo-sombra", cinza: "--pelo-cinza" }[papel] || "--pelo";
+    const cor = { claro: "--pelo-claro", sombra: "--pelo-sombra", cinza: "--pelo-cinza", tinta: "--tinta" }[papel] || "--pelo";
     todo.append(el("ellipse", { class: classe, cx, cy, rx, ry, style: `fill:var(${cor})` }));
   };
   if (meta.pescoco) fundo("cao-pescoco", meta.pescoco);

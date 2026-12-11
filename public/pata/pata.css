@@ -237,7 +237,6 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .amostra-branco-caramelo { background: linear-gradient(135deg, var(--papel) 50%, var(--caramelo) 50%); }
 .amostra-preto-branco { background: linear-gradient(135deg, var(--papel) 50%, var(--tinta) 50%); box-shadow: inset 0 0 0 1.5px var(--papel); }
 .amostra-preto-caramelo { background: linear-gradient(135deg, var(--tinta) 50%, var(--caramelo) 50%); box-shadow: inset 0 0 0 1.5px var(--papel); }
-.amostra-cinza-caramelo { background: linear-gradient(135deg, transparent 50%, var(--caramelo) 50%), radial-gradient(circle, var(--tinta) 1.2px, transparent 1.5px) 0 0 / 4.5px 4.5px, var(--papel); }
 .amostra-malhado { background: radial-gradient(circle at 68% 34%, var(--caramelo) 0 30%, transparent 31%), radial-gradient(circle at 26% 76%, var(--caramelo) 0 20%, transparent 21%), var(--papel); }
 
 .topo-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
@@ -249,7 +248,7 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .cao svg { width: 100%; height: auto; overflow: visible; }
 /* pelagens: cada desenho tem papéis (pelo, sombra, cinza, claro); a pelagem só troca a tinta de cada papel.
    Sem data-pelagem conhecido, o cão sai com as cores do próprio desenho (caramelo, creme e cinza reticulado). */
-.cao { --pelo: var(--caramelo); --pelo-sombra: color-mix(in srgb, var(--caramelo) 72%, var(--tinta)); --pelo-claro: #f6e6cf; --pelo-cinza: url(#ret-cinza); --mancha: transparent; --contorno: none; --lingua: var(--caramelo-forte); --laco: var(--tinta); --laco-no: var(--caramelo); }
+.cao { --pelo: var(--caramelo); --pelo-sombra: color-mix(in srgb, var(--caramelo) 72%, var(--tinta)); --pelo-claro: #f6e6cf; --pelo-cinza: url(#ret-cinza); --mancha: transparent; --contorno: none; --lingua: color-mix(in srgb, var(--caramelo) 55%, var(--papel-3)); --laco: var(--tinta); --laco-no: var(--caramelo); }
 .cao[data-pelagem="chocolate"] { --pelo: url(#ret-choco); --pelo-sombra: url(#ret-choco-sombra); --pelo-claro: url(#ret-choco-claro); --pelo-cinza: url(#ret-choco-sombra); }
 .cao[data-pelagem="preto"] { --laco: var(--caramelo); --laco-no: var(--tinta); --pelo: color-mix(in srgb, var(--tinta) 80%, var(--papel)); --pelo-sombra: var(--tinta); --pelo-claro: url(#ret-cinza); --pelo-cinza: var(--tinta); }
 .cao[data-pelagem="cinza"] { --pelo: url(#ret-cinza); --pelo-sombra: url(#ret-cinza-sombra); --pelo-claro: var(--papel-3); --pelo-cinza: url(#ret-cinza-sombra); }
