@@ -66,9 +66,13 @@ function montarCao(caixa, meta, id) {
   const svg = el("svg", { viewBox: meta.viewBox.join(" "), "aria-hidden": "true", focusable: "false" });
   const recortes = [meta.cabeca?.poligono, meta.rabo?.poligono].filter(Boolean);
   const defs = el("defs", {}, [el("clipPath", { id: `${id}-corpo` }, [el("path", { d: [`M-50 -50H${w + 50}V${h + 50}H-50Z`, ...recortes].join(" "), "clip-rule": "evenodd" })])]);
-  if (meta.cabeca) defs.append(el("clipPath", { id: `${id}-cabeca` }, [el("path", { d: meta.cabeca.poligono })]));
-  if (meta.rabo) defs.append(el("clipPath", { id: `${id}-rabo` }, [el("path", { d: meta.rabo.poligono })]));
-  const uso = (corte) => el("use", { href: "#cao-arte", width: w, height: h, "clip-path": `url(#${id}-${corte})` });
+  // cabeça e rabo usam máscara com uma folga de 2 px por cima do corpo: sem a folga, a emenda vira um fio claro
+  const parte = (nome, d) => el("mask", { id: `${id}-${nome}`, maskUnits: "userSpaceOnUse", x: -50, y: -50, width: w + 100, height: h + 100 }, [
+    el("path", { d, style: "fill:#fff;stroke:#fff;stroke-width:4;stroke-linejoin:round" }),
+  ]);
+  if (meta.cabeca) defs.append(parte("cabeca", meta.cabeca.poligono));
+  if (meta.rabo) defs.append(parte("rabo", meta.rabo.poligono));
+  const uso = (corte) => el("use", { href: "#cao-arte", width: w, height: h, [corte === "corpo" ? "clip-path" : "mask"]: `url(#${id}-${corte})` });
   // o pescoço fica atrás do corpo e só aparece quando a cabeça inclina
   const todo = el("g", { class: "cao-todo" });
   if (meta.pescoco) {

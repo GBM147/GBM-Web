@@ -253,6 +253,7 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .cao[data-pelagem="cinza"] { --pelo: url(#ret-cinza); --pelo-sombra: url(#ret-cinza-sombra); --pelo-claro: var(--papel-3); --pelo-cinza: url(#ret-cinza-sombra); }
 .cao[data-pelagem="branco"] { --pelo: var(--papel-3); --pelo-sombra: url(#ret-leve); --pelo-claro: var(--papel-3); --pelo-cinza: url(#ret-leve); --contorno: var(--tinta); }
 .cao[data-pelagem="malhado"] { --pelo: var(--papel-3); --pelo-sombra: url(#ret-leve); --pelo-claro: var(--papel-3); --pelo-cinza: url(#ret-leve); --mancha: var(--caramelo); --contorno: var(--tinta); }
+.cao[data-pelagem="branco-caramelo"] { --contorno: var(--tinta); }
 .cao[data-pelagem="preto-branco"] { --laco: var(--caramelo); --laco-no: var(--tinta); --pelo: color-mix(in srgb, var(--tinta) 80%, var(--papel)); --pelo-sombra: var(--tinta); --pelo-claro: var(--papel-3); --pelo-cinza: url(#ret-cinza); --contorno: var(--tinta); }
 .cao[data-pelagem="preto-caramelo"] { --laco: var(--caramelo); --laco-no: var(--tinta); --pelo: color-mix(in srgb, var(--tinta) 80%, var(--papel)); --pelo-sombra: var(--tinta); --pelo-claro: var(--caramelo); --pelo-cinza: var(--tinta); }
 

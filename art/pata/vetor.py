@@ -286,14 +286,15 @@ def cao(args):
     area = int((L > 0).sum())
     L = limpar(L, n, max(30, int(area * 0.00012)), protege=(idx["branco"],))
 
-    # retoques à mão para defeitos da IA (partes.json → "pintar": papel "fundo" apaga)
+    # retoques à mão para defeitos da IA (partes.json → "pintar": papel "fundo" apaga;
+    # os outros papéis só repintam o que já é cão, a não ser com "cobrir": true, que também cobre o fundo)
     partes = json.load(open(args.partes)).get(args.tipo, {}) if os.path.exists(args.partes) else {}
     for retoque in partes.get("pintar", []):
         m = np.zeros(L.shape, np.uint8)
         cv2.fillPoly(m, [np.array(retoque["poligono"], np.int32)], 1)
         m = m.astype(bool)
-        if retoque["papel"] != "fundo":
-            m &= L > 0  # pintar só muda cor dentro do cão; "fundo" apaga
+        if retoque["papel"] != "fundo" and not retoque.get("cobrir"):
+            m &= L > 0
         L[m] = 0 if retoque["papel"] == "fundo" else idx[retoque["papel"]]
     if partes.get("pintar"):
         L = moda(L, n, passos=1)

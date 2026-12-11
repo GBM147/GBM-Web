@@ -20,6 +20,7 @@ export const NEGOCIO = {
   // raças com desenho pronto (public/pata/caes/<desenho>.svg). Sem porte e pelo fixos, o visitante escolhe.
   racas: {
     "vira-lata": { nome: "Vira-lata", desenho: "vira-lata", pelagens: ["caramelo", "chocolate", "preto", "cinza", "branco", "malhado"] },
+    "shih-tzu": { nome: "Shih Tzu", desenho: "shih-tzu", porte: "P", pelo: "longo", pelagens: ["branco-caramelo", "preto-branco", "branco"] },
   },
   // pelagens: o nome que o visitante vê; a cor sai do pata.css (.cao[data-pelagem]) e a amostra de .amostra-<id>
   pelagens: {
