@@ -68,6 +68,10 @@ e `/projetos`, que reúne em abas as três demonstrações com marcas fictícias
 recebem agendamentos para negócios reais. Os antigos endereços
 `/demos/*.html` redirecionam para `/projetos`.
 
+Cada demonstração também é um modelo pronto para virar o site de um cliente.
+O roteiro de entrega fica em `modelos/LEIA.md`, e a conferência automática
+roda com `node scripts/conferir-site.mjs /pata/`.
+
 As fontes Manrope e DM Sans estão em `public/assets/fonts/`, com suas
 respectivas licenças OFL. As ilustrações SVG são parte do projeto.
 
