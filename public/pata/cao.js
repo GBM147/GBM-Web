@@ -75,11 +75,13 @@ function montarCao(caixa, meta, id) {
   const uso = (corte) => el("use", { href: "#cao-arte", width: w, height: h, [corte === "corpo" ? "clip-path" : "mask"]: `url(#${id}-${corte})` });
   // o pescoço fica atrás do corpo e só aparece quando a cabeça inclina
   const todo = el("g", { class: "cao-todo" });
-  if (meta.pescoco) {
-    const [cx, cy, rx, ry, papel] = meta.pescoco;
-    const cor = { claro: "--pelo-claro", sombra: "--pelo-sombra" }[papel] || "--pelo";
-    todo.append(el("ellipse", { class: "cao-pescoco", cx, cy, rx, ry, style: `fill:var(${cor})` }));
-  }
+  // pescoço e base do rabo ficam atrás do corpo e só aparecem quando a cabeça inclina ou o rabo abana
+  const fundo = (classe, [cx, cy, rx, ry, papel]) => {
+    const cor = { claro: "--pelo-claro", sombra: "--pelo-sombra", cinza: "--pelo-cinza" }[papel] || "--pelo";
+    todo.append(el("ellipse", { class: classe, cx, cy, rx, ry, style: `fill:var(${cor})` }));
+  };
+  if (meta.pescoco) fundo("cao-pescoco", meta.pescoco);
+  if (meta.rabo?.base) fundo("cao-rabo-base", meta.rabo.base);
   todo.append(el("g", { class: "cao-corpo" }, [uso("corpo")]));
   if (meta.rabo) todo.append(el("g", { class: "cao-rabo" }, [uso("rabo")]));
   if (meta.cabeca) todo.append(el("g", { class: "cao-cabeca" }, [uso("cabeca")]));
@@ -89,6 +91,7 @@ function montarCao(caixa, meta, id) {
   const origem = (g, p) => { if (g && p) g.dataset.pivo = `${p[0]} ${p[1]}`; };
   origem($(".cao-cabeca", svg), meta.cabeca?.pivo);
   origem($(".cao-rabo", svg), meta.rabo?.pivo);
+  if (meta.rabo?.giro) $(".cao-rabo", svg).dataset.giro = meta.rabo.giro.join(" ");
   origem(todo, [w / 2, h]);
 }
 
@@ -150,7 +153,12 @@ export async function iniciar({ cao, REDUZIR }) {
     const todo = $(".cao-todo", svg);
     vivos.push(gsap.to(todo, { scaleY: 1.014, svgOrigin: todo.dataset.pivo, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 }));
     const rabo = $(".cao-rabo", svg);
-    if (rabo) vivos.push(gsap.fromTo(rabo, { rotation: -6 }, { rotation: 8, svgOrigin: rabo.dataset.pivo, duration: 0.24, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+    if (rabo) {
+      const [de, ate] = (rabo.dataset.giro || "-6 8").split(" ").map(Number);
+      // o pivô vai nos dois lados: sem ele no "de", o GSAP compensa a troca de origem com um deslocamento fixo
+      const svgOrigin = rabo.dataset.pivo;
+      vivos.push(gsap.fromTo(rabo, { rotation: de, svgOrigin }, { rotation: ate, svgOrigin, duration: 0.24, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+    }
     // a piscada é CSS (pata.css, .piscando): os olhos estão no símbolo e valem para todas as cópias
     const arte = $("#cao-arte");
     const piscar = () => {

@@ -374,6 +374,12 @@ def cao(args):
     if partes.get("rabo"):
         pr = partes["pivo_rabo"]
         meta["rabo"] = {"poligono": poligono(partes["rabo"], ox, oy), "pivo": [round(pr[0] - ox), round(pr[1] - oy)]}
+        # giro do abano em graus [mín, máx]; base: elipse de pelo atrás da emenda, para o rabo não descolar
+        if partes.get("giro_rabo"):
+            meta["rabo"]["giro"] = partes["giro_rabo"]
+        if partes.get("base_rabo"):
+            cx, cy, rx, ry, *papel = partes["base_rabo"]
+            meta["rabo"]["base"] = [round(cx - ox), round(cy - oy), rx, ry] + papel
     if partes.get("pescoco"):
         cx, cy, rx, ry, *papel = partes["pescoco"]
         meta["pescoco"] = [round(cx - ox), round(cy - oy), rx, ry] + papel
