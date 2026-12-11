@@ -239,6 +239,10 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .cao[data-pelagem="branco"] { --pelo: var(--papel-3); --pelo-sombra: url(#ret-leve); --pelo-claro: var(--papel-3); --contorno: var(--tinta); }
 .cao[data-pelagem="malhado"] { --pelo: var(--papel-3); --pelo-sombra: url(#ret-leve); --pelo-claro: var(--papel-3); --mancha: var(--caramelo); --contorno: var(--tinta); }
 
+#cao-arte .r-olho { transform-box: fill-box; transform-origin: 50% 55%; }
+#cao-arte.piscando .r-olho { animation: piscar 0.22s ease-in-out; }
+@keyframes piscar { 0%, 100% { transform: scaleY(1); } 40%, 60% { transform: scaleY(0.1); } }
+
 /* jornada */
 .jornada { padding-top: clamp(72px, 8vw, 112px); }
 .jornada-corpo { max-width: var(--largura); margin: 0 auto; }

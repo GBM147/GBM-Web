@@ -82,7 +82,8 @@ function montarCao(caixa, meta, id) {
   if (meta.cabeca) todo.append(el("g", { class: "cao-cabeca" }, [uso("cabeca")]));
   svg.append(defs, todo);
   caixa.replaceChildren(svg);
-  const origem = (g, p) => { if (g && p) g.style.transformOrigin = `${p[0]}px ${p[1]}px`; };
+  // pivôs no espaço do desenho (o GSAP usa svgOrigin)
+  const origem = (g, p) => { if (g && p) g.dataset.pivo = `${p[0]} ${p[1]}`; };
   origem($(".cao-cabeca", svg), meta.cabeca?.pivo);
   origem($(".cao-rabo", svg), meta.rabo?.pivo);
   origem(todo, [w / 2, h]);
@@ -121,7 +122,10 @@ export async function iniciar({ cao, REDUZIR }) {
   const mexe = !REDUZIR && !!gsap;
   let tipoAtual = null, metaAtual = null;
 
+  // as cenas só são montadas quando a jornada chega perto da tela (o primeiro carregamento fica leve)
+  let cenasProntas = false;
   function cenas() {
+    if (!cenasProntas || !metaAtual) return;
     const palco = $("[data-palco]");
     if (palco && !palco.children.length) {
       palco.append(...META.cenas.map((c, i) => { const d = document.createElement("div"); d.className = "palco-cena"; d.dataset.i = i; return d; }));
@@ -129,6 +133,7 @@ export async function iniciar({ cao, REDUZIR }) {
     $$(".palco-cena").forEach((d) => montarCena(d, META.cenas[d.dataset.i], metaAtual, tipoAtual, `p${d.dataset.i}`));
     $$("[data-cena-mini]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, tipoAtual, `m${i}`));
     $$("[data-cena-foto]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, tipoAtual, `f${i}`));
+    marcar(Math.max(atual, 0));
   }
 
   // vida do cão do topo: respira, pisca e abana o rabo
@@ -138,13 +143,15 @@ export async function iniciar({ cao, REDUZIR }) {
     vivos = [];
     const svg = $("[data-cao-topo] svg");
     if (!mexe || !svg) return;
-    vivos.push(gsap.to($(".cao-todo", svg), { scaleY: 1.012, scaleX: 0.996, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+    const todo = $(".cao-todo", svg);
+    vivos.push(gsap.to(todo, { scaleY: 1.014, svgOrigin: todo.dataset.pivo, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 }));
     const rabo = $(".cao-rabo", svg);
-    if (rabo) vivos.push(gsap.fromTo(rabo, { rotation: -6 }, { rotation: 8, duration: 0.24, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+    if (rabo) vivos.push(gsap.fromTo(rabo, { rotation: -6 }, { rotation: 8, svgOrigin: rabo.dataset.pivo, duration: 0.24, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+    // a piscada é CSS (pata.css, .piscando): os olhos estão no símbolo e valem para todas as cópias
+    const arte = $("#cao-arte");
     const piscar = () => {
-      const olhos = $$("#cao-arte .r-olho");
-      olhos.forEach((o) => { o.style.transformBox = "fill-box"; o.style.transformOrigin = "center"; });
-      if (olhos.length) gsap.timeline().to(olhos, { scaleY: 0.1, duration: 0.07, ease: "power1.in" }).to(olhos, { scaleY: 1, duration: 0.13, ease: "power1.out" });
+      arte.classList.remove("piscando");
+      requestAnimationFrame(() => requestAnimationFrame(() => arte.classList.add("piscando")));
       vivos.push(gsap.delayedCall(2.4 + Math.random() * 3.2, piscar));
     };
     vivos.push(gsap.delayedCall(1.4, piscar));
@@ -169,8 +176,9 @@ export async function iniciar({ cao, REDUZIR }) {
   function pulo(caixa = $("[data-cao-topo]")) {
     const todo = caixa && $(".cao-todo", caixa);
     if (!mexe || !todo) return;
-    gsap.timeline({ overwrite: false })
-      .to(todo, { y: -26, duration: 0.2, ease: "power2.out" })
+    const alto = todo.ownerSVGElement.viewBox.baseVal.height * 0.07;
+    gsap.timeline({ overwrite: false, defaults: { svgOrigin: todo.dataset.pivo } })
+      .to(todo, { y: -alto, duration: 0.2, ease: "power2.out" })
       .to(todo, { y: 0, duration: 0.2, ease: "power2.in" })
       .fromTo(todo, { scaleX: 1.05 }, { scaleX: 1, duration: 0.35, ease: "elastic.out(1, 0.5)" });
   }
@@ -179,9 +187,10 @@ export async function iniciar({ cao, REDUZIR }) {
   function digitando() {
     const cabeca = $("[data-cao-topo] .cao-cabeca");
     if (!mexe || !cabeca) return;
-    gsap.to(cabeca, { rotation: -7, duration: 0.35, ease: "power2.out", overwrite: true });
+    const svgOrigin = cabeca.dataset.pivo;
+    gsap.to(cabeca, { rotation: -7, svgOrigin, duration: 0.35, ease: "power2.out", overwrite: true });
     clearTimeout(inclinado);
-    inclinado = setTimeout(() => gsap.to(cabeca, { rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.45)", overwrite: true }), 900);
+    inclinado = setTimeout(() => gsap.to(cabeca, { rotation: 0, svgOrigin, duration: 0.7, ease: "elastic.out(1, 0.45)", overwrite: true }), 900);
   }
 
   async function atualizar(estado, { pular } = {}) {
@@ -194,15 +203,17 @@ export async function iniciar({ cao, REDUZIR }) {
   const palco = $("[data-palco]");
   const etapas = $$("[data-etapa]");
   let atual = -1;
+  function marcar(i) {
+    $$(".palco-cena").forEach((c, k) => c.classList.toggle("ativa", k === i));
+    etapas.forEach((e, k) => e.classList.toggle("ativa", k === i));
+  }
   function mostrar(i) {
     if (i === atual || !palco) return;
     const antes = atual;
     atual = i;
-    const cenasEl = $$(".palco-cena", palco);
-    cenasEl.forEach((c, k) => c.classList.toggle("ativa", k === i));
-    etapas.forEach((e, k) => e.classList.toggle("ativa", k === i));
-    if (!mexe || antes < 0) return;
-    const entra = cenasEl[i];
+    marcar(i);
+    const entra = $$(".palco-cena", palco)[i];
+    if (!mexe || antes < 0 || !entra) return;
     gsap.fromTo(entra, { clipPath: i > antes ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.75, ease: "expo.out" });
     gsap.fromTo($(".cena-cao", entra), { y: -70 }, { y: 0, duration: 0.7, ease: "bounce.out", delay: 0.15, clearProps: "transform" });
   }
@@ -216,6 +227,12 @@ export async function iniciar({ cao, REDUZIR }) {
   if (final && mexe) {
     new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { pulo(final); io.disconnect(); } }, { threshold: 0.6 }).observe(final);
   }
+
+  const jornada = $("#jornada");
+  const abrirCenas = () => { if (!cenasProntas) { cenasProntas = true; cenas(); } };
+  if (jornada && "IntersectionObserver" in window) {
+    new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); abrirCenas(); } }, { rootMargin: "120% 0px" }).observe(jornada);
+  } else abrirCenas();
 
   await atualizar(cao);
   mostrar(0);
