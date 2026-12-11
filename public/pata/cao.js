@@ -159,6 +159,8 @@ export async function iniciar({ cao, REDUZIR }) {
     const topo = $("[data-cao-topo]"), carteira = $("[data-cao-carteira]");
     if (topo) montarCao(topo, meta, "topo");
     if (carteira) montarCao(carteira, meta, "carteira");
+    const final = $("[data-cao-final]");
+    if (final) montarCao(final, meta, "final");
     cenas();
     vida();
     return true;
@@ -207,6 +209,12 @@ export async function iniciar({ cao, REDUZIR }) {
   if (palco && etapas.length) {
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) mostrar(Number(e.target.dataset.etapa)); }, { rootMargin: "-45% 0px -45% 0px" });
     etapas.forEach((e) => io.observe(e));
+  }
+
+  // no fim da página o cão dá um pulinho quando aparece
+  const final = $("[data-cao-final]");
+  if (final && mexe) {
+    new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { pulo(final); io.disconnect(); } }, { threshold: 0.6 }).observe(final);
   }
 
   await atualizar(cao);

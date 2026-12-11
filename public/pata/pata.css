@@ -234,7 +234,7 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .cao svg { width: 100%; height: auto; overflow: visible; }
 .cao { --pelo: var(--caramelo); --pelo-sombra: color-mix(in srgb, var(--caramelo) 72%, var(--tinta)); --pelo-claro: #f6e6cf; --mancha: transparent; --contorno: none; --lingua: var(--caramelo-forte); }
 .cao[data-pelagem="chocolate"] { --pelo: url(#ret-choco); --pelo-sombra: url(#ret-choco-sombra); --pelo-claro: url(#ret-choco-claro); }
-.cao[data-pelagem="preto"] { --pelo: var(--tinta); --pelo-sombra: #17101f; --pelo-claro: url(#ret-cinza); }
+.cao[data-pelagem="preto"] { --pelo: color-mix(in srgb, var(--tinta) 80%, var(--papel)); --pelo-sombra: var(--tinta); --pelo-claro: url(#ret-cinza); }
 .cao[data-pelagem="cinza"] { --pelo: url(#ret-cinza); --pelo-sombra: url(#ret-cinza-sombra); --pelo-claro: var(--papel-3); }
 .cao[data-pelagem="branco"] { --pelo: var(--papel-3); --pelo-sombra: url(#ret-leve); --pelo-claro: var(--papel-3); --contorno: var(--tinta); }
 .cao[data-pelagem="malhado"] { --pelo: var(--papel-3); --pelo-sombra: url(#ret-leve); --pelo-claro: var(--papel-3); --mancha: var(--caramelo); --contorno: var(--tinta); }
@@ -392,6 +392,12 @@ details p { padding: 0 0 22px; max-width: 64ch; color: var(--suave); font-size: 
 .final { max-width: calc(var(--largura) + 2 * var(--margem)); margin: 0 auto; display: grid; gap: 22px; justify-items: start; }
 .final h2 { font-size: clamp(40px, 7vw, 92px); max-width: 15ch; }
 .final p { font-size: 18.5px; color: var(--suave); }
+.cao-final { width: min(62vw, 260px); justify-self: center; margin-top: 8px; }
+@media (min-width: 800px) {
+  .final { grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr); column-gap: 48px; align-content: end; }
+  .final > :not(.cao-final) { grid-column: 1; }
+  .cao-final { grid-column: 2; grid-row: 1 / span 3; align-self: end; width: min(100%, 320px); margin: 0; }
+}
 .rodape { background: var(--tinta); color: var(--papel); padding: clamp(72px, 9vw, 120px) var(--margem) 48px; display: grid; gap: 20px; justify-items: start; }
 .rodape > * { max-width: var(--largura); }
 .rodape h2 { font-size: clamp(36px, 5.4vw, 64px); max-width: 14ch; }
