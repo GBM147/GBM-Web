@@ -30,8 +30,10 @@ cmd = [f"{GERADOR}/sd/build/bin/sd-cli",
 for r in refs:
     cmd += ["-r", r]
 t0 = time.time()
-p = subprocess.run(cmd, capture_output=True, text=True)
+registro = os.path.splitext(saida)[0] + ".log"  # o andamento vai para SAIDA.log
+with open(registro, "w") as log:
+    p = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT)
 if p.returncode or not os.path.exists(saida):
-    print(saida, "erro:", (p.stderr or p.stdout)[-800:], flush=True)
+    print(saida, "erro:", open(registro).read()[-800:], flush=True)
     sys.exit(1)
 print(saida, "ok", f"{time.time() - t0:.0f}s", os.path.getsize(saida), flush=True)
