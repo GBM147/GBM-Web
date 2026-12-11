@@ -33,6 +33,7 @@ PARTES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "partes.json")
 PAPEIS = [
     ("pelo", "#d57a2b"),
     ("sombra", "#a9581c"),
+    ("cinza", "#9a9290"),
     ("claro", "#f6e6cf"),
     ("lingua", "#e0877a"),
     ("tinta", "#2a1f35"),
@@ -40,6 +41,7 @@ PAPEIS = [
 ]
 PREENCHE = {
     "sombra": "var(--pelo-sombra)",
+    "cinza": "var(--pelo-cinza)",
     "claro": "var(--pelo-claro)",
     "lingua": "var(--lingua)",
     "tinta": "var(--tinta)",
@@ -68,15 +70,22 @@ def ler(caminho):
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
-def quantizar(lab_px, cores, k=10):
-    """k-means nas cores reais da imagem e cada grupo vai para a cor de referência mais perto."""
+def quantizar(lab_px, refs, k=10, nomes=None):
+    """k-means nas cores reais da imagem; cada grupo vai para a referência mais perto.
+    refs: lista de (cor, destino). A mesma saída pode ter várias cores de referência (--mapa)."""
     px = lab_px.reshape(-1, 3).astype(np.float32)
     k = min(k, len(px))
     crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 40, 0.3)
     cv2.setRNGSeed(147)
     _, rotulo, centros = cv2.kmeans(px, k, None, crit, 3, cv2.KMEANS_PP_CENTERS)
-    ref = np.array([lab_cor(c) for c in cores])
-    destino = np.argmin(np.linalg.norm(centros[:, None, :] - ref[None, :, :], axis=2), axis=1)
+    ref = np.array([lab_cor(c) for c, _ in refs])
+    perto = np.argmin(np.linalg.norm(centros[:, None, :] - ref[None, :, :], axis=2), axis=1)
+    destino = np.array([refs[i][1] for i in perto])
+    if nomes:
+        conta = np.bincount(rotulo.ravel(), minlength=k)
+        for c, d, n in sorted(zip(centros, destino, conta), key=lambda t: -t[2]):
+            r, g, b = (cv2.cvtColor(np.array([[c]], np.float32), cv2.COLOR_LAB2RGB)[0, 0] * 255).clip(0, 255).astype(int)
+            print(f"  #{r:02x}{g:02x}{b:02x} → {nomes[d]} ({n} px)")
     return destino[rotulo.ravel()]
 
 
@@ -205,7 +214,8 @@ def olhos_de(L, idx, caixa):
     area = W * H
     tinta = L == idx["tinta"]
     num, comp, est, cen = cv2.connectedComponentsWithStats(tinta.astype(np.uint8), connectivity=8)
-    cands = []
+    cands, brilhos = [], {}
+    fundo = L == 0
     for c in range(1, num):
         x, y, w, h, a = est[c]
         if not (area * 0.0004 < a < area * 0.03):
@@ -214,7 +224,15 @@ def olhos_de(L, idx, caixa):
             continue
         if (cen[c][1] - y0) / H > 0.5:
             continue
+        sub = (slice(max(y - 3, 0), y + h + 3), slice(max(x - 3, 0), x + w + 3))
+        m = comp[sub] == c
+        borda = cv2.dilate(m.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)
+        if (borda & fundo[sub]).any():
+            continue  # encosta no fundo: é orelha ou contorno, não olho
+        brilhos[c] = int((encher(m) & ~m).sum())  # o pontinho de brilho é um furo dentro do olho
         cands.append(c)
+    if any(brilhos.values()):
+        cands = [c for c in cands if brilhos[c]]  # olho de verdade tem o pontinho de brilho
     melhor, nota = None, 1e9
     for i in cands:
         for j in cands:
@@ -256,13 +274,29 @@ def cao(args):
     nomes = [p for p, _ in PAPEIS]
     idx = {p: i + 1 for i, p in enumerate(nomes)}
     L = np.zeros(frente.shape, np.uint8)
-    L[frente] = quantizar(Lb[frente], [c for _, c in PAPEIS]) + 1
+    refs = [(c, i) for i, (_, c) in enumerate(PAPEIS)]
+    for par in filter(None, (args.mapa or "").split(",")):
+        cor, papel = par.split("=")
+        refs.append((cor.strip(), nomes.index(papel.strip())))
+    L[frente] = quantizar(Lb[frente], refs, nomes=nomes) + 1
     n = len(nomes) + 1
     L = moda(L, n)
     ys, xs = np.nonzero(L)
     caixa = (xs.min(), ys.min(), xs.max() - xs.min() + 1, ys.max() - ys.min() + 1)
     area = int((L > 0).sum())
     L = limpar(L, n, max(30, int(area * 0.00012)), protege=(idx["branco"],))
+
+    # retoques à mão para defeitos da IA (partes.json → "pintar": papel "fundo" apaga)
+    partes = json.load(open(args.partes)).get(args.tipo, {}) if os.path.exists(args.partes) else {}
+    for retoque in partes.get("pintar", []):
+        m = np.zeros(L.shape, np.uint8)
+        cv2.fillPoly(m, [np.array(retoque["poligono"], np.int32)], 1)
+        m = m.astype(bool)
+        if retoque["papel"] != "fundo":
+            m &= L > 0  # pintar só muda cor dentro do cão; "fundo" apaga
+        L[m] = 0 if retoque["papel"] == "fundo" else idx[retoque["papel"]]
+    if partes.get("pintar"):
+        L = moda(L, n, passos=1)
 
     silhueta = L > 0
     # os buracos pequenos dentro do cão são sujeira; os grandes (entre as patas) ficam
@@ -278,7 +312,7 @@ def cao(args):
     for o in olhos:
         no_olho |= o["mascara"]
     branco = L == idx["branco"]
-    brilho = branco & no_olho
+    brilho = no_olho & (L != idx["tinta"])
     L[branco & ~no_olho] = idx["claro"]
 
     # embaixo de cada olho vai a cor que o cerca, para a piscada não abrir buraco
@@ -295,7 +329,7 @@ def cao(args):
     corta = lambda m: m[oy:fy, ox:fx]
     W, H = fx - ox, fy - oy
 
-    camadas = ["sombra", "claro", "lingua", "tinta"]
+    camadas = ["sombra", "cinza", "claro", "lingua", "tinta"]
     mascaras = {}
     for k, p in enumerate(camadas):
         m = L == idx[p]
@@ -326,9 +360,6 @@ def cao(args):
     open(destino, "w").write(svg)
 
     # partes que se mexem
-    partes = {}
-    if os.path.exists(args.partes):
-        partes = json.load(open(args.partes)).get(args.tipo, {})
     cx_olhos = np.mean([o["centro"][0] for o in olhos]) if olhos else caixa[0] + caixa[2] / 2
     cy_olhos = np.mean([o["centro"][1] for o in olhos]) if olhos else caixa[1] + caixa[3] * 0.25
     vao = abs(olhos[1]["centro"][0] - olhos[0]["centro"][0]) if len(olhos) == 2 else caixa[2] * 0.2
@@ -350,8 +381,8 @@ def cao(args):
         xs_l = np.nonzero(linha)[0]
         largura = (xs_l.max() - xs_l.min()) if xs_l.size else caixa[2] * 0.3
         meta["pescoco"] = [round(pivo[0] - ox), round(pivo[1] - oy), round(largura * 0.32), round(vao * 0.35)]
-    lx, ly, lr, le = partes.get("laco", [pivo[0], pivo[1] + vao * 0.25, 0, 1.0])
-    meta["laco"] = [round(lx - ox), round(ly - oy), lr, round(le * vao / 60 * 1.5, 2)]
+    lx, ly, lr, le = partes.get("laco", [pivo[0], pivo[1] + vao * 0.25, 0, round(vao / 60, 2)])
+    meta["laco"] = [round(lx - ox), round(ly - oy), lr, le]
     rng = np.random.default_rng(147)
     manchas = []
     if olhos:
@@ -424,6 +455,7 @@ def main():
     ap.add_argument("--partes", default=PARTES)
     ap.add_argument("--previa")
     ap.add_argument("--limiar", type=float, default=16, help="distância de cor (Lab) para separar o cão do fundo")
+    ap.add_argument("--mapa", help='cores extras por papel, ex.: "#6b3a2a=sombra,#4a2a3c=tinta"')
     args = ap.parse_args()
     (cao if args.modo == "cao" else cena)(args)
 

@@ -1,5 +1,5 @@
 // O cão do visitante: desenhos gerados (FLUX.2 klein) e vetorizados por art/pata/vetor.py.
-// Cada tipo (porte + pelo) é um SVG com as formas separadas por papel: base, sombra, claro, língua, tinta, olho, brilho.
+// Cada raça é um SVG com as formas separadas por papel: base, sombra, cinza, claro, língua, tinta, olho, brilho.
 // A pelagem muda só por variáveis CSS (pata.css, .cao[data-pelagem]); cabeça e rabo são recortes do mesmo desenho, com pivô.
 
 const NS = "http://www.w3.org/2000/svg";
@@ -19,7 +19,6 @@ function carregarTipo(tipo) {
   if (!cache.has(tipo)) cache.set(tipo, fetch(`${BASE}${tipo}.svg`).then((r) => { if (!r.ok) throw new Error(`${tipo}: ${r.status}`); return r.text(); }));
   return cache.get(tipo);
 }
-const tipoDe = (cao) => `${cao.porte}-${cao.pelo}`;
 
 // retículas das pelagens de duas tintas (ids usados no pata.css)
 function reticulas(defs) {
@@ -39,9 +38,9 @@ function reticulas(defs) {
 
 function laco(defs) {
   defs.append(el("symbol", { id: "laco", viewBox: "-30 -20 60 40", overflow: "visible" }, [
-    el("path", { d: "M0 0C-6-10-22-16-27-9C-31-3-27 9-17 10C-10 11-4 6 0 0ZM0 0C6-10 22-16 27-9C31-3 27 9 17 10C10 11 4 6 0 0Z", style: "fill:var(--caramelo)" }),
-    el("path", { d: "M-5 6L-11 19L-4 17ZM5 6L11 19L4 17Z", style: "fill:var(--caramelo)" }),
-    el("circle", { r: 6.5, style: "fill:var(--tinta)" }),
+    el("path", { d: "M0 0C-6-10-22-16-27-9C-31-3-27 9-17 10C-10 11-4 6 0 0ZM0 0C6-10 22-16 27-9C31-3 27 9 17 10C10 11 4 6 0 0Z", style: "fill:var(--laco)" }),
+    el("path", { d: "M-5 6L-11 19L-4 17ZM5 6L11 19L4 17Z", style: "fill:var(--laco)" }),
+    el("circle", { r: 6.5, style: "fill:var(--laco-no)" }),
   ]));
 }
 
@@ -90,14 +89,15 @@ function montarCao(caixa, meta, id) {
 }
 
 // cena da jornada: cenário, o cão no lugar dele e a frente do cenário por cima
-function montarCena(caixa, cena, meta, tipo, copia) {
+function montarCena(caixa, cena, meta, porte, copia) {
   const [, , w, h] = meta.viewBox;
-  const escala = (cena.cao.altura * (META.portes[tipo.split("-")[0]] || 1)) / h;
+  const escala = (cena.cao.altura * (META.portes[porte] || 1)) / h;
   const x = cena.cao.x - (w * escala) / 2, y = cena.cao.chao - h * escala;
   const id = `cena-${cena.id}-${copia}`;
   const img = (attrs = {}) => el("image", { href: `/pata/cenas/${cena.id}.svg`, width: 1000, height: 1000, ...attrs });
   const svg = el("svg", { viewBox: "0 0 1000 1000", "aria-hidden": "true", focusable: "false" });
-  const filhos = [img()];
+  // cena sem arte ainda (cena.arte falso): o cão aparece sozinho no fundo do palco
+  const filhos = cena.arte ? [img()] : [];
   // o lugar do cão fica no grupo de fora; o de dentro (.cena-cao) é o que pula
   const grupo = el("g", { class: "cena-cao" }, [el("use", { href: "#cao-arte", width: w, height: h })]);
   if (cena.extra === "laco" && meta.laco) {
@@ -105,7 +105,7 @@ function montarCena(caixa, cena, meta, tipo, copia) {
     grupo.append(el("use", { href: "#laco", x: lx - 30 * le, y: ly - 20 * le, width: 60 * le, height: 40 * le, transform: `rotate(${lr} ${lx} ${ly})` }));
   }
   filhos.push(el("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(4)})` }, [grupo]));
-  if (cena.frente) {
+  if (cena.arte && cena.frente) {
     svg.append(el("defs", {}, [el("clipPath", { id }, [el("path", { d: cena.frente })])]));
     filhos.push(img({ "clip-path": `url(#${id})` }));
   }
@@ -120,7 +120,7 @@ export async function iniciar({ cao, REDUZIR }) {
   laco(defs);
   const gsap = window.gsap;
   const mexe = !REDUZIR && !!gsap;
-  let tipoAtual = null, metaAtual = null;
+  let tipoAtual = null, metaAtual = null, porteAtual = "M";
 
   // as cenas só são montadas quando a jornada chega perto da tela (o primeiro carregamento fica leve)
   let cenasProntas = false;
@@ -130,9 +130,9 @@ export async function iniciar({ cao, REDUZIR }) {
     if (palco && !palco.children.length) {
       palco.append(...META.cenas.map((c, i) => { const d = document.createElement("div"); d.className = "palco-cena"; d.dataset.i = i; return d; }));
     }
-    $$(".palco-cena").forEach((d) => montarCena(d, META.cenas[d.dataset.i], metaAtual, tipoAtual, `p${d.dataset.i}`));
-    $$("[data-cena-mini]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, tipoAtual, `m${i}`));
-    $$("[data-cena-foto]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, tipoAtual, `f${i}`));
+    $$(".palco-cena").forEach((d) => montarCena(d, META.cenas[d.dataset.i], metaAtual, porteAtual, `p${d.dataset.i}`));
+    $$("[data-cena-mini]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, porteAtual, `m${i}`));
+    $$("[data-cena-foto]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, porteAtual, `f${i}`));
     marcar(Math.max(atual, 0));
   }
 
@@ -157,10 +157,14 @@ export async function iniciar({ cao, REDUZIR }) {
     vivos.push(gsap.delayedCall(1.4, piscar));
   }
 
+  let pedido = null;
   async function trocarTipo(tipo) {
+    pedido = tipo;
     if (tipo === tipoAtual) return false;
     const meta = META.tipos[tipo];
     const texto = await carregarTipo(tipo);
+    // se o visitante trocou de raça de novo enquanto este desenho chegava, fica o pedido mais recente
+    if (pedido !== tipo || tipoAtual === tipo) return false;
     tipoAtual = tipo; metaAtual = meta;
     montarSimbolo(defs, texto, meta);
     const topo = $("[data-cao-topo]"), carteira = $("[data-cao-carteira]");
@@ -195,7 +199,10 @@ export async function iniciar({ cao, REDUZIR }) {
 
   async function atualizar(estado, { pular } = {}) {
     $$(".cao, .palco, .etapa-cena, .zap-msg .foto").forEach((c) => { c.classList.add("cao"); c.dataset.pelagem = estado.pelagem; c.dataset.porte = estado.porte; });
-    const trocou = await trocarTipo(tipoDe(estado));
+    const mudouPorte = estado.porte !== porteAtual;
+    porteAtual = estado.porte;
+    const trocou = await trocarTipo(estado.desenho);
+    if (mudouPorte && !trocou) cenas();
     if (pular || trocou) pulo();
   }
 

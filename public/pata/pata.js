@@ -14,8 +14,17 @@ export const NEGOCIO = {
     G: { nome: "grande", detalhe: "mais de 25 kg", preco: 105, minutos: 110 },
   },
   pelos: {
-    curto: { nome: "curto", detalhe: "vira-lata, labrador", preco: 0, minutos: 0 },
-    longo: { nome: "longo", detalhe: "shih-tzu, golden", preco: 20, minutos: 25 },
+    curto: { nome: "curto", preco: 0, minutos: 0 },
+    longo: { nome: "longo", preco: 20, minutos: 25 },
+  },
+  // raças com desenho pronto (public/pata/caes/<desenho>.svg). Sem porte e pelo fixos, o visitante escolhe.
+  racas: {
+    "vira-lata": { nome: "Vira-lata", desenho: "vira-lata", pelagens: ["caramelo", "chocolate", "preto", "cinza", "branco", "malhado"] },
+  },
+  // pelagens: o nome que o visitante vê; a cor sai do pata.css (.cao[data-pelagem]) e a amostra de .amostra-<id>
+  pelagens: {
+    caramelo: "caramelo", chocolate: "chocolate", preto: "preto", cinza: "cinza", branco: "branco", malhado: "malhado",
+    "branco-caramelo": "branco e caramelo", "preto-branco": "preto e branco", "preto-caramelo": "preto e caramelo", "cinza-caramelo": "cinza e caramelo",
   },
   extras: {
     higienica: { nome: "tosa higiênica", preco: 20, minutos: 10, rival: "tesoura" },
@@ -53,17 +62,25 @@ const horario = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return m
 const whats = (texto) => `https://wa.me/${NEGOCIO.whatsapp}?text=${encodeURIComponent(texto)}`;
 
 /* ---------- o cão do visitante ---------- */
-const PADRAO = { nome: "", porte: "M", pelo: "curto", pelagem: "caramelo" };
+const PADRAO = { nome: "", raca: "vira-lata", porte: "M", pelo: "curto", pelagem: "caramelo" };
 const GUARDA = "pata-club:cao";
-const PELAGENS = { caramelo: "caramelo", chocolate: "chocolate", preto: "preto", cinza: "cinza", branco: "branco", malhado: "malhado" };
 let cao = { ...PADRAO };
 try { Object.assign(cao, JSON.parse(localStorage.getItem(GUARDA) || "{}")); } catch {}
+if (!NEGOCIO.racas[cao.raca]) cao.raca = "vira-lata";
 if (!NEGOCIO.portes[cao.porte]) cao.porte = "M";
 if (!NEGOCIO.pelos[cao.pelo]) cao.pelo = "curto";
-if (!PELAGENS[cao.pelagem]) cao.pelagem = "caramelo";
 cao.nome = String(cao.nome || "").slice(0, 18);
+const raca = () => NEGOCIO.racas[cao.raca];
+// porte e pelo valem os da raça; no vira-lata, os que o visitante escolheu
+const porteDe = () => raca().porte || cao.porte;
+const peloDe = () => raca().pelo || cao.pelo;
+const banho = () => { const a = NEGOCIO.portes[porteDe()], b = NEGOCIO.pelos[peloDe()]; return { porte: a, pelo: b, preco: a.preco + b.preco, minutos: a.minutos + b.minutos }; };
+const acertarPelagem = () => { if (!raca().pelagens.includes(cao.pelagem)) cao.pelagem = raca().pelagens[0]; };
+acertarPelagem();
 const nomeCao = () => cao.nome.trim() || "Paçoca";
+const nomeRaca = () => (cao.raca === "vira-lata" ? "vira-lata" : raca().nome);
 const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(cao)); } catch {} };
+const estadoDesenho = () => ({ ...cao, porte: porteDe(), pelo: peloDe(), desenho: raca().desenho });
 
 let desenho = null; // módulo cao.js, carregado em seguida
 
@@ -71,6 +88,24 @@ let desenho = null; // módulo cao.js, carregado em seguida
 const ficha = $("[data-ficha]");
 const gigante = $("[data-gigante]");
 const campoNome = $("[data-campo-nome]");
+const campoRaca = $("[data-campo-raca]");
+const caixaAmostras = $("[data-amostras]");
+
+if (campoRaca) campoRaca.replaceChildren(...Object.entries(NEGOCIO.racas).map(([k, r]) => new Option(r.nome, k)));
+
+// amostras de pelagem: só as da raça escolhida
+let amostrasDe = null;
+function desenharAmostras() {
+  if (!caixaAmostras || amostrasDe === cao.raca) return;
+  amostrasDe = cao.raca;
+  caixaAmostras.replaceChildren(...raca().pelagens.map((p) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="radio" name="pelagem" value="${p}"><span class="amostra amostra-${p}"></span>`;
+    const nome = NEGOCIO.pelagens[p];
+    l.querySelector("input").setAttribute("aria-label", nome[0].toUpperCase() + nome.slice(1));
+    return l;
+  }));
+}
 
 function ajustarGigante() {
   if (!gigante) return;
@@ -92,19 +127,26 @@ function aplicarCao({ origem, pular } = {}) {
   if (origem !== "topo" && campoNome) campoNome.value = cao.nome;
   const agendaNome = $("[data-nome-agenda]");
   if (origem !== "agenda" && agendaNome) agendaNome.value = cao.nome;
+  const b = banho();
   if (ficha) {
+    desenharAmostras();
+    if (campoRaca) campoRaca.value = cao.raca;
+    const livre = !raca().porte;
+    ficha.classList.toggle("ficha-raca-fixa", !livre);
+    $$("[data-so-vira-lata]", ficha).forEach((g) => { g.hidden = !livre; });
     for (const k of ["porte", "pelo", "pelagem"]) { const r = ficha.querySelector(`[name="${k}"][value="${cao[k]}"]`); if (r) r.checked = true; }
   }
-  const porte = NEGOCIO.portes[cao.porte], pelo = NEGOCIO.pelos[cao.pelo];
-  $("[data-preco-topo]") && ($("[data-preco-topo]").textContent = reais(porte.preco + pelo.preco));
-  $("[data-tempo-topo]") && ($("[data-tempo-topo]").textContent = duracao(porte.minutos + pelo.minutos));
+  $$("[data-raca-nome]").forEach((el) => { el.textContent = raca().nome; });
+  $$("[data-porte-nome]").forEach((el) => { el.textContent = b.porte.nome; });
+  $$("[data-pelo-nome]").forEach((el) => { el.textContent = b.pelo.nome; });
+  $("[data-preco-topo]") && ($("[data-preco-topo]").textContent = reais(b.preco));
+  $("[data-tempo-topo]") && ($("[data-tempo-topo]").textContent = duracao(b.minutos));
   const figura = $("[data-cao-topo]");
-  figura?.setAttribute("aria-label", `Desenho de ${nome}, porte ${porte.nome}, pelo ${pelo.nome}, ${cao.pelagem}`);
+  const quem = cao.raca === "vira-lata" ? `vira-lata de porte ${b.porte.nome} e pelo ${b.pelo.nome}` : raca().nome;
+  figura?.setAttribute("aria-label", `Desenho de ${nome}, ${quem}, pelagem ${NEGOCIO.pelagens[cao.pelagem]}`);
   numeroSocio();
-  desenho?.atualizar(cao, { pular });
-  sincronizarCalculo();
-  jornadaTextos();
-  resumir();
+  desenho?.atualizar(estadoDesenho(), { pular });
+  calcular(false);
 }
 
 ficha?.addEventListener("input", (e) => {
@@ -117,8 +159,9 @@ ficha?.addEventListener("input", (e) => {
 });
 ficha?.addEventListener("change", (e) => {
   const { name, value } = e.target;
-  if (["porte", "pelo", "pelagem"].includes(name)) {
+  if (["raca", "porte", "pelo", "pelagem"].includes(name)) {
     cao[name] = value;
+    if (name === "raca") acertarPelagem();
     guardar();
     aplicarCao({ origem: "topo", pular: true });
   }
@@ -141,13 +184,16 @@ function opcaoHtml(tipo, nome, valor, titulo, detalhe, marcado) {
   return label;
 }
 if (calculo) {
-  $("[data-opcoes-porte]").replaceChildren(...Object.entries(NEGOCIO.portes).map(([k, p]) =>
-    opcaoHtml("radio", "porte", k, p.nome[0].toUpperCase() + p.nome.slice(1), p.detalhe, k === cao.porte)));
-  $("[data-opcoes-pelo]").replaceChildren(...Object.entries(NEGOCIO.pelos).map(([k, p]) =>
-    opcaoHtml("radio", "pelo", k, p.nome[0].toUpperCase() + p.nome.slice(1), p.detalhe, k === cao.pelo)));
   $("[data-opcoes-extras]").replaceChildren(...Object.entries(NEGOCIO.extras).map(([k, x]) =>
     opcaoHtml("checkbox", "extra", k, x.nome[0].toUpperCase() + x.nome.slice(1), `+ ${reais(x.preco)}`, x.padrao)));
 }
+// "trocar" volta para a ficha do topo, com o foco na raça
+$("[data-trocar]")?.addEventListener("click", (e) => {
+  if (!campoRaca) return;
+  e.preventDefault();
+  $("#topo").scrollIntoView({ behavior: REDUZIR ? "auto" : "smooth" });
+  campoRaca.focus({ preventScroll: true });
+});
 
 function contarPreco(alvo) {
   const el = $("[data-preco]");
@@ -166,22 +212,23 @@ function contarPreco(alvo) {
 function calcular(anunciar) {
   if (!calculo) return;
   const f = new FormData(calculo);
-  const porte = NEGOCIO.portes[f.get("porte")], pelo = NEGOCIO.pelos[f.get("pelo")];
+  const b = banho();
   const extras = f.getAll("extra");
-  let total = porte.preco + pelo.preco, minutos = porte.minutos + pelo.minutos;
-  const linhas = [[`Banho porte ${porte.nome}, pelo ${pelo.nome}`, porte.preco + pelo.preco]];
+  let total = b.preco, minutos = b.minutos;
+  const servico = `banho porte ${b.porte.nome}, pelo ${b.pelo.nome}`;
+  const linhas = [[`Banho porte ${b.porte.nome}, pelo ${b.pelo.nome}`, b.preco]];
   for (const k of extras) {
     const x = NEGOCIO.extras[k];
     total += x.preco; minutos += x.minutos;
     linhas.push([x.nome[0].toUpperCase() + x.nome.slice(1), x.preco]);
   }
-  Object.assign(orcamento, { total, minutos, servico: `banho porte ${porte.nome}, pelo ${pelo.nome}`, extras: extras.map((k) => NEGOCIO.extras[k].nome), leva: extras.includes("leva") });
+  Object.assign(orcamento, { total, minutos, servico, extras: extras.map((k) => NEGOCIO.extras[k].nome), leva: extras.includes("leva") });
   $("[data-tempo]").textContent = duracao(minutos);
   $("[data-itens]").replaceChildren(...linhas.map(([nome, preco]) => {
     const li = document.createElement("li");
-    const a = document.createElement("span"), b = document.createElement("span");
-    a.textContent = nome; b.textContent = reais(preco);
-    li.append(a, b);
+    const a = document.createElement("span"), c = document.createElement("span");
+    a.textContent = nome; c.textContent = reais(preco);
+    li.append(a, c);
     return li;
   }));
   $("[data-anuncio]").textContent = anunciar ? `Total ${reais(total)}, pronto em ${duracao(minutos)}.` : "";
@@ -191,15 +238,6 @@ function calcular(anunciar) {
   resumir();
 }
 
-function sincronizarCalculo() {
-  if (!calculo) return;
-  const p = calculo.querySelector(`[name="porte"][value="${cao.porte}"]`), l = calculo.querySelector(`[name="pelo"][value="${cao.pelo}"]`);
-  const mudou = (p && !p.checked) || (l && !l.checked);
-  if (p) p.checked = true;
-  if (l) l.checked = true;
-  if (mudou || precoMostrado === null) calcular(false);
-}
-
 calculo?.addEventListener("change", (e) => {
   const alvo = e.target;
   if (alvo.name === "extra" && alvo.checked) {
@@ -207,11 +245,6 @@ calculo?.addEventListener("change", (e) => {
     if (rival) calculo.querySelector(`[value="${rival}"]`).checked = false;
   }
   if (alvo.value === "leva") { const leva = $("[data-leva]"); if (leva) { leva.checked = alvo.checked; mostrarBairro(); } }
-  if (alvo.name === "porte" || alvo.name === "pelo") {
-    cao[alvo.name] = alvo.value;
-    guardar();
-    aplicarCao({ origem: "calculo", pular: true });
-  }
   calcular(true);
 });
 
@@ -274,7 +307,7 @@ function resumir() {
   const e = escolha();
   if (!r || !e) return;
   if (!e.hora) { r.textContent = ""; return; }
-  r.textContent = `${nomeCao()}, ${e.diaTexto} às ${horario(e.hora)}. ${e.leva ? `Busca em ${e.bairro}, ${e.janela}.` : "Você traz na loja."} Total ${reais(orcamento.total)}.`;
+  r.textContent = `${nomeCao()} (${nomeRaca()}), ${e.diaTexto} às ${horario(e.hora)}. ${e.leva ? `Busca em ${e.bairro}, ${e.janela}.` : "Você traz na loja."} Total ${reais(orcamento.total)}.`;
 }
 if (agenda) {
   const dia = (d, i) => {
@@ -296,11 +329,11 @@ if (agenda) {
     ev.preventDefault();
     const e = escolha();
     if (!e.hora) { caixaDias.querySelector("input:not(:checked)")?.focus(); return; }
-    const porte = NEGOCIO.portes[cao.porte], pelo = NEGOCIO.pelos[cao.pelo];
+    const b = banho();
     const extras = orcamento.extras.filter((x) => x !== "leva e traz");
     const servico = orcamento.servico + (extras.length ? `, com ${extras.join(", ").replace(/, ([^,]*)$/, " e $1")}` : "");
     const texto = [
-      `Oi, ${NEGOCIO.nome}! Quero banho para ${nomeCao()} (${porte.nome}, pelo ${pelo.nome}).`,
+      `Oi, ${NEGOCIO.nome}! Quero banho para ${nomeCao()} (${nomeRaca()}, porte ${b.porte.nome}, pelo ${b.pelo.nome}).`,
       "",
       `Dia: ${e.diaTexto}, às ${horario(e.hora)}`,
       `Serviço: ${servico}`,
@@ -329,7 +362,7 @@ previa?.addEventListener("click", (e) => { if (e.target === previa) fecharPrevia
 const planos = $("[data-planos]");
 function planosTextos() {
   if (!planos) return;
-  const avulso = NEGOCIO.portes[cao.porte].preco + NEGOCIO.pelos[cao.pelo].preco;
+  const avulso = banho().preco;
   NEGOCIO.clube.forEach((p, i) => { const t = planos.querySelectorAll(".plano-texto")[i]; if (t) t.textContent = p.texto(avulso); });
 }
 if (planos) {
@@ -375,7 +408,7 @@ if (etapas) {
 }
 function jornadaTextos() {
   if (!etapas) return;
-  const pelo = NEGOCIO.pelos[cao.pelo].nome;
+  const pelo = banho().pelo.nome;
   NEGOCIO.jornada.forEach((j, i) => {
     const li = etapas.children[i];
     if (!li) return;
@@ -393,12 +426,11 @@ addEventListener("scroll", marcarBarra, { passive: true });
 marcarBarra();
 
 /* ---------- começa ---------- */
-calcular(false);
 aplicarCao();
 document.fonts?.ready.then(ajustarGigante);
 
 const pronto = import("/pata/cao.js").then(async (m) => {
-  desenho = await m.iniciar({ cao, REDUZIR, CAPTURA, NEGOCIO });
+  desenho = await m.iniciar({ cao: estadoDesenho(), REDUZIR, CAPTURA, NEGOCIO });
   aplicarCao();
   return desenho;
 }).catch((erro) => { console.error("cão:", erro); return null; });

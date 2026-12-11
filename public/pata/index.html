@@ -43,7 +43,13 @@
             <span>Como chama o seu cão?</span>
             <input name="nome" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Paçoca" data-campo-nome>
           </label>
-          <fieldset class="ficha-grupo">
+          <label class="ficha-raca">
+            <span>Raça</span>
+            <select name="raca" data-campo-raca>
+              <option value="vira-lata">Vira-lata</option>
+            </select>
+          </label>
+          <fieldset class="ficha-grupo" data-so-vira-lata>
             <legend>Porte</legend>
             <div class="segmento">
               <label><input type="radio" name="porte" value="P"><span>P<i class="sr"> (pequeno)</i></span></label>
@@ -51,7 +57,7 @@
               <label><input type="radio" name="porte" value="G"><span>G<i class="sr"> (grande)</i></span></label>
             </div>
           </fieldset>
-          <fieldset class="ficha-grupo">
+          <fieldset class="ficha-grupo" data-so-vira-lata>
             <legend>Pelo</legend>
             <div class="segmento">
               <label><input type="radio" name="pelo" value="curto" checked><span>Curto</span></label>
@@ -93,18 +99,14 @@
     <section class="precos" id="precos" aria-labelledby="precos-titulo">
       <div class="secao-cabeca">
         <h2 id="precos-titulo">Quanto fica o banho de <span data-pet>Paçoca</span>?</h2>
-        <p>O porte e o pelo vêm do que você contou lá em cima. Marque os extras e veja o preço e o tempo na hora.</p>
+        <p>O preço depende do porte e do pelo do cão que você contou lá em cima. Marque os extras e veja o total e o tempo na hora.</p>
       </div>
       <div class="precos-corpo">
         <form class="calculo" data-calculo>
-          <fieldset class="escolha">
-            <legend>Porte</legend>
-            <div class="opcoes" data-opcoes-porte></div>
-          </fieldset>
-          <fieldset class="escolha">
-            <legend>Pelo</legend>
-            <div class="opcoes" data-opcoes-pelo></div>
-          </fieldset>
+          <div class="calculo-cao">
+            <p><strong data-raca-nome>Vira-lata</strong><span>porte <span data-porte-nome>médio</span>, pelo <span data-pelo-nome>curto</span></span></p>
+            <a href="#topo" data-trocar>Trocar<span class="sr"> a raça, o porte ou o pelo</span></a>
+          </div>
           <fieldset class="escolha">
             <legend>Extras</legend>
             <div class="opcoes opcoes-extras" data-opcoes-extras></div>
@@ -166,6 +168,7 @@
             <div class="cao cao-carteira" data-cao-carteira aria-hidden="true"></div>
             <dl class="carteira-dados">
               <dt>Nome</dt><dd data-pet>Paçoca</dd>
+              <dt>Raça</dt><dd data-raca-nome>Vira-lata</dd>
               <dt>Plano</dt><dd data-carteira-plano>2 banhos por mês</dd>
               <dt>Sócio nº</dt><dd data-carteira-numero>0147</dd>
             </dl>
