@@ -1,107 +1,222 @@
 // Pata Club · site demonstrativo da GBM Web.
+// Modelo de pet shop: os dados do negócio ficam todos em NEGOCIO; o resto do arquivo só lê daqui.
+export const NEGOCIO = {
+  nome: "Pata Club",
+  whatsapp: "5511958974750",
+  endereco: "Rua das Laranjeiras, 147 · Perdizes · São Paulo",
+  horario: "Seg a sáb, das 8h às 19h",
+  bairros: ["Perdizes", "Pompeia", "Sumaré", "Água Branca", "Vila Madalena", "Pinheiros"],
+  horas: ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"],
+  // banho por porte: preço em reais e tempo em minutos
+  portes: {
+    P: { nome: "pequeno", detalhe: "até 10 kg", preco: 60, minutos: 70 },
+    M: { nome: "médio", detalhe: "10 a 25 kg", preco: 80, minutos: 90 },
+    G: { nome: "grande", detalhe: "mais de 25 kg", preco: 105, minutos: 110 },
+  },
+  pelos: {
+    curto: { nome: "curto", detalhe: "vira-lata, labrador", preco: 0, minutos: 0 },
+    longo: { nome: "longo", detalhe: "shih-tzu, golden", preco: 20, minutos: 25 },
+  },
+  extras: {
+    higienica: { nome: "tosa higiênica", preco: 20, minutos: 10, rival: "tesoura" },
+    tesoura: { nome: "tosa na tesoura", preco: 45, minutos: 40, rival: "higienica" },
+    hidratacao: { nome: "hidratação", preco: 25, minutos: 15 },
+    unhas: { nome: "unhas", preco: 15, minutos: 5 },
+    dentes: { nome: "dentes", preco: 15, minutos: 5 },
+    leva: { nome: "leva e traz", preco: 20, minutos: 0, padrao: true },
+  },
+  clube: [
+    { id: "dois", nome: "2 banhos por mês", preco: 129, texto: (avulso) => `Avulso sairia ${reais(avulso * 2)} para o seu cão.` },
+    { id: "quatro", nome: "4 banhos por mês", preco: 239, texto: (avulso) => `Com uma hidratação inclusa. Avulso sairia ${reais(avulso * 4 + 25)}.` },
+  ],
+  // a jornada do banho: hora da mensagem, título, texto, preço e a mensagem que o dono recebe
+  jornada: [
+    { cena: "van", hora: "09:00", titulo: "A van busca na sua porta", texto: "O motorista chega na janela combinada, com caixa de transporte limpa.", preco: ["Leva e traz", "+ R$ 20"], msg: (n) => `${n} embarcou! Chegamos na loja em 15 minutos.` },
+    { cena: "banho", hora: "09:20", titulo: "Banho morno", texto: "Shampoo certo para o pelo, água morna e massagem sem pressa.", preco: ["Banho", "a partir de R$ 60"], msg: (n) => `${n} entrou no banho. Água morna e shampoo para pelo {pelo}.` },
+    { cena: "secagem", hora: "09:45", titulo: "Secagem sem gaiola", texto: "Toalha e secador em temperatura baixa, com pausas se precisar.", preco: ["Secagem", "incluída"], msg: (n) => `Secando com calma. Falta pouco para ${n} ir para a tosa.` },
+    { cena: "tosa", hora: "10:05", titulo: "Tosa e unhas", texto: "Higiênica ou na tesoura, do jeito que você pedir. Unhas cortadas e lixadas.", preco: ["Tosa higiênica", "+ R$ 20"], msg: (n) => `Tosa feita e unhas cortadas. Olha como ${n} ficou!` },
+    { cena: "laco", hora: "10:20", titulo: "Laço e perfume", texto: "Colônia suave, que não incomoda o focinho, e um lacinho para a foto.", preco: ["Laço e perfume", "incluídos"], msg: (n) => `Lacinho e perfume: agora é só foto. ${n} adorou!` },
+    { cena: "casa", hora: "10:40", titulo: "De volta para casa", texto: "Avisamos 15 minutos antes de chegar, e ele volta com petisco na mochila.", preco: ["Total do dia", "{total}"], msg: (n) => `Chegamos! ${n} está no portão esperando você.` },
+  ],
+};
+
 const params = new URLSearchParams(location.search);
 const CAPTURA = params.has("captura");
 const REDUZIR = !CAPTURA && matchMedia("(prefers-reduced-motion: reduce)").matches;
-// Marca os momentos-chave para sincronizar os efeitos sonoros do vídeo (?captura=1).
-const marcar = (tipo) => { if (CAPTURA) (window.__eventos ||= []).push({ tipo, t: performance.now() }); };
 const AGORA = CAPTURA ? new Date(2026, 11, 10, 9, 40) : new Date();
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const reais = (v) => `R$ ${v}`;
+function reais(v) { return `R$ ${v}`; }
 const duracao = (min) => { const h = Math.floor(min / 60), m = min % 60; return h ? `${h}h${m ? String(m).padStart(2, "0") : ""}` : `${m} min`; };
 const horario = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`; };
-const mola = "cubic-bezier(0.34, 1.56, 0.64, 1)";
-const pular = (el, escala = 1.08) => { if (!REDUZIR && el.animate) el.animate([{ transform: "scale(1)" }, { transform: `scale(${escala})` }, { transform: "scale(1)" }], { duration: 420, easing: mola }); };
-const mascote = (clipe) => document.dispatchEvent(new CustomEvent("mascote", { detail: clipe }));
+const whats = (texto) => `https://wa.me/${NEGOCIO.whatsapp}?text=${encodeURIComponent(texto)}`;
 
-/* nome do pet, compartilhado entre agenda, carteirinha e banho ao vivo */
-const PADRAO = "Paçoca";
-let pet = "";
-const nomePet = () => pet || PADRAO;
-function definirPet(nome, origem) {
-  pet = nome.trim().replace(/\s+/g, " ").slice(0, 20);
-  $$("[data-pet]").forEach((el) => { el.textContent = nomePet(); });
-  const mostra = $("[data-carteira-mostra]");
-  if (mostra) mostra.textContent = nomePet();
-  const numero = $("[data-carteira-numero]");
-  if (numero) {
-    let h = 147;
-    if (pet) for (const c of pet.toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 9973;
-    numero.textContent = String(h).padStart(4, "0");
+/* ---------- o cão do visitante ---------- */
+const PADRAO = { nome: "", porte: "M", pelo: "curto", pelagem: "caramelo" };
+const GUARDA = "pata-club:cao";
+const PELAGENS = { caramelo: "caramelo", chocolate: "chocolate", preto: "preto", cinza: "cinza", branco: "branco", malhado: "malhado" };
+let cao = { ...PADRAO };
+try { Object.assign(cao, JSON.parse(localStorage.getItem(GUARDA) || "{}")); } catch {}
+if (!NEGOCIO.portes[cao.porte]) cao.porte = "M";
+if (!NEGOCIO.pelos[cao.pelo]) cao.pelo = "curto";
+if (!PELAGENS[cao.pelagem]) cao.pelagem = "caramelo";
+cao.nome = String(cao.nome || "").slice(0, 18);
+const nomeCao = () => cao.nome.trim() || "Paçoca";
+const guardar = () => { try { localStorage.setItem(GUARDA, JSON.stringify(cao)); } catch {} };
+
+let desenho = null; // módulo cao.js, carregado em seguida
+
+/* ---------- topo ---------- */
+const ficha = $("[data-ficha]");
+const gigante = $("[data-gigante]");
+const campoNome = $("[data-campo-nome]");
+
+function ajustarGigante() {
+  if (!gigante) return;
+  const caixa = gigante.parentElement.getBoundingClientRect().width;
+  gigante.style.fontSize = "";
+  const base = parseFloat(getComputedStyle(gigante).fontSize);
+  gigante.style.fontSize = "100px";
+  const largura = gigante.scrollWidth;
+  const cabe = (caixa / largura) * 100 * 0.98;
+  gigante.style.fontSize = `${Math.min(base, cabe)}px`;
+}
+
+function aplicarCao({ origem, pular } = {}) {
+  const nome = nomeCao();
+  $$("[data-pet]").forEach((el) => { el.textContent = nome; });
+  if (gigante) { gigante.textContent = nome; ajustarGigante(); }
+  if (origem !== "topo" && campoNome) campoNome.value = cao.nome;
+  const agendaNome = $("[data-nome-agenda]");
+  if (origem !== "agenda" && agendaNome) agendaNome.value = cao.nome;
+  if (ficha) {
+    for (const k of ["porte", "pelo", "pelagem"]) { const r = ficha.querySelector(`[name="${k}"][value="${cao[k]}"]`); if (r) r.checked = true; }
   }
-  if (origem !== "agenda" && $("[data-nome]")) $("[data-nome]").value = pet;
-  if (origem !== "carteira" && $("[data-carteira-nome]")) $("[data-carteira-nome]").value = pet;
+  const porte = NEGOCIO.portes[cao.porte], pelo = NEGOCIO.pelos[cao.pelo];
+  $("[data-preco-topo]") && ($("[data-preco-topo]").textContent = reais(porte.preco + pelo.preco));
+  $("[data-tempo-topo]") && ($("[data-tempo-topo]").textContent = duracao(porte.minutos + pelo.minutos));
+  const figura = $("[data-cao-topo]");
+  figura?.setAttribute("aria-label", `Desenho de ${nome}, porte ${porte.nome}, pelo ${pelo.nome}, ${cao.pelagem}`);
+  numeroSocio();
+  desenho?.atualizar(cao, { pular });
+  sincronizarCalculo();
+  jornadaTextos();
   resumir();
 }
 
-/* monte o banho */
-const PORTE = { mini: ["mini", 55, 60], pequeno: ["pequeno", 65, 75], medio: ["médio", 80, 90], grande: ["grande", 100, 105], gigante: ["gigante", 125, 130] };
-const PELO = { curto: ["curto", 0, 0], longo: ["longo", 15, 20], duplo: ["duplo", 25, 30] };
-const EXTRA = { higienica: ["tosa higiênica", 20, 10], tesoura: ["tosa na tesoura", 45, 40], hidratacao: ["hidratação", 25, 15], unhas: ["unhas", 15, 5], dentes: ["dentes", 15, 5], leva: ["leva e traz", 20, 0] };
-const monte = $("[data-monte]");
-const orcamento = { total: 85, minutos: 75, servico: "banho porte pequeno, pelo curto", extras: ["leva e traz"], leva: true };
-let precoMostrado = 85, precoRaf = 0, ultimaCabeca = 0;
+ficha?.addEventListener("input", (e) => {
+  if (e.target === campoNome) {
+    cao.nome = campoNome.value.replace(/\s+/g, " ").slice(0, 18);
+    guardar();
+    aplicarCao({ origem: "topo" });
+    desenho?.digitando();
+  }
+});
+ficha?.addEventListener("change", (e) => {
+  const { name, value } = e.target;
+  if (["porte", "pelo", "pelagem"].includes(name)) {
+    cao[name] = value;
+    guardar();
+    aplicarCao({ origem: "topo", pular: true });
+  }
+});
+ficha?.addEventListener("submit", (e) => e.preventDefault());
+addEventListener("resize", () => ajustarGigante(), { passive: true });
+
+/* ---------- calculadora ---------- */
+const calculo = $("[data-calculo]");
+const orcamento = { total: 0, minutos: 0, servico: "", extras: [], leva: true };
+let precoMostrado = null, precoRaf = 0;
+
+function opcaoHtml(tipo, nome, valor, titulo, detalhe, marcado) {
+  const label = document.createElement("label");
+  label.className = "opcao";
+  label.innerHTML = `<input type="${tipo}" name="${nome}" value="${valor}"${marcado ? " checked" : ""}><span></span>`;
+  const span = label.querySelector("span");
+  span.append(titulo);
+  if (detalhe) { const s = document.createElement("small"); s.textContent = detalhe; span.append(s); }
+  return label;
+}
+if (calculo) {
+  $("[data-opcoes-porte]").replaceChildren(...Object.entries(NEGOCIO.portes).map(([k, p]) =>
+    opcaoHtml("radio", "porte", k, p.nome[0].toUpperCase() + p.nome.slice(1), p.detalhe, k === cao.porte)));
+  $("[data-opcoes-pelo]").replaceChildren(...Object.entries(NEGOCIO.pelos).map(([k, p]) =>
+    opcaoHtml("radio", "pelo", k, p.nome[0].toUpperCase() + p.nome.slice(1), p.detalhe, k === cao.pelo)));
+  $("[data-opcoes-extras]").replaceChildren(...Object.entries(NEGOCIO.extras).map(([k, x]) =>
+    opcaoHtml("checkbox", "extra", k, x.nome[0].toUpperCase() + x.nome.slice(1), `+ ${reais(x.preco)}`, x.padrao)));
+}
 
 function contarPreco(alvo) {
   const el = $("[data-preco]");
   cancelAnimationFrame(precoRaf);
-  if (REDUZIR) { precoMostrado = alvo; el.textContent = reais(alvo); return; }
+  if (REDUZIR || precoMostrado === null) { precoMostrado = alvo; el.textContent = reais(alvo); return; }
   const de = precoMostrado, t0 = performance.now();
   const passo = (t) => {
-    const p = Math.min(1, (t - t0) / 360), e = 1 - (1 - p) ** 3;
+    const p = Math.min(1, (t - t0) / 380), e = 1 - (1 - p) ** 3;
     precoMostrado = Math.round(de + (alvo - de) * e);
     el.textContent = reais(precoMostrado);
     if (p < 1) precoRaf = requestAnimationFrame(passo);
   };
   precoRaf = requestAnimationFrame(passo);
-  pular(el);
 }
 
-function calcular(animar) {
-  const f = new FormData(monte);
-  const [porteNome, portePreco, porteMin] = PORTE[f.get("porte")];
-  const [peloNome, peloPreco, peloMin] = PELO[f.get("pelo")];
+function calcular(anunciar) {
+  if (!calculo) return;
+  const f = new FormData(calculo);
+  const porte = NEGOCIO.portes[f.get("porte")], pelo = NEGOCIO.pelos[f.get("pelo")];
   const extras = f.getAll("extra");
-  let total = portePreco + peloPreco, minutos = porteMin + peloMin;
-  const linhas = [[`Banho porte ${porteNome}, pelo ${peloNome}`, portePreco + peloPreco]];
+  let total = porte.preco + pelo.preco, minutos = porte.minutos + pelo.minutos;
+  const linhas = [[`Banho porte ${porte.nome}, pelo ${pelo.nome}`, porte.preco + pelo.preco]];
   for (const k of extras) {
-    const [nome, preco, min] = EXTRA[k];
-    total += preco; minutos += min;
-    linhas.push([nome[0].toUpperCase() + nome.slice(1), preco]);
+    const x = NEGOCIO.extras[k];
+    total += x.preco; minutos += x.minutos;
+    linhas.push([x.nome[0].toUpperCase() + x.nome.slice(1), x.preco]);
   }
-  Object.assign(orcamento, { total, minutos, servico: `banho porte ${porteNome}, pelo ${peloNome}`, extras: extras.map((k) => EXTRA[k][0]), leva: extras.includes("leva") });
+  Object.assign(orcamento, { total, minutos, servico: `banho porte ${porte.nome}, pelo ${pelo.nome}`, extras: extras.map((k) => NEGOCIO.extras[k].nome), leva: extras.includes("leva") });
   $("[data-tempo]").textContent = duracao(minutos);
   $("[data-itens]").replaceChildren(...linhas.map(([nome, preco]) => {
     const li = document.createElement("li");
-    li.innerHTML = `<span></span><span>${reais(preco)}</span>`;
-    li.firstChild.textContent = nome;
+    const a = document.createElement("span"), b = document.createElement("span");
+    a.textContent = nome; b.textContent = reais(preco);
+    li.append(a, b);
     return li;
   }));
-  $("[data-anuncio]").textContent = animar ? `Total ${reais(total)}, pronto em ${duracao(minutos)}.` : "";
-  if (animar) contarPreco(total);
-  else { precoMostrado = total; $("[data-preco]").textContent = reais(total); }
+  $("[data-anuncio]").textContent = anunciar ? `Total ${reais(total)}, pronto em ${duracao(minutos)}.` : "";
+  contarPreco(total);
+  planosTextos();
+  jornadaTextos();
   resumir();
 }
 
-monte?.addEventListener("change", (e) => {
+function sincronizarCalculo() {
+  if (!calculo) return;
+  const p = calculo.querySelector(`[name="porte"][value="${cao.porte}"]`), l = calculo.querySelector(`[name="pelo"][value="${cao.pelo}"]`);
+  const mudou = (p && !p.checked) || (l && !l.checked);
+  if (p) p.checked = true;
+  if (l) l.checked = true;
+  if (mudou || precoMostrado === null) calcular(false);
+}
+
+calculo?.addEventListener("change", (e) => {
   const alvo = e.target;
   if (alvo.name === "extra" && alvo.checked) {
-    const rival = { higienica: "tesoura", tesoura: "higienica" }[alvo.value];
-    if (rival) monte.querySelector(`[value="${rival}"]`).checked = false;
+    const rival = NEGOCIO.extras[alvo.value].rival;
+    if (rival) calculo.querySelector(`[value="${rival}"]`).checked = false;
   }
   if (alvo.value === "leva") { const leva = $("[data-leva]"); if (leva) { leva.checked = alvo.checked; mostrarBairro(); } }
+  if (alvo.name === "porte" || alvo.name === "pelo") {
+    cao[alvo.name] = alvo.value;
+    guardar();
+    aplicarCao({ origem: "calculo", pular: true });
+  }
   calcular(true);
-  marcar("monte");
-  const t = performance.now();
-  if (t - ultimaCabeca > 2500) { ultimaCabeca = t; mascote("cabeca"); }
 });
 
-/* agenda */
+/* ---------- agenda ---------- */
 const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const SEMANA_CURTA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const HORAS = ["08:00", "09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
 const dias = [];
 {
   const d = new Date(AGORA); d.setHours(12, 0, 0, 0);
@@ -121,18 +236,13 @@ function livre(d, hora) {
 
 const agenda = $("[data-agenda]");
 const caixaDias = $("[data-dias]"), caixaHoras = $("[data-horas]");
-function opcao(nome, valor, html, desabilitado) {
-  const label = document.createElement("label");
-  label.className = "opcao";
-  label.innerHTML = `<input type="radio" name="${nome}" value="${valor}"${desabilitado ? " disabled" : ""}><span>${html}</span>`;
-  return label;
-}
 function desenharHoras() {
   const d = dias[Number(agenda.elements.dia.value)];
-  const livres = HORAS.filter((h) => livre(d, h));
-  caixaHoras.replaceChildren(...HORAS.map((h) => {
-    const o = opcao("hora", h, h, !livres.includes(h));
-    if (!livres.includes(h)) o.querySelector("input").setAttribute("aria-label", `${h}, lotado`);
+  const livres = NEGOCIO.horas.filter((h) => livre(d, h));
+  caixaHoras.replaceChildren(...NEGOCIO.horas.map((h) => {
+    const o = opcaoHtml("radio", "hora", h, h, "", false);
+    const i = o.querySelector("input");
+    if (!livres.includes(h)) { i.disabled = true; i.setAttribute("aria-label", `${h}, lotado`); }
     return o;
   }));
   $("[data-horas-vazio]").hidden = livres.length > 0;
@@ -142,22 +252,19 @@ function desenharHoras() {
 function mostrarBairro() {
   const leva = $("[data-leva]").checked;
   $("[data-bairro-campo]").hidden = !leva;
-  const extra = monte?.querySelector('[value="leva"]');
+  const extra = calculo?.querySelector('[value="leva"]');
   if (extra && extra.checked !== leva) { extra.checked = leva; calcular(true); }
   resumir();
 }
 function escolha() {
-  if (!agenda) return null;
-  const d = dias[Number(agenda.elements.dia?.value ?? 0)];
+  if (!agenda || !agenda.elements.dia) return null;
+  const d = dias[Number(agenda.elements.dia.value ?? 0)];
   const hora = agenda.querySelector('[name="hora"]:checked')?.value;
   const leva = $("[data-leva]").checked;
   const bairro = $("[data-bairro]").value;
   const diaTexto = chave(d) === hoje ? "hoje" : `${SEMANA[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
   let janela = "";
-  if (hora) {
-    const [h] = hora.split(":").map(Number);
-    janela = `entre ${h - 1}h30 e ${h}h`;
-  }
+  if (hora) { const [h] = hora.split(":").map(Number); janela = `entre ${h - 1}h30 e ${h}h`; }
   return { d, hora, leva, bairro, diaTexto, janela };
 }
 function resumir() {
@@ -165,26 +272,33 @@ function resumir() {
   const e = escolha();
   if (!r || !e) return;
   if (!e.hora) { r.textContent = ""; return; }
-  r.textContent = `${nomePet()}, ${e.diaTexto} às ${horario(e.hora)}. ${e.leva ? `Busca em ${e.bairro}, ${e.janela}.` : "Você traz na loja."} Total ${reais(orcamento.total)}.`;
+  r.textContent = `${nomeCao()}, ${e.diaTexto} às ${horario(e.hora)}. ${e.leva ? `Busca em ${e.bairro}, ${e.janela}.` : "Você traz na loja."} Total ${reais(orcamento.total)}.`;
 }
 if (agenda) {
-  caixaDias.replaceChildren(...dias.map((d, i) => opcao("dia", i,
-    `${chave(d) === hoje ? "hoje" : SEMANA_CURTA[d.getDay()]}<strong>${d.getDate()}</strong><small>${MES[d.getMonth()]}</small>`)));
+  const dia = (d, i) => {
+    const l = document.createElement("label");
+    l.className = "opcao";
+    l.innerHTML = `<input type="radio" name="dia" value="${i}"><span>${chave(d) === hoje ? "hoje" : SEMANA_CURTA[d.getDay()]}<strong>${d.getDate()}</strong><small>${MES[d.getMonth()]}</small></span>`;
+    return l;
+  };
+  caixaDias.replaceChildren(...dias.map(dia));
   caixaDias.querySelector("input").checked = true;
+  $("[data-bairro]").replaceChildren(...NEGOCIO.bairros.map((b) => new Option(b)));
   desenharHoras();
-  caixaDias.addEventListener("change", () => { desenharHoras(); marcar("dia"); });
-  caixaHoras.addEventListener("change", () => { resumir(); marcar("hora"); });
+  caixaDias.addEventListener("change", desenharHoras);
+  caixaHoras.addEventListener("change", resumir);
   $("[data-leva]").addEventListener("change", mostrarBairro);
   $("[data-bairro]").addEventListener("change", resumir);
-  $("[data-nome]").addEventListener("input", (e) => definirPet(e.target.value, "agenda"));
+  $("[data-nome-agenda]").addEventListener("input", (e) => { cao.nome = e.target.value.replace(/\s+/g, " ").slice(0, 18); guardar(); aplicarCao({ origem: "agenda" }); });
   agenda.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const e = escolha();
     if (!e.hora) { caixaDias.querySelector("input:not(:checked)")?.focus(); return; }
+    const porte = NEGOCIO.portes[cao.porte], pelo = NEGOCIO.pelos[cao.pelo];
     const extras = orcamento.extras.filter((x) => x !== "leva e traz");
     const servico = orcamento.servico + (extras.length ? `, com ${extras.join(", ").replace(/, ([^,]*)$/, " e $1")}` : "");
     const texto = [
-      `Olá, Pata Club! Quero marcar um banho para ${pet ? `o ${pet}` : "o meu cão"}.`,
+      `Oi, ${NEGOCIO.nome}! Quero banho para ${nomeCao()} (${porte.nome}, pelo ${pelo.nome}).`,
       "",
       `Dia: ${e.diaTexto}, às ${horario(e.hora)}`,
       `Serviço: ${servico}`,
@@ -192,69 +306,99 @@ if (agenda) {
       e.leva ? `Leva e traz: ${e.bairro}, busca ${e.janela}` : "Levo o cão até a loja",
     ].join("\n");
     abrirPrevia(texto);
-    marcar("zap");
   });
 }
-$("[data-levar]")?.addEventListener("click", () => marcar("levar"));
 
-/* prévia do WhatsApp */
+/* ---------- prévia do WhatsApp ---------- */
 const previa = $("[data-previa]");
 function abrirPrevia(texto) {
   $("[data-previa-texto]").textContent = texto;
   const agora = CAPTURA ? AGORA : new Date();
   $("[data-previa-hora]").textContent = `${String(agora.getHours()).padStart(2, "0")}:${String(agora.getMinutes()).padStart(2, "0")}`;
+  previa.dataset.link = whats(texto);
   previa.showModal();
-  mascote("festa");
 }
 const fecharPrevia = () => previa.close();
 $("[data-previa-fechar]")?.addEventListener("click", fecharPrevia);
 $("[data-previa-voltar]")?.addEventListener("click", fecharPrevia);
 previa?.addEventListener("click", (e) => { if (e.target === previa) fecharPrevia(); });
 
-/* banho ao vivo */
-const palco = $("[data-aovivo]");
-const MSG_DA_ETAPA = { 0: 0, 1: 1, 3: 2, 4: 3 };
-let aoVivoFeito = false;
-function aoVivo() {
-  if (aoVivoFeito || !palco) return;
-  aoVivoFeito = true;
-  const etapas = $$(".etapa", palco), msgs = $$(".msg", palco), carimbo = $("[data-carimbo]");
-  etapas.forEach((el, i) => setTimeout(() => {
-    etapas[i - 1]?.classList.replace("agora", "feita");
-    el.classList.add("agora");
-    const m = msgs[MSG_DA_ETAPA[i]];
-    if (m) m.classList.add("vista");
-    marcar(`etapa-${i}`);
-  }, 250 + i * 1100));
-  setTimeout(() => {
-    etapas.at(-1).classList.replace("agora", "feita");
-    carimbo.classList.add("batido");
-    marcar("carimbo");
-  }, 250 + etapas.length * 1100);
-}
-if (palco && !REDUZIR && "IntersectionObserver" in window) {
-  palco.classList.add("anima");
-  if (!CAPTURA) {
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); aoVivo(); } }, { threshold: 0.5 });
-    io.observe($(".celular", palco));
-  }
-}
-
-/* clube */
+/* ---------- clube ---------- */
 const planos = $("[data-planos]");
-planos?.addEventListener("change", (e) => {
-  $("[data-carteira-plano]").textContent = e.target.closest(".plano").querySelector(".plano-nome").textContent;
-  pular($("[data-carteira]"), 1.03);
-  marcar("plano");
-});
-$("[data-carteira-nome]")?.addEventListener("input", (e) => definirPet(e.target.value, "carteira"));
+function planosTextos() {
+  if (!planos) return;
+  const avulso = NEGOCIO.portes[cao.porte].preco + NEGOCIO.pelos[cao.pelo].preco;
+  NEGOCIO.clube.forEach((p, i) => { const t = planos.querySelectorAll(".plano-texto")[i]; if (t) t.textContent = p.texto(avulso); });
+}
+if (planos) {
+  planos.replaceChildren(...NEGOCIO.clube.map((p, i) => {
+    const l = document.createElement("label");
+    l.className = "plano";
+    l.innerHTML = `<input type="radio" name="plano" value="${p.id}"${i ? "" : " checked"}><span class="plano-nome"></span><span class="plano-preco"><strong>${reais(p.preco)}</strong>/mês</span><span class="plano-texto"></span>`;
+    l.querySelector(".plano-nome").textContent = p.nome;
+    return l;
+  }));
+  planos.addEventListener("change", (e) => {
+    $("[data-carteira-plano]").textContent = NEGOCIO.clube.find((p) => p.id === e.target.value).nome;
+    desenho?.pulo($("[data-cao-carteira]"));
+  });
+}
+function numeroSocio() {
+  const el = $("[data-carteira-numero]");
+  if (!el) return;
+  let h = 147;
+  for (const c of nomeCao().toLowerCase()) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  el.textContent = String(h).padStart(4, "0");
+}
+const desde = $("[data-desde]");
+if (desde) desde.textContent = `${String(AGORA.getMonth() + 1).padStart(2, "0")}/${AGORA.getFullYear()}`;
 
-/* começa */
-if (monte) calcular(false);
-resumir();
+/* ---------- jornada ---------- */
+const etapas = $("[data-etapas]");
+if (etapas) {
+  etapas.replaceChildren(...NEGOCIO.jornada.map((j, i) => {
+    const li = document.createElement("li");
+    li.className = "etapa";
+    li.dataset.etapa = i;
+    li.innerHTML = `<figure class="etapa-cena" data-cena-mini="${j.cena}" aria-hidden="true"></figure>
+      <p class="etapa-hora"></p><h3></h3><p></p>
+      <p class="etapa-preco"><span></span> <strong></strong></p>
+      <p class="zap-msg"><span class="foto" data-cena-foto="${j.cena}" aria-hidden="true"></span><span class="msg"></span><span class="quando"></span></p>`;
+    li.querySelector(".etapa-hora").textContent = j.hora;
+    li.querySelector("h3").textContent = j.titulo;
+    li.querySelector("h3 + p").textContent = j.texto;
+    li.querySelector(".quando").textContent = `${j.hora} · WhatsApp`;
+    return li;
+  }));
+}
+function jornadaTextos() {
+  if (!etapas) return;
+  const pelo = NEGOCIO.pelos[cao.pelo].nome;
+  NEGOCIO.jornada.forEach((j, i) => {
+    const li = etapas.children[i];
+    if (!li) return;
+    li.querySelector(".msg").textContent = j.msg(nomeCao()).replace("{pelo}", pelo);
+    const [rotulo, valor] = j.preco;
+    li.querySelector(".etapa-preco span").textContent = rotulo;
+    li.querySelector(".etapa-preco strong").textContent = valor.replace("{total}", reais(orcamento.total || 0));
+  });
+}
 
-const fontes = document.fonts?.ready ?? Promise.resolve();
-const motor = import("/pata/mascote.js").then((m) => m.iniciar({ CAPTURA, REDUZIR })).catch((erro) => { console.warn("mascote:", erro); return null; });
+/* ---------- barra ---------- */
+const barra = $(".barra");
+const marcarBarra = () => barra?.classList.toggle("rolou", scrollY > 8);
+addEventListener("scroll", marcarBarra, { passive: true });
+marcarBarra();
 
-// Usado só para gravar o vídeo de demonstração (?captura=1).
-if (CAPTURA) window.__pata = { aoVivo, abrirPrevia, calcular, definirPet, motor, pronto: Promise.all([fontes, motor]) };
+/* ---------- começa ---------- */
+calcular(false);
+aplicarCao();
+document.fonts?.ready.then(ajustarGigante);
+
+const pronto = import("/pata/cao.js").then(async (m) => {
+  desenho = await m.iniciar({ cao, REDUZIR, CAPTURA, NEGOCIO });
+  aplicarCao();
+  return desenho;
+}).catch((erro) => { console.error("cão:", erro); return null; });
+
+if (CAPTURA) window.__pata = { aplicarCao, calcular, abrirPrevia, pronto, cao };

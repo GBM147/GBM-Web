@@ -1,128 +1,214 @@
-// O cão ilustrado do Pata Club: SVG desenhado em código, montado por partes.
-// svgCao(opções) devolve o SVG pronto; o porte, a pelagem, as orelhas e o pelo mudam o desenho.
-// As partes que se mexem têm classe própria (cao-rabo, cao-cabeca, cao-olhos, cao-corpo, cao-orelha).
+// O cão do visitante: desenhos gerados (FLUX.2 klein) e vetorizados por art/pata/vetor.py.
+// Cada tipo (porte + pelo) é um SVG com as formas separadas por papel: base, sombra, claro, língua, tinta, olho, brilho.
+// A pelagem muda só por variáveis CSS (pata.css, .cao[data-pelagem]); cabeça e rabo são recortes do mesmo desenho, com pivô.
 
-export const PELAGENS = {
-  caramelo: { nome: "Caramelo", base: "#cf8a45", sombra: "#b06f32", claro: "#f2d6b3" },
-  chocolate: { nome: "Chocolate", base: "#6e4330", sombra: "#56321f", claro: "#b98a6e" },
-  preto: { nome: "Preto", base: "#2e2725", sombra: "#1d1817", claro: "#75675f" },
-  branco: { nome: "Branco", base: "#f3ece2", sombra: "#ddd1c2", claro: "#fffaf3", contorno: "#cdbfae" },
-  cinza: { nome: "Cinza", base: "#9b9aa3", sombra: "#7f7e88", claro: "#d6d4da" },
-  malhado: { nome: "Malhado", base: "#f3ece2", sombra: "#ddd1c2", claro: "#fffaf3", mancha: "#cf8a45", contorno: "#cdbfae" },
-};
-export const PORTES = {
-  P: { nome: "Pequeno", corpo: [0.86, 0.78], cabeca: 1.05, total: 0.8 },
-  M: { nome: "Médio", corpo: [1, 1], cabeca: 1, total: 0.9 },
-  G: { nome: "Grande", corpo: [1.1, 1.12], cabeca: 0.92, total: 1 },
+const NS = "http://www.w3.org/2000/svg";
+const BASE = "/pata/caes/";
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const el = (nome, attrs = {}, filhos = []) => {
+  const e = document.createElementNS(NS, nome);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  for (const f of filhos) e.append(f);
+  return e;
 };
 
-const CHAO = 226, PESCOCO = 130;
+let META = null;
+const cache = new Map();
+function carregarTipo(tipo) {
+  if (!cache.has(tipo)) cache.set(tipo, fetch(`${BASE}${tipo}.svg`).then((r) => { if (!r.ok) throw new Error(`${tipo}: ${r.status}`); return r.text(); }));
+  return cache.get(tipo);
+}
+const tipoDe = (cao) => `${cao.porte}-${cao.pelo}`;
 
-// partes (caixa 240 x 240, cão sentado de frente, centro em x = 120)
-const P = {
-  corpo: "M96 128C88 146 74 172 74 196C74 216 92 226 120 226C148 226 166 216 166 196C166 172 152 146 144 128Z",
-  ancaE: "M56 204C56 184 72 174 88 178C104 182 110 200 106 214C102 226 86 228 72 226C60 224 56 216 56 204Z",
-  ancaD: "M184 204C184 184 168 174 152 178C136 182 130 200 134 214C138 226 154 228 168 226C180 224 184 216 184 204Z",
-  pernaE: "M98 186C98 177 118 177 118 186V219H98Z",
-  pernaD: "M122 186C122 177 142 177 142 186V219H122Z",
-  peito: "M120 132C136 140 142 160 136 180C132 192 126 200 120 202C114 200 108 192 104 180C98 160 104 140 120 132Z",
-  peitoLongo: "M120 130C140 138 146 160 140 182C138 190 134 186 130 194C127 200 124 198 120 204C116 198 113 200 110 194C106 186 102 190 100 182C94 160 100 138 120 130Z",
-  rabo: "M152 210C178 212 194 196 198 174",
-  raboLongo: "M150 210C172 216 192 206 200 184C203 176 200 168 196 166C196 182 186 196 168 200",
-  cabeca: "M120 46C150 46 170 64 171 90C172 116 150 134 120 134C90 134 68 116 69 90C70 64 90 46 120 46Z",
-  topete: "M106 50C107 40 114 38 117 46C119 36 127 36 128 46C132 39 139 42 135 52",
-  orelhaE: "M90 52C72 50 58 62 56 84C54 104 60 122 74 124C86 126 92 110 94 92C95 76 96 60 90 52Z",
-  orelhaD: "M150 52C168 50 182 62 184 84C186 104 180 122 166 124C154 126 148 110 146 92C145 76 144 60 150 52Z",
-  orelhaLongaE: "M90 52C72 50 56 62 54 86C53 100 55 112 58 120C60 126 64 122 67 128C70 134 74 126 78 131C84 130 90 112 94 92C95 76 96 60 90 52Z",
-  orelhaLongaD: "M150 52C168 50 184 62 186 86C187 100 185 112 182 120C180 126 176 122 173 128C170 134 166 126 162 131C156 130 150 112 146 92C145 76 144 60 150 52Z",
-  orelhaPeE: "M72 82C62 62 60 40 68 28C74 20 84 20 92 26C102 34 108 44 112 56Z",
-  orelhaPeD: "M168 82C178 62 180 40 172 28C166 20 156 20 148 26C138 34 132 44 128 56Z",
-  dentroPeE: "M80 66C74 54 72 42 76 34C82 32 90 38 98 48Z",
-  dentroPeD: "M160 66C166 54 168 42 164 34C158 32 150 38 142 48Z",
-  focinho: "M120 96C140 96 150 106 150 117C150 129 137 136 120 136C103 136 90 129 90 117C90 106 100 96 120 96Z",
-  nariz: "M108 103C108 96 132 96 132 103C132 109 126 113 120 113C114 113 108 109 108 103Z",
-  boca: "M120 113V119M106 120C111 127 118 125 120 119C122 125 129 127 134 120",
-  lingua: "M114 123C114 135 126 135 126 123C122 125 118 125 114 123Z",
-  sobE: "M92 77Q99 72 106 75",
-  sobD: "M148 77Q141 72 134 75",
-  coleira: "M95 130C109 139 131 139 145 130",
-  manchaOlho: "M86 72C94 62 112 66 112 82C112 96 98 102 90 96C82 90 80 80 86 72Z",
-  manchaCorpo: "M134 150C148 146 160 160 158 176C156 190 142 192 136 182C130 172 124 154 134 150Z",
-  manchaAnca: "M56 200C60 188 78 186 84 196C88 206 78 220 68 218C60 216 54 208 56 200Z",
-};
+// retículas das pelagens de duas tintas (ids usados no pata.css)
+function reticulas(defs) {
+  const ret = (id, fundo, r, passo = 9) => el("pattern", { id, width: passo, height: passo, patternUnits: "userSpaceOnUse", patternTransform: "rotate(30)" }, [
+    el("rect", { width: passo, height: passo, style: `fill:${fundo}` }),
+    el("circle", { cx: passo / 2, cy: passo / 2, r, style: "fill:var(--tinta)" }),
+  ]);
+  defs.append(
+    ret("ret-cinza", "var(--papel-3)", 3.1),
+    ret("ret-cinza-sombra", "var(--papel-3)", 3.9),
+    ret("ret-leve", "var(--papel-3)", 1.7),
+    ret("ret-choco", "var(--caramelo)", 3.4),
+    ret("ret-choco-sombra", "var(--caramelo)", 4.2),
+    ret("ret-choco-claro", "var(--caramelo)", 1.6),
+  );
+}
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function laco(defs) {
+  defs.append(el("symbol", { id: "laco", viewBox: "-30 -20 60 40", overflow: "visible" }, [
+    el("path", { d: "M0 0C-6-10-22-16-27-9C-31-3-27 9-17 10C-10 11-4 6 0 0ZM0 0C6-10 22-16 27-9C31-3 27 9 17 10C10 11 4 6 0 0Z", style: "fill:var(--caramelo)" }),
+    el("path", { d: "M-5 6L-11 19L-4 17ZM5 6L11 19L4 17Z", style: "fill:var(--caramelo)" }),
+    el("circle", { r: 6.5, style: "fill:var(--tinta)" }),
+  ]));
+}
 
-export function svgCao({
-  porte = "M", pelagem = "caramelo", orelhas = "caidas", pelo = "curto", estilo = "traco",
-  inicial = "", id = "cao", lingua = true,
-  cores = { tinta: "#201a24", papel: "#fbf7f0", destaque: "#cf8a45", lingua: "#d98272" },
-} = {}) {
-  const c = PELAGENS[pelagem] || PELAGENS.caramelo, pt = PORTES[porte] || PORTES.M;
-  const traco = estilo === "traco";
-  const T = cores.tinta, longo = pelo === "longo";
-  // no traço tudo tem contorno; no chapado as partes de trás ficam no tom de sombra
-  const linha = traco ? ` stroke="${T}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"`
-    : c.contorno ? ` stroke="${c.contorno}" stroke-width="2" stroke-linejoin="round"` : "";
-  const forma = (d, cor, extra = "") => `<path d="${d}" fill="${cor}"${linha}${extra}/>`;
-  const fundo = traco ? c.base : c.sombra;
-  const mancha = (d, clip) => (c.mancha ? `<path d="${d}" fill="${c.mancha}" clip-path="url(#${id}-${clip})"/>` : "");
-  const clip = (nome, d) => `<clipPath id="${id}-${nome}"><path d="${d}"/></clipPath>`;
+// o desenho do tipo vira um <symbol> único; topo, carteirinha e cenas usam <use>
+function montarSimbolo(defs, texto, meta) {
+  const fonte = new DOMParser().parseFromString(texto, "image/svg+xml").documentElement;
+  let simbolo = $("#cao-arte", defs);
+  if (!simbolo) { simbolo = el("symbol", { id: "cao-arte" }); defs.append(simbolo); }
+  simbolo.setAttribute("viewBox", fonte.getAttribute("viewBox"));
+  simbolo.replaceChildren(...[...fonte.children].map((n) => document.importNode(n, true)));
+  // manchas do malhado: entram acima da sombra e ficam presas à silhueta (o grupo .r-recorte já corta)
+  let corte = $("#cao-silhueta", defs);
+  if (!corte) { corte = el("clipPath", { id: "cao-silhueta" }, [el("use", { href: "#cao-base" })]); defs.append(corte); }
+  const manchas = el("g", { class: "r-mancha", style: "fill:var(--mancha)" }, (meta.manchas || []).map((d) => el("path", { d })));
+  const sombra = $(".r-sombra", simbolo), recorte = $(".r-recorte", simbolo);
+  if (sombra) sombra.after(manchas);
+  else if (recorte) recorte.prepend(manchas);
+}
 
-  const [sx, sy] = pt.corpo;
-  const desce = (CHAO - PESCOCO) * (1 - sy); // a cabeça acompanha o tamanho do corpo
-  const corpoT = `translate(120 ${CHAO}) scale(${sx} ${sy}) translate(-120 -${CHAO})`;
-  const cabecaT = `translate(0 ${desce}) translate(120 ${PESCOCO}) scale(${pt.cabeca}) translate(-120 -${PESCOCO})`;
-  const totalT = `translate(120 ${CHAO}) scale(${pt.total}) translate(-120 -${CHAO})`;
+// o cão com partes: corpo, cabeça e rabo recortados do mesmo símbolo
+function montarCao(caixa, meta, id) {
+  const [, , w, h] = meta.viewBox;
+  const svg = el("svg", { viewBox: meta.viewBox.join(" "), "aria-hidden": "true", focusable: "false" });
+  const recortes = [meta.cabeca?.poligono, meta.rabo?.poligono].filter(Boolean);
+  const defs = el("defs", {}, [el("clipPath", { id: `${id}-corpo` }, [el("path", { d: [`M-50 -50H${w + 50}V${h + 50}H-50Z`, ...recortes].join(" "), "clip-rule": "evenodd" })])]);
+  if (meta.cabeca) defs.append(el("clipPath", { id: `${id}-cabeca` }, [el("path", { d: meta.cabeca.poligono })]));
+  if (meta.rabo) defs.append(el("clipPath", { id: `${id}-rabo` }, [el("path", { d: meta.rabo.poligono })]));
+  const uso = (corte) => el("use", { href: "#cao-arte", width: w, height: h, "clip-path": `url(#${id}-${corte})` });
+  // o pescoço fica atrás do corpo e só aparece quando a cabeça inclina
+  const todo = el("g", { class: "cao-todo" });
+  if (meta.pescoco) {
+    const [cx, cy, rx, ry, papel] = meta.pescoco;
+    const cor = { claro: "--pelo-claro", sombra: "--pelo-sombra" }[papel] || "--pelo";
+    todo.append(el("ellipse", { class: "cao-pescoco", cx, cy, rx, ry, style: `fill:var(${cor})` }));
+  }
+  todo.append(el("g", { class: "cao-corpo" }, [uso("corpo")]));
+  if (meta.rabo) todo.append(el("g", { class: "cao-rabo" }, [uso("rabo")]));
+  if (meta.cabeca) todo.append(el("g", { class: "cao-cabeca" }, [uso("cabeca")]));
+  svg.append(defs, todo);
+  caixa.replaceChildren(svg);
+  const origem = (g, p) => { if (g && p) g.style.transformOrigin = `${p[0]}px ${p[1]}px`; };
+  origem($(".cao-cabeca", svg), meta.cabeca?.pivo);
+  origem($(".cao-rabo", svg), meta.rabo?.pivo);
+  origem(todo, [w / 2, h]);
+}
 
-  const orelhaE = orelhas === "pe" ? P.orelhaPeE : longo ? P.orelhaLongaE : P.orelhaE;
-  const orelhaD = orelhas === "pe" ? P.orelhaPeD : longo ? P.orelhaLongaD : P.orelhaD;
-  const orelhasAtras = orelhas === "pe";
-  const corOrelha = traco ? (c.mancha ? c.base : c.sombra) : c.sombra;
-  const dentro = orelhas === "pe" ? `<path d="${P.dentroPeE}" fill="${c.claro}" opacity="0.7"/>` : "";
-  const dentroD = orelhas === "pe" ? `<path d="${P.dentroPeD}" fill="${c.claro}" opacity="0.7"/>` : "";
-  const orelhasSvg = `<g class="cao-orelha cao-orelha-e">${forma(orelhaE, corOrelha)}${dentro}</g><g class="cao-orelha cao-orelha-d">${forma(orelhaD, c.mancha || corOrelha)}${dentroD}</g>`;
+// cena da jornada: cenário, o cão no lugar dele e a frente do cenário por cima
+function montarCena(caixa, cena, meta, tipo, copia) {
+  const [, , w, h] = meta.viewBox;
+  const escala = (cena.cao.altura * (META.portes[tipo.split("-")[0]] || 1)) / h;
+  const x = cena.cao.x - (w * escala) / 2, y = cena.cao.chao - h * escala;
+  const id = `cena-${cena.id}-${copia}`;
+  const img = (attrs = {}) => el("image", { href: `/pata/cenas/${cena.id}.svg`, width: 1000, height: 1000, ...attrs });
+  const svg = el("svg", { viewBox: "0 0 1000 1000", "aria-hidden": "true", focusable: "false" });
+  const filhos = [img()];
+  const grupo = el("g", { class: "cena-cao", transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(4)})` }, [el("use", { href: "#cao-arte", width: w, height: h })]);
+  if (cena.extra === "laco" && meta.laco) {
+    const [lx, ly, lr = 0, le = 2] = meta.laco;
+    grupo.append(el("use", { href: "#laco", x: lx - 30 * le, y: ly - 20 * le, width: 60 * le, height: 40 * le, transform: `rotate(${lr} ${lx} ${ly})` }));
+  }
+  filhos.push(grupo);
+  if (cena.frente) {
+    svg.append(el("defs", {}, [el("clipPath", { id }, [el("path", { d: cena.frente })])]));
+    filhos.push(img({ "clip-path": `url(#${id})` }));
+  }
+  svg.append(...filhos);
+  caixa.replaceChildren(svg);
+}
 
-  const olhoEscuro = pelagem === "preto";
-  const olho = (x) => `<circle cx="${x}" cy="90" r="7" fill="${T}"${olhoEscuro ? ` stroke="${cores.papel}" stroke-width="1.6"` : ""}/><circle cx="${x + 2.4}" cy="87.6" r="2.1" fill="#fff"/>`;
-  const placa = inicial
-    ? `<g class="cao-placa"><circle cx="120" cy="143" r="8.5" fill="${cores.destaque}"${traco ? ` stroke="${T}" stroke-width="2.4"` : ""}/><text x="120" y="146.4" text-anchor="middle" font-family="Bricolage Grotesque, system-ui, sans-serif" font-weight="800" font-size="9.5" fill="${cores.papel}">${esc(inicial.slice(0, 1).toUpperCase())}</text></g>`
-    : `<circle cx="120" cy="142" r="5" fill="${cores.destaque}"${traco ? ` stroke="${T}" stroke-width="2.2"` : ""}/>`;
+export async function iniciar({ cao, REDUZIR }) {
+  META = await fetch(`${BASE}caes.json`).then((r) => r.json());
+  const defs = $("[data-defs]");
+  reticulas(defs);
+  laco(defs);
+  const gsap = window.gsap;
+  const mexe = !REDUZIR && !!gsap;
+  let tipoAtual = null, metaAtual = null;
 
-  const raboSvg = longo
-    ? `<path d="${P.raboLongo}" fill="${fundo}"${linha}/>`
-    : (traco ? `<path d="${P.rabo}" fill="none" stroke="${T}" stroke-width="17" stroke-linecap="round"/>` : "") +
-      `<path d="${P.rabo}" fill="none" stroke="${fundo}" stroke-width="${traco ? 10.6 : 12}" stroke-linecap="round"/>`;
+  function cenas() {
+    const palco = $("[data-palco]");
+    if (palco && !palco.children.length) {
+      palco.append(...META.cenas.map((c, i) => { const d = document.createElement("div"); d.className = "palco-cena"; d.dataset.i = i; return d; }));
+    }
+    $$(".palco-cena").forEach((d) => montarCena(d, META.cenas[d.dataset.i], metaAtual, tipoAtual, `p${d.dataset.i}`));
+    $$("[data-cena-mini]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, tipoAtual, `m${i}`));
+    $$("[data-cena-foto]").forEach((d, i) => montarCena(d, META.cenas[i], metaAtual, tipoAtual, `f${i}`));
+  }
 
-  return `<svg class="cao" viewBox="0 0 240 240" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-<defs>${clip("cabeca", P.cabeca)}${clip("corpo", P.corpo)}${clip("anca", P.ancaE)}</defs>
-<ellipse class="cao-chao" cx="120" cy="${CHAO + 2}" rx="${70 * pt.total * sx}" ry="5" fill="${T}" opacity="0.1"/>
-<g transform="${totalT}">
-  <g class="cao-corpo" transform="${corpoT}">
-    <g class="cao-rabo">${raboSvg}</g>
-    ${forma(P.ancaE, fundo)}${mancha(P.manchaAnca, "anca")}${forma(P.ancaD, fundo)}
-    <ellipse cx="66" cy="222" rx="14" ry="6.5" fill="${c.claro}"${linha}/><ellipse cx="174" cy="222" rx="14" ry="6.5" fill="${c.claro}"${linha}/>
-    ${forma(P.corpo, c.base)}${mancha(P.manchaCorpo, "corpo")}
-    <path d="${longo ? P.peitoLongo : P.peito}" fill="${c.claro}"/>
-    ${forma(P.pernaE, c.base)}${forma(P.pernaD, c.base)}
-    ${traco ? "" : `<path d="M120 184V218" stroke="${c.sombra}" stroke-width="2.6" stroke-linecap="round"/>`}
-    <ellipse cx="108" cy="219" rx="13" ry="7.5" fill="${c.claro}"${linha}/><ellipse cx="132" cy="219" rx="13" ry="7.5" fill="${c.claro}"${linha}/>
-    <path d="M104 216v5M112 216v5M128 216v5M136 216v5" stroke="${traco ? T : c.sombra}" stroke-width="1.8" stroke-linecap="round"/>
-  </g>
-  <g class="cao-cabeca" transform="${cabecaT}">
-    <path class="cao-coleira" d="${P.coleira}" fill="none" stroke="${T}" stroke-width="6" stroke-linecap="round"/>
-    ${placa}
-    ${orelhasAtras ? orelhasSvg : ""}
-    ${forma(P.cabeca, c.base)}${mancha(P.manchaOlho, "cabeca")}
-    ${longo ? `<path d="${P.topete}" fill="none" stroke="${traco ? T : c.sombra}" stroke-width="${traco ? 3 : 3.4}" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
-    ${forma(P.focinho, c.claro)}
-    ${lingua ? `<path d="${P.lingua}" fill="${cores.lingua}"${traco ? ` stroke="${T}" stroke-width="2.4" stroke-linejoin="round"` : ""}/>` : ""}
-    <path d="${P.boca}" fill="none" stroke="${T}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="${P.nariz}" fill="${T}"/>
-    <g class="cao-olhos">${olho(100)}${olho(140)}</g>
-    <path class="cao-sobrancelhas" d="${P.sobE}${P.sobD.replace("M", " M")}" fill="none" stroke="${T}" stroke-width="2.6" stroke-linecap="round"/>
-    ${orelhasAtras ? "" : orelhasSvg}
-  </g>
-</g>
-</svg>`;
+  // vida do cão do topo: respira, pisca e abana o rabo
+  let vivos = [];
+  function vida() {
+    vivos.forEach((t) => t.kill());
+    vivos = [];
+    const svg = $("[data-cao-topo] svg");
+    if (!mexe || !svg) return;
+    vivos.push(gsap.to($(".cao-todo", svg), { scaleY: 1.012, scaleX: 0.996, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+    const rabo = $(".cao-rabo", svg);
+    if (rabo) vivos.push(gsap.fromTo(rabo, { rotation: -6 }, { rotation: 8, duration: 0.24, ease: "sine.inOut", yoyo: true, repeat: -1 }));
+    const piscar = () => {
+      const olhos = $$("#cao-arte .r-olho");
+      olhos.forEach((o) => { o.style.transformBox = "fill-box"; o.style.transformOrigin = "center"; });
+      if (olhos.length) gsap.timeline().to(olhos, { scaleY: 0.1, duration: 0.07, ease: "power1.in" }).to(olhos, { scaleY: 1, duration: 0.13, ease: "power1.out" });
+      vivos.push(gsap.delayedCall(2.4 + Math.random() * 3.2, piscar));
+    };
+    vivos.push(gsap.delayedCall(1.4, piscar));
+  }
+
+  async function trocarTipo(tipo) {
+    if (tipo === tipoAtual) return false;
+    const meta = META.tipos[tipo];
+    const texto = await carregarTipo(tipo);
+    tipoAtual = tipo; metaAtual = meta;
+    montarSimbolo(defs, texto, meta);
+    const topo = $("[data-cao-topo]"), carteira = $("[data-cao-carteira]");
+    if (topo) montarCao(topo, meta, "topo");
+    if (carteira) montarCao(carteira, meta, "carteira");
+    cenas();
+    vida();
+    return true;
+  }
+
+  function pulo(caixa = $("[data-cao-topo]")) {
+    const todo = caixa && $(".cao-todo", caixa);
+    if (!mexe || !todo) return;
+    gsap.timeline({ overwrite: false })
+      .to(todo, { y: -26, duration: 0.2, ease: "power2.out" })
+      .to(todo, { y: 0, duration: 0.2, ease: "power2.in" })
+      .fromTo(todo, { scaleX: 1.05 }, { scaleX: 1, duration: 0.35, ease: "elastic.out(1, 0.5)" });
+  }
+
+  let inclinado = 0;
+  function digitando() {
+    const cabeca = $("[data-cao-topo] .cao-cabeca");
+    if (!mexe || !cabeca) return;
+    gsap.to(cabeca, { rotation: -7, duration: 0.35, ease: "power2.out", overwrite: true });
+    clearTimeout(inclinado);
+    inclinado = setTimeout(() => gsap.to(cabeca, { rotation: 0, duration: 0.7, ease: "elastic.out(1, 0.45)", overwrite: true }), 900);
+  }
+
+  async function atualizar(estado, { pular } = {}) {
+    $$(".cao, .palco, .etapa-cena, .zap-msg .foto").forEach((c) => { c.classList.add("cao"); c.dataset.pelagem = estado.pelagem; });
+    const trocou = await trocarTipo(tipoDe(estado));
+    if (pular || trocou) pulo();
+  }
+
+  // jornada: a cena do palco acompanha a etapa que está no meio da tela
+  const palco = $("[data-palco]");
+  const etapas = $$("[data-etapa]");
+  let atual = -1;
+  function mostrar(i) {
+    if (i === atual || !palco) return;
+    const antes = atual;
+    atual = i;
+    const cenasEl = $$(".palco-cena", palco);
+    cenasEl.forEach((c, k) => c.classList.toggle("ativa", k === i));
+    etapas.forEach((e, k) => e.classList.toggle("ativa", k === i));
+    if (!mexe || antes < 0) return;
+    const entra = cenasEl[i];
+    gsap.fromTo(entra, { clipPath: i > antes ? "inset(100% 0% 0% 0%)" : "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.75, ease: "expo.out" });
+    gsap.fromTo($(".cena-cao", entra), { y: -70 }, { y: 0, duration: 0.7, ease: "bounce.out", delay: 0.15, clearProps: "transform" });
+  }
+  if (palco && etapas.length) {
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) mostrar(Number(e.target.dataset.etapa)); }, { rootMargin: "-45% 0px -45% 0px" });
+    etapas.forEach((e) => io.observe(e));
+  }
+
+  await atualizar(cao);
+  mostrar(0);
+  return { atualizar, digitando, pulo };
 }
