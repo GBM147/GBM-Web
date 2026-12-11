@@ -417,6 +417,11 @@ main > .final { padding-block: clamp(96px, 16vw, 168px); text-align: center; bac
   transition: opacity 0.18s, transform 0.4s var(--mola);
 }
 .balao.ativo { opacity: 1; transform: translate3d(var(--x, -999px), var(--y, 0px), 0) scale(1); }
+/* o balão anda junto com o cão (sem atraso no pulo); só o surgir tem mola */
+@supports (translate: 0) {
+  .balao { transform: none; translate: var(--x, -999px) var(--y, 0px); scale: 0.5; transition: opacity 0.18s, scale 0.4s var(--mola); }
+  .balao.ativo { transform: none; scale: 1; }
+}
 .mascote-pausa {
   position: fixed; left: 0; top: 0; z-index: 42;
   width: var(--w, 64px); height: var(--h, 110px); padding: 0;
