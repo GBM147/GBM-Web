@@ -70,8 +70,8 @@ Os cães e as cenas foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0,
    ```bash
    python3 art/pata/vetor.py cao /tmp/caes/<raça>-11.png <raça> --previa /tmp/caes/previa.png
    ```
-   O programa lista cada cor achada e o papel que ela ganhou (pelo, sombra, cinza, claro, língua ou tinta). Se uma cor cair no papel errado, corrija com `--mapa "#66372d=sombra"`. A prévia mostra as cores separadas, a cabeça (vermelho), o rabo (azul), o pescoço (verde) e os olhos.
-6. **Pôr no site:** acrescente a raça em `NEGOCIO.racas` (`pata.js`), com `desenho` igual ao nome do arquivo, o `porte`, o `pelo` e as `pelagens`. A primeira pelagem da lista é a que aparece ao escolher a raça.
+   O programa lista cada cor achada e o papel que ela ganhou (pelo, sombra, cinza, claro, língua ou tinta). Se uma cor cair no papel errado, corrija com `--mapa "#66372d=sombra"` e, quando acertar, guarde a correção em `partes.json`, no campo `mapa`, para a próxima vetorização sair igual. A prévia mostra as cores separadas, a cabeça (vermelho), o rabo (azul), o pescoço (verde) e os olhos.
+6. **Pôr no site:** acrescente a raça em `NEGOCIO.racas` (`pata.js`), com `desenho` igual ao nome do arquivo, o `porte`, o `pelo` e as `pelagens`. A primeira pelagem da lista é a que aparece ao escolher a raça. A pelagem `natural` mostra o desenho com as cores dele mesmo; nesse caso, a raça leva `natural: [nome, amostra]`, por exemplo `["preto e caramelo", "preto-caramelo"]`.
 7. **Cenas da jornada:** `python3 art/pata/vetor.py cena /tmp/cenas/banho-11.png banho`, depois, em `caes/caes.json` → `cenas`:
    - `arte: true` quando o cenário existe;
    - `cao.x` e `cao.chao`: o centro dos pés, numa cena de 1000 × 1000;
