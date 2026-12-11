@@ -19,7 +19,7 @@ Pasta: `public/pata/`. O visitante conta quem é o cão (nome, raça e pelagem; 
 | `cao.js` | monta o cão por partes e anima | não |
 | `caes/<raça>.svg` | um desenho por raça; só carrega quando a raça é escolhida | só com raça nova |
 | `caes/caes.json` | partes que se mexem, tamanho por porte e posição do cão em cada cena | só com desenho novo |
-| `cenas/<id>.svg` | os cenários da jornada | só com desenho novo |
+| `cenas/<id>.svg` | os cenários da jornada; ainda não existem, e a jornada mostra só o cão | opcional |
 
 ## O que trocar
 
@@ -46,7 +46,7 @@ Pasta: `public/pata/`. O visitante conta quem é o cão (nome, raça e pelagem; 
 
 ## Raça nova (grátis, gerada na máquina)
 
-Os cães e as cenas foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comercial liberado. Depois foram vetorizados. O passo a passo da instalação está em `art/pata/LEIA.md`.
+Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comercial liberado. Depois foram vetorizados. O passo a passo da instalação está em `art/pata/LEIA.md`.
 
 1. **Prompt:** crie `art/pata/prompts/caes/<raça>.txt` só com a raça (porte, pelo, orelhas, rabo, cores). Use as cores do estilo: caramelo, caramelo escuro, creme, cinza quente e a tinta.
    - Descreva o que só aquela raça tem: corpo comprido e pernas curtas, franja e barba, orelhas em pé.
@@ -78,7 +78,7 @@ Os cães e as cenas foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0,
    ```
    O programa lista cada cor achada e o papel que ela ganhou (pelo, sombra, cinza, claro, língua ou tinta). Se uma cor cair no papel errado, corrija com `--mapa "#66372d=sombra"` e, quando acertar, guarde a correção em `partes.json`, no campo `mapa`, para a próxima vetorização sair igual. A prévia mostra as cores separadas, a cabeça (vermelho), o rabo (azul), o pescoço (verde) e os olhos.
 6. **Pôr no site:** acrescente a raça em `NEGOCIO.racas` (`pata.js`), com `desenho` igual ao nome do arquivo, o `porte`, o `pelo` e as `pelagens`. A primeira pelagem da lista é a que aparece ao escolher a raça. A pelagem `natural` mostra o desenho com as cores dele mesmo; nesse caso, a raça leva `natural: [nome, amostra]`, por exemplo `["preto e caramelo", "preto-caramelo"]`.
-7. **Cenas da jornada:** `python3 art/pata/vetor.py cena /tmp/cenas/banho-11.png banho`, depois, em `caes/caes.json` → `cenas`:
+7. **Cenas da jornada** (opcional; hoje nenhuma tem arte e a jornada mostra o cão sozinho no palco; os prompts das 6 cenas já estão em `art/pata/prompts/cenas/`): `python3 art/pata/vetor.py cena /tmp/cenas/banho-11.png banho`, depois, em `caes/caes.json` → `cenas`:
    - `arte: true` quando o cenário existe;
    - `cao.x` e `cao.chao`: o centro dos pés, numa cena de 1000 × 1000;
    - `cao.altura`: a altura do cão grande; o pequeno e o médio saem proporcionais (`portes`);
