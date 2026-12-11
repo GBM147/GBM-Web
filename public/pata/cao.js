@@ -97,12 +97,13 @@ function montarCena(caixa, cena, meta, tipo, copia) {
   const img = (attrs = {}) => el("image", { href: `/pata/cenas/${cena.id}.svg`, width: 1000, height: 1000, ...attrs });
   const svg = el("svg", { viewBox: "0 0 1000 1000", "aria-hidden": "true", focusable: "false" });
   const filhos = [img()];
-  const grupo = el("g", { class: "cena-cao", transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(4)})` }, [el("use", { href: "#cao-arte", width: w, height: h })]);
+  // o lugar do cão fica no grupo de fora; o de dentro (.cena-cao) é o que pula
+  const grupo = el("g", { class: "cena-cao" }, [el("use", { href: "#cao-arte", width: w, height: h })]);
   if (cena.extra === "laco" && meta.laco) {
     const [lx, ly, lr = 0, le = 2] = meta.laco;
     grupo.append(el("use", { href: "#laco", x: lx - 30 * le, y: ly - 20 * le, width: 60 * le, height: 40 * le, transform: `rotate(${lr} ${lx} ${ly})` }));
   }
-  filhos.push(grupo);
+  filhos.push(el("g", { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${escala.toFixed(4)})` }, [grupo]));
   if (cena.frente) {
     svg.append(el("defs", {}, [el("clipPath", { id }, [el("path", { d: cena.frente })])]));
     filhos.push(img({ "clip-path": `url(#${id})` }));
@@ -182,7 +183,7 @@ export async function iniciar({ cao, REDUZIR }) {
   }
 
   async function atualizar(estado, { pular } = {}) {
-    $$(".cao, .palco, .etapa-cena, .zap-msg .foto").forEach((c) => { c.classList.add("cao"); c.dataset.pelagem = estado.pelagem; });
+    $$(".cao, .palco, .etapa-cena, .zap-msg .foto").forEach((c) => { c.classList.add("cao"); c.dataset.pelagem = estado.pelagem; c.dataset.porte = estado.porte; });
     const trocou = await trocarTipo(tipoDe(estado));
     if (pular || trocou) pulo();
   }

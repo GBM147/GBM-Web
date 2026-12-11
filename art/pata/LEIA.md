@@ -1,12 +1,58 @@
-# Mascote Paçoca (Pata Club)
+# Desenhos do Pata Club
 
-Ferramentas usadas para criar o filhote do site `public/pata/`. Nada aqui vai para o ar.
+Ferramentas que criam os desenhos de `public/pata/`, os cães e as cenas da jornada. Nada aqui vai para o ar; o site só recebe os SVGs prontos.
 
-1. `flux2.py`: imagens-chave grátis (FLUX.2 no Hugging Face). `prompts/perto.txt` (cão sentado perto) e `prompts/longe.txt` (mesmo cão longe, com `--ref`).
-2. `ltx.py`: vídeos grátis (LTX-2.3 no Hugging Face). Entrada com primeiro e último quadro; cenas extras com o mesmo quadro no começo e no fim, em fundo verde.
-3. `recorte.py`:
-   - `verde ULTIMO.png`: recorta o cão do último quadro (BiRefNet) e monta a foto em fundo verde que gera as cenas extras.
-   - `entrada VIDEO.mp4 alfa.png`: vídeo do cartão, capas e quintal vazio.
-   - `clipe VIDEO.mp4 NOME x0,y0,x1,y1 [--loop]`: chave de cor, cor em cima e transparência embaixo, AV1 + HEVC, e atualiza `public/pata/video/mascote.json`.
+## Gerador local (grátis, sem internet depois de instalado)
 
-O token do Hugging Face fica salvo no ambiente e entra pelo proxy; os scripts mandam um token de mentira.
+- **Modelo:** FLUX.2 klein 4B, da Black Forest Labs, licença Apache 2.0, com uso comercial liberado.
+- **Programa:** stable-diffusion.cpp, só com o processador.
+- **Tempo:** com 4 núcleos, cada imagem de 1024 × 1024 leva de 3 a 6 minutos.
+
+### Instalação, uma vez por máquina
+
+A pasta `GERADOR` fica fora do repositório, com uns 9 GB.
+
+1. Compile o programa:
+   ```bash
+   git clone --recursive https://github.com/leejet/stable-diffusion.cpp $GERADOR/sd
+   cmake -S $GERADOR/sd -B $GERADOR/sd/build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON
+   cmake --build $GERADOR/sd/build -j --config Release
+   ```
+2. Baixe os pesos para `$GERADOR/modelos/`:
+
+   | Arquivo | Origem no Hugging Face |
+   |---|---|
+   | `flux-2-klein-4b-Q8_0.gguf` | `leejet/FLUX.2-klein-4B-GGUF` |
+   | `Qwen3-4B-Q8_0.gguf` | `unsloth/Qwen3-4B-GGUF` |
+   | `flux2-vae.safetensors` | `Comfy-Org/flux2-klein-4B`, em `split_files/vae/` |
+
+### Uso
+
+```bash
+GERADOR=/caminho python3 art/pata/local.py SAIDA.png prompt.txt+estilo.txt [--ref referencia.png] [--seed 7]
+```
+
+- **Prompts:** ficam em `prompts/caes/` e `prompts/cenas/`. Os arquivos ligados por `+` viram um prompt só.
+- **`--ref`:** usa outro desenho como referência, para manter o traço. Os outros 5 cães usam o vira-lata caramelo, e o `ref.txt` vai na frente do prompt.
+
+## Vetorização
+
+`vetor.py` transforma o PNG em SVG leve, separado por papel de cor. Veja o passo a passo em `modelos/pet-shop.md`.
+
+- **Cão:** `python3 art/pata/vetor.py cao ENTRADA.png M-curto --previa previa.png`
+  - grava `public/pata/caes/M-curto.svg`;
+  - atualiza `caes.json`;
+  - as partes que se mexem saem de `partes.json`.
+- **Cena:** `python3 art/pata/vetor.py cena ENTRADA.png banho` grava `public/pata/cenas/banho.svg`.
+
+## Versão anterior (mascote em vídeo, fora do site)
+
+Ficaram as ferramentas do Paçoca em vídeo. Elas usam o Hugging Face ZeroGPU, que tem cota diária:
+
+| Ferramenta | O que faz |
+|---|---|
+| `flux2.py` | imagens-chave |
+| `ltx.py` e `wan.py` | vídeos |
+| `recorte.py` e `placa.py` | recorte e fundo |
+
+O token fica salvo no ambiente e entra pelo proxy.

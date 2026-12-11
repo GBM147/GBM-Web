@@ -36,7 +36,7 @@ export const NEGOCIO = {
     { cena: "secagem", hora: "09:45", titulo: "Secagem sem gaiola", texto: "Toalha e secador em temperatura baixa, com pausas se precisar.", preco: ["Secagem", "incluída"], msg: (n) => `Secando com calma. Falta pouco para ${n} ir para a tosa.` },
     { cena: "tosa", hora: "10:05", titulo: "Tosa e unhas", texto: "Higiênica ou na tesoura, do jeito que você pedir. Unhas cortadas e lixadas.", preco: ["Tosa higiênica", "+ R$ 20"], msg: (n) => `Tosa feita e unhas cortadas. Olha como ${n} ficou!` },
     { cena: "laco", hora: "10:20", titulo: "Laço e perfume", texto: "Colônia suave, que não incomoda o focinho, e um lacinho para a foto.", preco: ["Laço e perfume", "incluídos"], msg: (n) => `Lacinho e perfume: agora é só foto. ${n} adorou!` },
-    { cena: "casa", hora: "10:40", titulo: "De volta para casa", texto: "Avisamos 15 minutos antes de chegar, e ele volta com petisco na mochila.", preco: ["Total do dia", "{total}"], msg: (n) => `Chegamos! ${n} está no portão esperando você.` },
+    { cena: "casa", hora: "10:40", titulo: "De volta para casa", texto: "Avisamos 15 minutos antes de chegar. Na mochila vai um petisco para a volta.", preco: ["Total do dia", "{total}"], msg: (n) => `Chegamos! ${n} está no portão esperando você.` },
   ],
 };
 
@@ -78,7 +78,9 @@ function ajustarGigante() {
   gigante.style.fontSize = "";
   const base = parseFloat(getComputedStyle(gigante).fontSize);
   gigante.style.fontSize = "100px";
-  const largura = gigante.scrollWidth;
+  gigante.style.width = "max-content";
+  const largura = gigante.getBoundingClientRect().width;
+  gigante.style.width = "";
   const cabe = (caixa / largura) * 100 * 0.98;
   gigante.style.fontSize = `${Math.min(base, cabe)}px`;
 }

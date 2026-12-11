@@ -412,7 +412,7 @@ def cena(args):
 
 
 def gravar_json(caminho, dados):
-    texto = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
+    texto = json.dumps(dados, ensure_ascii=False, separators=(",", ":"), default=lambda o: o.item())
     open(caminho, "w").write(texto + "\n")
 
 
