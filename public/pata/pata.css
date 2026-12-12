@@ -264,9 +264,9 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .cao[data-desenho="pinscher"][data-pelagem="caramelo"] { --pelo-claro: var(--pelo); }
 .cao[data-desenho="spitz"][data-pelagem="preto"] { --pelo-claro: color-mix(in srgb, var(--tinta) 71%, var(--papel)); }
 
-#cao-arte .r-olho { transform-box: fill-box; transform-origin: 50% 55%; }
-#cao-arte.piscando .r-olho { animation: piscar 0.22s ease-in-out; }
-@keyframes piscar { 0%, 100% { transform: scaleY(1); } 40%, 60% { transform: scaleY(0.1); } }
+/* olhos e língua de cada cópia: as cenas mexem nas variáveis, que atravessam o <use> (--olho-y aperta ou fecha o olho, --pisca é a piscada, --olhar vira, --ofego estica a língua) */
+#cao-arte .r-olho { transform-box: fill-box; transform-origin: 50% 55%; scale: 1 calc(var(--olho-y, 1) * var(--pisca, 1)); translate: var(--olhar, 0px) 0px; }
+#cao-arte .r-lingua { transform-box: fill-box; transform-origin: 50% 0%; scale: 1 var(--ofego, 1); rotate: var(--lingua-giro, 0deg); }
 
 /* jornada */
 .jornada { padding-top: clamp(72px, 8vw, 112px); }
@@ -276,6 +276,17 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .etapa { display: grid; gap: 12px; }
 .etapa-cena { margin: 0 0 8px; border-radius: var(--raio); background: var(--papel-2); aspect-ratio: 1; overflow: hidden; }
 .etapa-cena svg, .palco svg { width: 100%; height: 100%; display: block; }
+/* cenários da jornada (cenas.js): tinta, caramelo, papel e retícula, com contorno de tinta */
+.cena-arte .t { fill: var(--tinta); }
+.cena-arte .c { fill: var(--caramelo); }
+.cena-arte .cs { fill: var(--caramelo-forte); }
+.cena-arte .l { fill: var(--papel-3); }
+.cena-arte .p2 { fill: var(--papel-2); }
+.cena-arte .r { fill: url(#ret-leve); }
+.cena-arte .rc { fill: url(#ret-choco-claro); }
+.cena-arte .pe { fill: var(--pelo); }
+.cena-arte .n { fill: none; }
+.cena-arte .o { stroke: var(--tinta); stroke-width: 8; stroke-linejoin: round; stroke-linecap: round; }
 .palco-cena { position: absolute; inset: 0; visibility: hidden; }
 .palco-cena.ativa { visibility: visible; z-index: 1; }
 .etapa-hora { font-size: 15px; font-weight: 700; color: var(--suave); }

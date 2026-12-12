@@ -10,7 +10,7 @@ Cena da jornada (vira public/pata/cenas/<ID>.svg, 1000 x 1000):
 O cão precisa estar sobre fundo liso de cor bem diferente da dele (o estilo pede azul-claro).
 Cada forma ganha um papel (pelo, sombra, claro, língua, tinta, olho, brilho) e o site pinta
 cada papel com uma variável CSS: é assim que a pelagem muda sem desenho novo.
-Cabeça, rabo, pescoço e laço vêm de art/pata/partes.json, em pixels da imagem de entrada;
+Cabeça, orelhas, rabo, pescoço e laço vêm de art/pata/partes.json, em pixels da imagem de entrada;
 sem isso, o script chuta uma cabeça pela altura dos olhos e não recorta o rabo.
 """
 import argparse
@@ -400,6 +400,24 @@ def cao(args):
         if partes.get("base_rabo"):
             cx, cy, rx, ry, *papel = partes["base_rabo"]
             meta["rabo"]["base"] = [round(cx - ox), round(cy - oy), rx, ry] + papel
+    # orelhas: [esquerda, direita], cada uma com polígono, pivô na raiz e "base" (o pelo que aparece embaixo
+    # quando ela mexe); "caida" escolhe a mola (orelha caída balança mais; em pé, só treme)
+    if partes.get("orelhas"):
+        meta["orelhas"] = [{
+            "poligono": poligono(o["poligono"], ox, oy),
+            "pivo": [round(o["pivo"][0] - ox), round(o["pivo"][1] - oy)],
+            "base": poligono(o["base"], ox, oy),
+            "papel": o.get("papel", "sombra"),
+            "caida": bool(o.get("caida", True)),
+        } for o in partes["orelhas"]]
+    # patas da frente: [esquerda, direita], do cotovelo ao chão; pivô no meio do corte de cima e "pe" no meio do pulso
+    # (ali o pé se separa do antebraço: quando a pata vem para a frente, o antebraço encurta e o pé fica do tamanho dele)
+    if partes.get("patas"):
+        meta["patas"] = [{
+            "poligono": poligono(p["poligono"], ox, oy),
+            "pivo": [round(p["pivo"][0] - ox), round(p["pivo"][1] - oy)],
+            "pe": [round(p["pe"][0] - ox), round(p["pe"][1] - oy)],
+        } for p in partes["patas"]]
     if partes.get("pescoco"):
         cx, cy, rx, ry, *papel = partes["pescoco"]
         meta["pescoco"] = [round(cx - ox), round(cy - oy), rx, ry] + papel
@@ -434,6 +452,9 @@ def cao(args):
         cv2.polylines(prev, [np.array(cabeca, np.int32)], True, (0, 0, 255), 2)
         if partes.get("rabo"):
             cv2.polylines(prev, [np.array(partes["rabo"], np.int32)], True, (255, 0, 0), 2)
+        for o in partes.get("orelhas", []):
+            cv2.polylines(prev, [np.array(o["poligono"], np.int32)], True, (0, 160, 0), 2)
+            cv2.circle(prev, (int(o["pivo"][0]), int(o["pivo"][1])), 5, (0, 160, 0), -1)
         cv2.circle(prev, (int(pivo[0]), int(pivo[1])), 6, (0, 0, 255), -1)
         cx, cy, rx, ry = meta["pescoco"][:4]
         cv2.ellipse(prev, (int(cx + ox), int(cy + oy)), (int(rx), int(ry)), 0, 0, 360, (0, 160, 0), 2)
