@@ -49,7 +49,8 @@ GERADOR=/caminho python3 art/pata/local.py SAIDA.png prompt.txt+estilo.txt [--re
 - **Cão:** `python3 art/pata/vetor.py cao ENTRADA.png shih-tzu --previa previa.png [--mapa "#66372d=sombra"]`
   - grava `public/pata/caes/shih-tzu.svg`;
   - atualiza `caes.json`;
-  - as partes que se mexem e os consertos (`pintar`) saem de `partes.json`.
+  - as partes que se mexem (cabeça, orelhas, rabo, pescoço) e os consertos (`pintar`) saem de `partes.json`;
+  - cada orelha tem polígono, pivô na raiz, o pelo de baixo (`base` e `papel`) e o tipo (`caida`). O passo a passo está em `modelos/pet-shop.md`.
 - **Cena:** `python3 art/pata/vetor.py cena ENTRADA.png banho` grava `public/pata/cenas/banho.svg`.
 
 ## Versão anterior (mascote em vídeo, fora do site)

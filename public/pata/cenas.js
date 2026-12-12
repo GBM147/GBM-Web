@@ -357,7 +357,8 @@ export const CENAS = {
     },
     noCao(g) {
       const m = medir(g);
-      const molhado = `<rect class="b-molhado" x="-60" y="-60" width="${m.W + 120}" height="${m.H + 120}" style="fill:var(--tinta);opacity:.2"/>`;
+      // pelo molhado fica mais escuro e saturado (multiplica pela sombra do próprio pelo), não cinza
+      const molhado = `<rect class="b-molhado" x="-60" y="-60" width="${m.W + 120}" height="${m.H + 120}" style="fill:var(--pelo-sombra);opacity:.6;mix-blend-mode:multiply"/>`;
       // espuma no alto da cabeça, um pouco para dentro do contorno
       const bolhas = angulos(195, 345, 15).map((ang) => pontoEm(g, "cabeca", ang)).filter(Boolean).map((p, i) => {
         const dx = p.x - m.px, dy = p.y - m.cy, d = Math.hypot(dx, dy) || 1;
@@ -665,9 +666,11 @@ export const CENAS = {
       </g>
       ${sombra(g)}`,
     noCao(g) {
-      const m = medir(g), inc = Math.tan(20 * RAD) * (m.H + 120), larg = m.W * 0.16;
-      // faixa de brilho inclinada, fora do cão à esquerda (a animação a faz atravessar o pelo)
-      const reflexo = `<g class="l-reflexo" style="opacity:0"><path d="M${f1(-40)} -60H${f1(larg - 40)}L${f1(larg - 40 - inc)} ${m.H + 60}H${f1(-40 - inc)}Z" style="fill:#fff;opacity:.42"/></g>`;
+      const m = medir(g), inc = Math.tan(20 * RAD) * (m.H + 120);
+      // dois fios de brilho inclinados, fora do cão à esquerda (a animação os faz atravessar o pelo).
+      // Luz suave (soft-light): clareia o pelo sem lavar os olhos nem acinzentar as partes escuras.
+      const faixa = (x, larg) => `<path d="M${f1(x)} -60H${f1(x + larg)}L${f1(x + larg - inc)} ${m.H + 60}H${f1(x - inc)}Z"/>`;
+      const reflexo = `<g class="l-reflexo" style="opacity:0"><g style="fill:#fff;opacity:.85;mix-blend-mode:soft-light">${faixa(-40 - m.W * 0.1, m.W * 0.1)}${faixa(-40 - m.W * 0.17, m.W * 0.035)}</g></g>`;
       return { peleCabeca: reflexo, peleCorpo: reflexo, peleOrelha: reflexo };
     },
     frente(g) {
