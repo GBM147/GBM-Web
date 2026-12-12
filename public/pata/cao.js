@@ -70,7 +70,8 @@ const cor = (papel) => `var(${COR[papel] || "--pelo"})`;
 // Vale para o cão do topo, a carteirinha, o final e as cenas da jornada.
 function boneco(meta, id) {
   const [, , w, h] = meta.viewBox;
-  const recortes = [meta.cabeca?.poligono, meta.rabo?.poligono].filter(Boolean);
+  const patas = meta.patas || [];
+  const recortes = [meta.cabeca?.poligono, meta.rabo?.poligono, ...patas.map((p) => p.poligono)].filter(Boolean);
   const orelhas = meta.cabeca ? meta.orelhas || [] : [];
   const defs = [el("clipPath", { id: `${id}-corpo` }, [el("path", { d: [`M-50 -50H${w + 50}V${h + 50}H-50Z`, ...recortes].join(" "), "clip-rule": "evenodd" })])];
   // cabeça, orelhas e rabo usam máscara com uma folga de 2 px por cima do que fica atrás: sem a folga, a emenda vira um fio claro.
@@ -82,6 +83,15 @@ function boneco(meta, id) {
   if (meta.cabeca) defs.push(mascara("cabeca", meta.cabeca.poligono, orelhas.map((o) => o.poligono)));
   if (meta.rabo) defs.push(mascara("rabo", meta.rabo.poligono));
   orelhas.forEach((o, i) => defs.push(mascara(`orelha${i}`, o.poligono), el("clipPath", { id: `${id}-orelha${i}-corte` }, [el("path", { d: o.poligono })])));
+  // patas da frente: antebraço e pé em peças separadas (o pé se solta no pulso), com a mesma folga por cima do corpo
+  patas.forEach((p, i) => {
+    const y = p.pe[1];
+    defs.push(
+      mascara(`pata${i}`, p.poligono, [`M-50 ${y + 1}H${w + 50}V${h + 50}H-50Z`]),
+      mascara(`pe${i}`, p.poligono, [`M-50 -50H${w + 50}V${y - 1}H-50Z`]),
+      el("clipPath", { id: `${id}-pata${i}-corte` }, [el("path", { d: p.poligono })]),
+    );
+  });
   const uso = (corte) => el("use", { href: "#cao-arte", width: w, height: h, [corte === "corpo" ? "clip-path" : "mask"]: `url(#${id}-${corte})` });
   const todo = el("g", { class: "cao-todo" });
   // pescoço e base do rabo ficam atrás do corpo e só aparecem quando a cabeça inclina ou o rabo abana
@@ -103,6 +113,19 @@ function boneco(meta, id) {
   if (meta.rabo?.base) fundo("cao-rabo-base", meta.rabo.base);
   todo.append(el("g", { class: "cao-corpo" }, [uso("corpo")]));
   if (meta.rabo) todo.append(el("g", { class: "cao-rabo" }, [uso("rabo")]));
+  // atrás de cada pata, a barriga e a coxa na sombra (até o pulso; abaixo dele, o chão): só aparecem quando a pata sai do lugar
+  patas.forEach((p, i) => {
+    const pts = p.poligono.replace(/[MZ]/g, "").split("L").map((s) => s.trim().split(/\s+/).map(Number));
+    const y0 = p.pivo[1] - 4, y1 = p.pe[1], xs = pts.filter((q) => q[1] <= y1).map((q) => q[0]);
+    const xa = Math.min(...xs) - 4, xb = Math.max(...xs) + 4, rr = Math.min((xb - xa) * 0.4, (y1 - y0) / 2);
+    const d = `M${xa} ${y0}H${xb}V${y1 - rr}Q${xb} ${y1} ${xb - rr} ${y1}H${xa + rr}Q${xa} ${y1} ${xa} ${y1 - rr}Z`;
+    todo.append(el("g", { "clip-path": `url(#${id}-pata${i}-corte)` }, [el("path", { class: "cao-pata-base", d, "clip-path": "url(#cao-silhueta)", style: "fill:var(--pelo-sombra)" })]));
+  });
+  // o pé fica fora do antebraço (irmão, não filho): assim ele não entorta quando o antebraço encurta
+  patas.forEach((p, i) => todo.append(
+    el("g", { class: "cao-pata", "data-lado": i, "data-pivo": p.pivo.join(" "), "data-pe": p.pe.join(" ") }, [uso(`pata${i}`)]),
+    el("g", { class: "cao-pe", "data-lado": i }, [uso(`pe${i}`)]),
+  ));
   if (meta.cabeca) {
     // embaixo de cada orelha, o pelo da lateral da cabeça: preso à silhueta e ao corte da orelha, só aparece quando ela mexe
     const bases = orelhas.map((o, i) => el("g", { "clip-path": `url(#${id}-orelha${i}-corte)` }, [
@@ -223,7 +246,8 @@ function criarMolas(gsap) {
         const v = m.vento * (1 + 0.45 * rajada(tempo, o.caida ? 1 : 1.6)) * g * m.lado;
         const fx = -ax * o.k + v, fy = -ay * o.k - Math.abs(v) * (o.caida ? 0.35 : 0);
         const w0 = o.caida ? 2.6 * 2 * Math.PI : 8 * 2 * Math.PI, z = o.caida ? 0.18 : 0.28;
-        const alvo = o.alvo * RAD * o.s;
+        // a orelha caída pende com o peso: se a cabeça inclina, ela volta a ficar quase na vertical
+        const alvo = o.alvo * RAD * o.s + (o.caida ? -ang * 0.65 : 0);
         let acc = -w0 * w0 * (o.r - alvo) - 2 * z * w0 * o.w + (3 / L2) * (dx * fy - dy * fx) - m.alfa * o.k;
         o.w += acc * dt;
         o.r += o.w * dt;
@@ -311,6 +335,11 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
     const corpo = no(".cao-corpo"), cabeca = no(".cao-cabeca");
     if (extra.peleCorpo && corpo) { const p = pele(id, "corpo"); p.firstChild.innerHTML = extra.peleCorpo; corpo.after(p); }
     if (extra.corpo && corpo) corpo.append(parte(extra.corpo));
+    // a pele do corpo também vai em cada peça das patas (mexe com elas), presa ao corte de cada uma
+    if (extra.peleCorpo) $$(".cao-pata, .cao-pe", cao).forEach((g) => {
+      const nome = `${g.classList.contains("cao-pe") ? "pe" : "pata"}${g.dataset.lado}`;
+      g.append(el("g", { mask: `url(#${id}-${nome})` }, [el("g", { class: "cao-pele", "clip-path": "url(#cao-silhueta)" }, [parte(extra.peleCorpo)])]));
+    });
     if (cabeca) {
       const usoCabeca = $(":scope > use", cabeca);
       if (extra.peleCabeca) { const p = pele(id, "cabeca"); p.firstChild.innerHTML = extra.peleCabeca; usoCabeca.after(p); }

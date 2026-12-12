@@ -1,5 +1,5 @@
 // Cenários da jornada e o que o cão faz em cada etapa, desenhados em código no traço do site: tinta, caramelo, papel e retícula.
-// A cena mede 1000 × 1000. O cão é articulado (cao.js): corpo, cabeça, orelhas com mola e rabo; olhos e língua mexem por variáveis CSS.
+// A cena mede 1000 × 1000. O cão é articulado (cao.js): corpo, cabeça, orelhas com mola, rabo e patas da frente (antebraço e mão); olhos e língua mexem por variáveis CSS.
 // Cada etapa tem:
 //   fundo(g)   atrás do cão          frente(g)  por cima dele
 //   noCao(g)   peças presas ao cão, no espaço do desenho (espuma, tufos, pelo molhado, brilho), que se mexem com ele
@@ -44,13 +44,13 @@ function caminhoTufo(tam, a) {
     + `Q${p(-b * 0.12, -L * 0.72)} ${p(b * 0.06, -L)}Q${p(b * 0.14, -L * 0.6)} ${p(b * 0.22, -L * 0.34)}`
     + `Q${p(b * 0.42, -L * 0.56)} ${p(b * 0.72, -L * 0.7)}Q${p(b * 0.5, -L * 0.34)} ${p(b * 0.5, 0)}Z`;
 }
-// ponto dentro de uma orelha ou do rabo: essas peças mexem sozinhas, e um tufo preso ali ficaria solto no ar
+// ponto dentro de uma orelha, do rabo ou de uma pata: essas peças mexem sozinhas, e um tufo preso ali ficaria solto no ar
 const pecasDe = new WeakMap();
 function naPeca(g, x, y) {
   if (!window.Path2D) return false;
   let o = pecasDe.get(g.meta);
   if (!o) {
-    const ds = [...(g.meta.orelhas || []).map((e) => e.poligono), g.meta.rabo?.poligono].filter(Boolean);
+    const ds = [...(g.meta.orelhas || []).map((e) => e.poligono), g.meta.rabo?.poligono, ...(g.meta.patas || []).map((p) => p.poligono)].filter(Boolean);
     o = { ctx: document.createElement("canvas").getContext("2d"), ps: ds.map((d) => new Path2D(d)) };
     pecasDe.set(g.meta, o);
   }
@@ -131,11 +131,80 @@ function ator(gsap, svg, g, mola) {
   const nada = () => gsap.timeline();
   const a = { todo, mexe, cabeca, rabo, W, H, pe, pc, hz, fimChacoalha: 0 };
 
-  // estado de partida: olhos abertos, língua no lugar, orelhas soltas, sem vento
+  // patas da frente: "a" vai de 0 (no chão) a 1 (estendida para quem olha, como quem dá a pata).
+  // O antebraço encurta a partir do cotovelo (vem para a frente) e o pé, do tamanho dele, segue o pulso e vira para dentro.
+  // A pose vai direto no transform: o pé é irmão do antebraço (cao.js), para não entortar quando ele encurta.
+  const patas = [...svg.querySelectorAll(".cao-pata")].map((el, i) => {
+    const lado = Number(el.dataset.lado), [px, py] = el.dataset.pivo.split(" ").map(Number), [ex, ey] = el.dataset.pe.split(" ").map(Number);
+    const pts = (g.meta.patas?.[i]?.poligono || "").replace(/[MZ]/g, "").split("L").map((s) => s.trim().split(/\s+/).map(Number)).filter((q) => q[1] > ey);
+    return { el, pe: svg.querySelector(`.cao-pe[data-lado="${lado}"]`), lado, px, py, ex, ey, a: 0, giro: 0, feito: "0.000 0.0",
+      fundo: pts.length ? Math.max(...pts.map((q) => q[1])) - 8 : ey + (ey - py) * 0.4, borda: pts.length ? (lado ? Math.max : Math.min)(...pts.map((q) => q[0])) : ex };
+  });
+  const forma = (p, alto) => {
+    const s = 1 - 0.7 * alto, sobe = alto * (p.ey - p.py) * 0.05, dentro = p.lado ? -1 : 1;
+    return { s, sobe, dentro, wy: p.py + s * (p.ey - p.py) - sobe, dx: dentro * 7 * alto, c: 1 + 0.08 * alto };
+  };
+  const poe = (p) => {
+    const chave = `${p.a.toFixed(3)} ${p.giro.toFixed(1)}`;
+    if (chave === p.feito) return;
+    p.feito = chave;
+    const { s, sobe, dentro, wy, dx, c } = forma(p, p.a);
+    p.el.setAttribute("transform", `translate(0 ${f1(-sobe)}) translate(${p.px} ${p.py}) scale(1 ${s.toFixed(4)}) translate(${-p.px} ${-p.py})`);
+    p.pe?.setAttribute("transform", `translate(${f1(p.ex + dx)} ${f1(wy)}) rotate(${f1(-dentro * 8 * p.a + p.giro)}) scale(${c.toFixed(4)}) translate(${-p.ex} ${-p.ey})`);
+  };
+  // onde ficam as unhas da pata i levantada até "alto", no espaço da cena (a ponta do pé, do lado de fora)
+  a.unhas = (i, alto) => {
+    const p = patas[i];
+    if (!p) return null;
+    const { wy, dx, c } = forma(p, alto);
+    return g.cena(p.ex + dx + (p.borda - p.ex) * c * 0.8, wy + (p.fundo - p.ey) * c * 0.85);
+  };
+
+  // estado de partida: olhos abertos, língua no lugar, orelhas soltas, patas no chão, sem vento
   a.inicio = (tl) => {
-    tl.set(todo, { "--olho-y": 1, "--pisca": 1, "--olhar": "0px", "--ofego": 1 }, 0);
+    tl.set(todo, { "--olho-y": 1, "--pisca": 1, "--olhar": "0px", "--ofego": 1, "--lingua-giro": "0deg" }, 0);
+    tl.set(todo, { rotation: 0, x: 0, svgOrigin: pe }, 0);
     if (mola) tl.set(mola, { vento: 0 }, 0);
     orelhas.forEach((o) => tl.set(o, { alvo: 0 }, 0));
+    // depois de recomeçar, a pose das patas é escrita de novo no primeiro quadro
+    patas.forEach((p) => tl.set(p, { a: 0, giro: 0, onComplete: () => poe(p) }, 0.001));
+  };
+  // levanta (ou baixa) a pata i até "alvo"; o peso vai para a outra pata, e o corpo inclina de leve para o lado dela
+  a.pata = (tl, i, alvo, t, dur = 0.3, ease, peso = true) => {
+    const p = patas[i];
+    if (!p) return;
+    tl.to(p, { a: alvo, duration: dur, ease: ease || (alvo ? "power2.out" : "power2.in"), onUpdate: () => poe(p) }, t);
+    if (peso) tl.to(todo, { rotation: (p.lado ? -1 : 1) * 1.1 * alvo, svgOrigin: pe, duration: dur * 1.3, ease: "sine.inOut" }, t);
+  };
+  // o pé dobra no pulso (graus): a sacudidinha da pata, o aceno
+  a.pulso = (tl, i, giro, t, dur = 0.07) => { const p = patas[i]; if (p) tl.to(p, { giro, duration: dur, ease: "sine.inOut", onUpdate: () => poe(p) }, t); };
+  // sapateado de alegria: as patas da frente alternando, rapidinho, quase sem sair do chão
+  a.sapateia = (tl, t, vezes = 4, alto = 0.26, passo = 0.22) => {
+    for (let k = 0; k < vezes; k++) {
+      const s = t + k * passo;
+      a.pata(tl, k % 2, alto, s, passo * 0.45, "power2.out");
+      a.pata(tl, k % 2, 0, s + passo * 0.5, passo * 0.45, "power2.in");
+    }
+  };
+  // lambida: a língua entra, sai de lado, varre a boca e volta (depois: o tamanho em que ela fica)
+  a.lambe = (tl, t, lado = 1, depois = 1) => {
+    tl.to(todo, { "--ofego": 0.25, duration: 0.07, ease: "power1.in" }, t)
+      .to(todo, { "--ofego": 1.4, "--lingua-giro": `${lado * 26}deg`, duration: 0.1, ease: "power2.out" }, t + 0.08)
+      .to(todo, { "--lingua-giro": `${-lado * 16}deg`, duration: 0.12, ease: "sine.inOut" }, t + 0.19)
+      .to(todo, { "--ofego": 0.25, "--lingua-giro": "0deg", duration: 0.08, ease: "power1.in" }, t + 0.32)
+      .to(todo, { "--ofego": depois, duration: 0.12, ease: "power1.out" }, t + 0.42);
+  };
+  // cabeça inclinada de curiosidade (o "hã?" dos cães): gira bem mais que o vira, as orelhas sobem, os olhos abrem
+  a.inclina = (tl, lado, t, graus = 13, dur = 0.32) => {
+    if (cabeca) tl.to(cabeca, { rotation: lado * graus, x: lado * W * 0.008, svgOrigin: pc, duration: dur, ease: "back.out(1.6)" }, t);
+    a.orelhas(tl, 8, -6, t, dur * 0.8);
+    tl.to(todo, { "--olho-y": 1.08, "--olhar": `${f1(lado * W * 0.01)}px`, duration: dur * 0.6, ease: "power2.out" }, t);
+  };
+  // tremedeira de frio, de pelo molhado: o corpo todo treme rápido e miúdo
+  a.treme = (tl, t, dur = 0.7, forca = 1) => {
+    const n = Math.round(dur * 26);
+    for (let k = 0; k < n; k++) tl.to(todo, { x: (k % 2 ? -1 : 1) * W * 0.0018 * forca * (0.55 + 0.45 * Math.sin(k * 1.7) ** 2), duration: 1 / 26, ease: "none" }, t + k / 26);
+    tl.to(todo, { x: 0, duration: 0.06 }, t + n / 26);
   };
   // respiração parada, lenta (~0,3 Hz): o peito sobe e desce
   a.respira = () => gsap.fromTo(todo, { scaleY: 1, svgOrigin: pe }, { scaleY: 1.012, svgOrigin: pe, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 });
@@ -150,11 +219,12 @@ function ator(gsap, svg, g, mola) {
   a.olhos = (tl, v, t, dur = 0.25) => tl.to(todo, { "--olho-y": v, duration: dur, ease: "power2.out" }, t);
   // para onde olha: -1 esquerda, 1 direita
   a.olhar = (tl, lado, t, dur = 0.3) => tl.to(todo, { "--olhar": `${f1(lado * W * 0.016)}px`, duration: dur, ease: "power2.inOut" }, t);
-  // ofego (~4 Hz): a língua estica e a cabeça acompanha de leve
+  // ofego (~4 Hz): a língua estica, a cabeça acompanha de leve e o peito enche e esvazia no mesmo passo
   a.ofego = (dur = Infinity, forca = 1) => {
     const t = gsap.timeline();
     t.add(oscila(gsap, todo, "--ofego", 1 + 0.1 * forca, 1 + 0.3 * forca, 0.125, dur), 0);
     if (cabeca) t.add(oscila(gsap, cabeca, "y", 0, H * 0.0022 * forca, 0.125, dur), 0);
+    t.add(oscila(gsap, todo, "scaleX", 1, 1 + 0.007 * forca, 0.125, dur, { svgOrigin: pe }), 0);
     return t;
   };
   // rabo conforme o humor
@@ -167,7 +237,8 @@ function ator(gsap, svg, g, mola) {
   // vira a cabeça para um lado (inclina e olha); lado 0 volta ao meio
   a.vira = (lado, graus = 6, dur = 0.35) => {
     const t = gsap.timeline();
-    if (cabeca) t.to(cabeca, { rotation: lado * graus, svgOrigin: pc, duration: dur, ease: "power2.inOut" }, 0);
+    // no meio, a cabeça também desfaz o deslocamento da inclinada de curiosidade
+    if (cabeca) t.to(cabeca, { rotation: lado * graus, ...(lado ? {} : { x: 0 }), svgOrigin: pc, duration: dur, ease: "power2.inOut" }, 0);
     return t.to(todo, { "--olhar": `${f1(lado * W * 0.016)}px`, duration: dur * 0.7, ease: "power2.out" }, 0);
   };
   // orelhas: alvo de cada tipo (graus para fora; caída negativo = colada na cara, em pé positivo = deitada para trás)
@@ -198,6 +269,11 @@ function ator(gsap, svg, g, mola) {
           .to(cabeca, { y: 0, duration: 0.22, ease: "back.out(2)" }, s + 0.45);
       }
       if (chao) t.to(chao, { scale: 0.72, opacity: op * 0.55, transformOrigin: "50% 50%", duration: 0.2, ease: "power2.out" }, s).to(chao, { scale: 1, opacity: op, transformOrigin: "50% 50%", duration: 0.19, ease: "power2.in" }, s + 0.2);
+      // no ar, as patas da frente encolhem; descem esticadas para a chegada
+      patas.forEach((p) => {
+        t.to(p, { a: 0.32, duration: 0.15, ease: "power2.out", onUpdate: () => poe(p) }, s + 0.04)
+          .to(p, { a: 0, duration: 0.17, ease: "power2.in", onUpdate: () => poe(p) }, s + 0.21);
+      });
       s += 0.45;
     }
     t.to(mexe, { scaleY: 1, scaleX: 1, rotation: 0, duration: 0.34, ease: "elastic.out(1, 0.5)", ...sp }, s);
@@ -326,11 +402,14 @@ export const CENAS = {
       a.vento(tl, 0.85, 0.2, 0.7);
       a.olhos(tl, 0.55, 0.4, 0.4);
       tl.to(a.todo, { "--ofego": 1.3, duration: 0.3, ease: "power2.out" }, 0.8)
-        .add(oscila(gsap, a.todo, "--ofego", 1.22, 1.4, 0.075, Infinity), 1.1);
+        .add(oscila(gsap, a.todo, "--ofego", 1.22, 1.4, 0.075, Infinity), 1.1)
+        // a língua vai para trás com o vento (a esquerda da cena) e bate, num passo diferente do ofego
+        .add(oscila(gsap, a.todo, "--lingua-giro", "10deg", "30deg", 0.09, Infinity), 1.0);
       // olha para trás, para algo que passou, e volta para o vento; depois, de vez em quando, olha para os lados
       tl.add(a.vira(-1, 7, 0.4), 2.4).add(a.vira(0, 0, 0.5), 3.6);
       const olha = gsap.timeline({ repeat: -1 });
-      olha.add(a.vira(1, 5, 0.45), 2.2).add(a.vira(0, 0, 0.5), 3.5).add(a.vira(-1, 6, 0.4), 6.3).add(a.vira(0, 0, 0.5), 7.4).set({}, {}, 9.2);
+      // e fareja o ar da rua, de focinho para a frente
+      olha.add(a.vira(1, 5, 0.45), 2.2).add(a.vira(0, 0, 0.5), 3.5).add(a.fareja(0.55, 1), 4.5).add(a.vira(-1, 6, 0.4), 6.3).add(a.vira(0, 0, 0.5), 7.4).set({}, {}, 9.2);
       tl.add(olha, 4.1);
       return tl;
     },
@@ -426,6 +505,8 @@ export const CENAS = {
       a.orelhas(tl, -10, 14, 0.5, 0.5);
       if (a.cabeca) tl.to(a.cabeca, { y: m.H * 0.012, rotation: -2, svgOrigin: a.pc, duration: 0.4, ease: "power2.out" }, 0.45).to(a.cabeca, { y: 0, rotation: 0, svgOrigin: a.pc, duration: 0.5, ease: "power2.inOut" }, 1.7);
       tl.to(molhado, { scaleY: 1, duration: 1.1, ease: "power1.in" }, 0.5);
+      // a água para e vem o friozinho: uma tremedeira
+      a.treme(tl, 1.62, 0.55);
       // espuma cresce na cabeça; ele relaxa
       a.olhos(tl, 0.55, 1.75, 0.4);
       bolhas.forEach((b, i) => tl.to(b, { scale: 1, duration: 0.45, ease: "back.out(2.2)" }, 1.85 + ((i * 5) % nb) * 0.07));
@@ -443,9 +524,10 @@ export const CENAS = {
       bolhas.forEach((b, i) => tl.to(b, { y: m.cab * 0.45, scale: 0.4, opacity: 0, duration: 0.8, ease: "power1.in" }, 4.05 + ((i * 3) % nb) * 0.05));
       const queixo = g.cena(m.px, m.py);
       q(".x-pinga").forEach((el, i) => tl.add(voa(gsap, el, { x: queixo[0] + (i - 1) * 10, y: queixo[1], vx: 0, vy: 30, T: 0.45, grav: 1300, esc: 0.55 }), 4.5 + i * 0.32));
-      // limpinho: olhos meio abertos, contente; orelhas voltam
+      // limpinho: olhos meio abertos, contente; orelhas voltam e ele lambe a água do focinho
       a.olhos(tl, 0.6, 5.3, 0.5);
       a.orelhas(tl, 0, 0, 5.4, 1.2);
+      a.lambe(tl, 5.55, 1);
       // ciclo calmo: bolhas sobem, o pato balança, uma orelha treme de vez em quando
       tl.fromTo(svg.querySelector(".b-pato"), { rotation: -5, y: 0 }, { rotation: 6, y: -7, transformOrigin: "50% 100%", duration: 0.85, ease: "sine.inOut", yoyo: true, repeat: -1 }, 0);
       q(".b-bolha").forEach((b, i) => {
@@ -460,6 +542,7 @@ export const CENAS = {
       a.chute(calmo, 0, 120, 1.2);
       if (a.cabeca) calmo.to(a.cabeca, { rotation: 2.5, svgOrigin: a.pc, duration: 0.8, ease: "sine.inOut" }, 2.4).to(a.cabeca, { rotation: 0, svgOrigin: a.pc, duration: 0.9, ease: "sine.inOut" }, 4.2);
       a.chute(calmo, 1, 140, 5.1);
+      a.treme(calmo, 3.5, 0.35, 0.6);
       calmo.set({}, {}, 6.5);
       tl.add(calmo, 5.6);
       return tl;
@@ -542,6 +625,10 @@ export const CENAS = {
         .to(a.mexe, { scaleX: 1.015, scaleY: 1.012, svgOrigin: a.pe, duration: 0.7, ease: "elastic.out(1, 0.45)" }, fofo + 0.18);
       a.olhos(tl, 0.7, fofo, 0.3);
       tl.add(a.ofego(), fofo + 0.15).add(a.abana("feliz"), fofo + 0.1);
+      // e sacode a patinha que ainda estava molhada
+      a.pata(tl, 1, 0.34, fofo + 1.05, 0.16);
+      [13, -10, 9, -6, 0].forEach((v, i) => a.pulso(tl, 1, v, fofo + 1.2 + i * 0.07));
+      a.pata(tl, 1, 0, fofo + 1.6, 0.2);
       // ciclo: uma rajadinha do secador de vez em quando
       const ciclo = gsap.timeline({ repeat: -1 });
       sopra(2.6, 1.3, ciclo, 0.4);
@@ -581,8 +668,13 @@ export const CENAS = {
         return `<g class="t-cai" transform="translate(${x} ${y}) rotate(${150 + i * 47}) scale(${g.escala.toFixed(3)})"><path d="${caminhoTufo(tam, -90)}" style="fill:${t.cor}"/></g>`;
       }).join("");
       const fios = Array.from({ length: 9 }, () => `<g class="t-fio" style="opacity:0"><path d="M-7 0Q0-5 7 0" class="o n" style="stroke-width:4;stroke:var(--pelo)"/></g>`).join("");
+      // cortador de unha (alicate): ponta em (0, 0), cabos para a direita; só aparece na hora das unhas
+      const unha = `<g class="t-unha" style="opacity:0"><g transform="rotate(-18)">
+          <g class="t-unha-a"><path class="c o" d="M40-6Q100-28 168-18Q180-8 168 0Q100-8 46 8Z" style="stroke-width:6"/><path class="l o" d="M0 0Q12-18 42-12L48 4Q22 2 0 0Z" style="stroke-width:5"/></g>
+          <g class="t-unha-b"><path class="c o" d="M40 6Q100 28 168 18Q180 8 168 0Q100 8 46-8Z" style="stroke-width:6"/><path class="l o" d="M0 0Q12 18 42 12L48-4Q22-2 0 0Z" style="stroke-width:5"/></g>
+          <circle class="t" cx="44" r="7"/></g></g>`;
       return `
-        ${caidos}${fios}
+        ${caidos}${fios}${unha}
         <g class="t-pente" transform="translate(${pente} ${pyy}) rotate(-24)">
           <rect class="c o" x="-170" y="-24" width="170" height="38" rx="10"/>
           <path class="o n" d="${Array.from({ length: 10 }, (_, i) => `M${-156 + i * 16} 14V46`).join("")}" style="stroke-width:7"/>
@@ -633,6 +725,34 @@ export const CENAS = {
       });
       tl.to(tesoura, { x: x0, y: y0, duration: 0.5, ease: "power2.inOut" }, t);
       tl.add(a.vira(0, 0, 0.45), t);
+      // unhas: ele dá a patinha, o cortador chega pela direita e faz "tec, tec"; ele olha para a pata, quietinho
+      const unha = svg.querySelector(".t-unha"), metades = q(".t-unha-a, .t-unha-b");
+      const aberto = { rotation: (i) => (i ? -9 : 9), svgOrigin: "44 0" };
+      const unhas = (alvo, t0) => {
+        const ponto = a.unhas(1, 0.7);
+        if (!ponto || !unha) return t0;
+        const [ux, uy] = ponto;
+        a.pata(alvo, 1, 0.7, t0, 0.3);
+        alvo.set(metades, aberto, t0)
+          .fromTo(unha, { x: ux + 150, y: uy + 30, opacity: 0 }, { x: ux, y: uy, opacity: 1, duration: 0.4, ease: "power2.out", immediateRender: false }, t0 + 0.12)
+          .to(a.todo, { "--olho-y": 0.72, "--olhar": `${f1(m.W * 0.012)}px`, duration: 0.3 }, t0 + 0.15);
+        if (a.cabeca) alvo.to(a.cabeca, { rotation: 5, svgOrigin: a.pc, duration: 0.35, ease: "power2.inOut" }, t0 + 0.1);
+        [0.62, 0.98].forEach((s, k) => {
+          alvo.to(metades, { rotation: 0, svgOrigin: "44 0", duration: 0.06, ease: "power2.in" }, t0 + s)
+            .to(metades, { ...aberto, duration: 0.12, ease: "power2.out" }, t0 + s + 0.07);
+          a.pulso(alvo, 1, k ? -4 : 4, t0 + s + 0.05, 0.05);
+          a.pulso(alvo, 1, 0, t0 + s + 0.12, 0.1);
+          a.chute(alvo, 1, 90, t0 + s + 0.05);
+        });
+        alvo.to(unha, { x: ux + 160, y: uy + 40, opacity: 0, duration: 0.35, ease: "power2.in" }, t0 + 1.3)
+          .to(a.todo, { "--olho-y": 1, "--olhar": "0px", duration: 0.3 }, t0 + 1.45);
+        a.pata(alvo, 1, 0, t0 + 1.4, 0.28);
+        if (a.cabeca) alvo.to(a.cabeca, { rotation: 0, svgOrigin: a.pc, duration: 0.35, ease: "power2.inOut" }, t0 + 1.4);
+        return t0 + 1.75;
+      };
+      const fimUnhas = unhas(tl, t + 0.4);
+      a.lambe(tl, fimUnhas + 0.1, 1);
+      t = fimUnhas;
       // ciclo: acertos rápidos perto da borda; caem fiozinhos; a orelha treme de vez em quando
       const ciclo = gsap.timeline({ repeat: -1 });
       const lugares = [["cabeca", 330], ["cabeca", 10], ["corpo", 350], ["corpo", 20]].map(([parte, ang]) => pontoEm(g, parte, ang)).filter(Boolean).map((p) => g.cena(p.x, p.y));
@@ -644,7 +764,9 @@ export const CENAS = {
         fios.slice(i * 2, i * 2 + 2).forEach((f, k) => ciclo.add(voa(gsap, f, { x: sx + 4, y: sy, vx: -20 + k * 30, vy: -30, T: 0.9, grav: 420, giro: 240, balanco: 8 }), s + 0.5 + k * 0.12));
         if (i % 2) a.chute(ciclo, 1, 120, s + 0.55);
       });
-      ciclo.to(tesoura, { x: x0, y: y0, duration: 0.5, ease: "power2.inOut" }, 6.6).to(a.todo, { "--olhar": "0px", duration: 0.3 }, 6.6).set({}, {}, 8);
+      ciclo.to(tesoura, { x: x0, y: y0, duration: 0.5, ease: "power2.inOut" }, 6.6).to(a.todo, { "--olhar": "0px", duration: 0.3 }, 6.6);
+      // e as unhas de novo, no fim de cada volta
+      ciclo.set({}, {}, unhas(ciclo, 7.25) + 0.6);
       tl.add(ciclo, t + 0.6);
       return tl;
     },
@@ -715,10 +837,15 @@ export const CENAS = {
       tl.fromTo(atchim, { opacity: 1, scale: 0.3, x: 0, y: 0, transformOrigin: "100% 50%" }, { scale: 1.1, x: -36, y: 6, duration: 0.3, ease: "power3.out", immediateRender: false }, 2.84)
         .to(atchim, { opacity: 0, scale: 1.35, x: -64, y: 2, duration: 0.45, ease: "power1.in" }, 3.1);
       a.olhar(tl, 0, 3.2, 0.3);
-      // posa: peito estufado, cabeça erguida, e um brilho atravessa o pelo limpo
+      // lambe o focinho depois do espirro
+      a.lambe(tl, 3.12, -1);
+      // posa: peito estufado, cabeça erguida, dá a pata para a foto, e um brilho atravessa o pelo limpo
       tl.to(a.mexe, { scaleY: 1.03, scaleX: 0.985, svgOrigin: a.pe, duration: 0.35, ease: "back.out(2)" }, 3.35);
       if (a.cabeca) tl.to(a.cabeca, { y: -m.H * 0.01, svgOrigin: a.pc, duration: 0.35, ease: "back.out(2)" }, 3.35);
       a.olhos(tl, 0.75, 3.4, 0.3);
+      a.pata(tl, 1, 0.85, 3.6, 0.34);
+      [7, -5, 0].forEach((v, i) => a.pulso(tl, 1, v, 4.0 + i * 0.12, 0.11));
+      a.pata(tl, 1, 0, 4.85, 0.3);
       const passa = (alvo, t0) => alvo.set(q(".l-reflexo"), { opacity: 1, x: 0 }, t0).to(q(".l-reflexo"), { x: m.W * 1.4 + Math.tan(20 * RAD) * m.H, duration: 1.1, ease: "power2.inOut" }, t0).set(q(".l-reflexo"), { opacity: 0 }, t0 + 1.1);
       passa(tl, 3.55);
       q(".l-brilho").forEach((b, i) => {
@@ -736,13 +863,16 @@ export const CENAS = {
       a.olhar(ciclo, 0, 3.6, 0.3);
       if (a.cabeca) ciclo.to(a.cabeca, { rotation: 0, y: -m.H * 0.01, svgOrigin: a.pc, duration: 0.3 }, 3.5);
       passa(ciclo, 5.0);
+      // e oferece a pata outra vez, caprichando na pose
+      a.pata(ciclo, 1, 0.75, 5.1, 0.3);
+      a.pata(ciclo, 1, 0, 6.2, 0.3);
       ciclo.set({}, {}, 7.4);
       tl.add(ciclo, 5.0);
       return tl;
     },
   },
 
-  // 6. Em casa: a porta ao lado dele abre; ele vira a cabeça, levanta as orelhas e pula de alegria, rabo em hélice, língua de fora
+  // 6. Em casa: a porta ao lado dele abre; ele inclina a cabeça, sapateia e pula de alegria, rabo em hélice, língua de fora
   casa: {
     porta: { x0: 600, x1: 780, topo: 500, aberta: 0.18 },
     fundo(g) {
@@ -782,29 +912,34 @@ export const CENAS = {
       tl.fromTo(folha, { scaleX: fechada, svgOrigin: `${p.x1} 860` }, { scaleX: 1, svgOrigin: `${p.x1} 860`, duration: 0.8, ease: "power2.inOut" }, 0.45)
         .fromTo(svg.querySelector(".c-macaneta"), { opacity: 1 }, { opacity: 0, duration: 0.2 }, 0.5)
         .fromTo(svg.querySelector(".c-luz"), { opacity: 0 }, { opacity: 0.85, duration: 0.6, ease: "power1.out" }, 0.6);
-      // ele percebe: vira a cabeça para a porta, orelhas em pé
-      tl.add(a.vira(1, 7, 0.3), 0.95);
-      a.orelhas(tl, 12, -6, 0.95, 0.25);
-      // alegria: olhos apertados, língua de fora, pulos com rebolado e rabo em hélice
-      a.olhos(tl, 0.6, 1.4, 0.25);
+      // ele percebe: inclina a cabeça de curiosidade para a porta ("hã?"), orelhas em pé, olhos bem abertos
+      a.inclina(tl, 1, 0.95, 13, 0.32);
+      // reconhece quem chegou: olhos apertados de alegria, língua de fora, rabo em hélice,
+      // sapateia com as patas da frente e pula com rebolado
+      a.olhos(tl, 0.6, 1.45, 0.25);
       tl.to(a.todo, { "--ofego": 1.25, duration: 0.25 }, 1.45);
       tl.add(a.abana("helice"), 1.5);
-      tl.add(a.vira(0, 0, 0.35), 1.55);
-      tl.add(a.pula(0.075, 3, chao, 3), 1.65);
-      tl.add(a.ofego(), 3.2);
-      a.orelhas(tl, 0, 0, 3.2, 1);
+      tl.add(a.vira(0, 0, 0.35), 1.5);
+      a.sapateia(tl, 1.6, 4, 0.26, 0.22);
+      tl.add(a.pula(0.075, 3, chao, 3), 2.5);
+      tl.add(a.ofego(), 4.0);
+      a.orelhas(tl, 0, 0, 4.0, 1);
       q(".c-coracao").forEach((c, i) => {
         const x = gsap.getProperty(c, "x"), s = gsap.getProperty(c, "scaleX"), y = gsap.getProperty(c, "y");
         const sobe = gsap.timeline({ repeat: -1, delay: i * 0.7 });
         sobe.fromTo(c, { x, y: y + 50, scale: 0.2 * s, opacity: 0, rotation: (i - 1) * 12, transformOrigin: "50% 50%" }, { keyframes: [{ opacity: 1, scale: s, y, duration: 0.5, ease: "back.out(2)" }, { y: y - 170, x: x + (i - 1) * 30, opacity: 0, duration: 1.4, ease: "sine.in" }] });
         tl.add(sobe, 1.7);
       });
-      // ciclo: feliz em casa; de vez em quando mais dois pulinhos e uma olhada para a porta
+      // ciclo: feliz em casa; de vez em quando sapateia, dá mais dois pulinhos e inclina a cabeça para a porta
       const ciclo = gsap.timeline({ repeat: -1 });
+      a.sapateia(ciclo, 1.6, 2, 0.22, 0.22);
       ciclo.add(a.pula(0.05, 2, chao, 2.5), 2.2);
-      ciclo.add(a.vira(1, 5, 0.35), 4.4).add(a.vira(0, 0, 0.4), 5.4);
+      a.inclina(ciclo, 1, 4.4, 9, 0.3);
+      ciclo.add(a.vira(0, 0, 0.4), 5.3);
+      a.olhos(ciclo, 0.6, 5.3, 0.3);
+      a.orelhas(ciclo, 0, 0, 5.3, 0.6);
       ciclo.set({}, {}, 6.4);
-      tl.add(ciclo, 3.6);
+      tl.add(ciclo, 4.4);
       return tl;
     },
   },
