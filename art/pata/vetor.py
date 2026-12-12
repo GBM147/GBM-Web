@@ -410,6 +410,14 @@ def cao(args):
             "papel": o.get("papel", "sombra"),
             "caida": bool(o.get("caida", True)),
         } for o in partes["orelhas"]]
+    # patas da frente: [esquerda, direita], do cotovelo ao chão; pivô no meio do corte de cima e "pe" no meio do pulso
+    # (ali o pé se separa do antebraço: quando a pata vem para a frente, o antebraço encurta e o pé fica do tamanho dele)
+    if partes.get("patas"):
+        meta["patas"] = [{
+            "poligono": poligono(p["poligono"], ox, oy),
+            "pivo": [round(p["pivo"][0] - ox), round(p["pivo"][1] - oy)],
+            "pe": [round(p["pe"][0] - ox), round(p["pe"][1] - oy)],
+        } for p in partes["patas"]]
     if partes.get("pescoco"):
         cx, cy, rx, ry, *papel = partes["pescoco"]
         meta["pescoco"] = [round(cx - ox), round(cy - oy), rx, ry] + papel
