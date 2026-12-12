@@ -670,7 +670,7 @@ export const CENAS = {
       // dois fios de brilho inclinados, fora do cão à esquerda (a animação os faz atravessar o pelo).
       // Luz suave (soft-light): clareia o pelo sem lavar os olhos nem acinzentar as partes escuras.
       const faixa = (x, larg) => `<path d="M${f1(x)} -60H${f1(x + larg)}L${f1(x + larg - inc)} ${m.H + 60}H${f1(x - inc)}Z"/>`;
-      const reflexo = `<g class="l-reflexo" style="opacity:0"><g style="fill:#fff;opacity:.85;mix-blend-mode:soft-light">${faixa(-40 - m.W * 0.1, m.W * 0.1)}${faixa(-40 - m.W * 0.17, m.W * 0.035)}</g></g>`;
+      const reflexo = `<g class="l-reflexo" style="opacity:0"><g style="fill:#fff;opacity:.6;mix-blend-mode:soft-light">${faixa(-40 - m.W * 0.1, m.W * 0.1)}${faixa(-40 - m.W * 0.17, m.W * 0.035)}</g></g>`;
       return { peleCabeca: reflexo, peleCorpo: reflexo, peleOrelha: reflexo };
     },
     frente(g) {
