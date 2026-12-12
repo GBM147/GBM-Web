@@ -264,7 +264,9 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 .cao[data-desenho="pinscher"][data-pelagem="caramelo"] { --pelo-claro: var(--pelo); }
 .cao[data-desenho="spitz"][data-pelagem="preto"] { --pelo-claro: color-mix(in srgb, var(--tinta) 71%, var(--papel)); }
 
-#cao-arte .r-olho { transform-box: fill-box; transform-origin: 50% 55%; }
+/* olhos e língua de cada cópia: as cenas mexem nas variáveis, que atravessam o <use> (--olho-y fecha o olho, --olhar vira, --ofego estica a língua) */
+#cao-arte .r-olho { transform-box: fill-box; transform-origin: 50% 55%; scale: 1 var(--olho-y, 1); translate: var(--olhar, 0px) 0px; }
+#cao-arte .r-lingua { transform-box: fill-box; transform-origin: 50% 0%; scale: 1 var(--ofego, 1); }
 #cao-arte.piscando .r-olho { animation: piscar 0.22s ease-in-out; }
 @keyframes piscar { 0%, 100% { transform: scaleY(1); } 40%, 60% { transform: scaleY(0.1); } }
 
