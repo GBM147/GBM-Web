@@ -168,6 +168,21 @@ function borda(tipo, meta) {
   return b;
 }
 
+// cor do desenho num ponto (espaço do desenho): o papel de cima que cobre o ponto. Tufos de pelo saem da cor certa.
+const cores = new Map();
+function corEm(tipo) {
+  if (cores.has(tipo)) return cores.get(tipo);
+  const ctx = document.createElement("canvas").getContext("2d");
+  const papeis = [["r-tinta", "--tinta"], ["r-claro", "--pelo-claro"], ["r-cinza", "--pelo-cinza"], ["r-sombra", "--pelo-sombra"]]
+    .map(([c, v]) => [$$(`#cao-arte .${c}`).map((p) => p.getAttribute("d")).filter(Boolean).map((d) => new Path2D(d)), v]);
+  const f = (x, y) => {
+    for (const [ps, v] of papeis) if (ps.some((p) => ctx.isPointInPath(p, x, y))) return `var(${v})`;
+    return "var(--pelo)";
+  };
+  cores.set(tipo, f);
+  return f;
+}
+
 // Molas das orelhas: a cada quadro, cada orelha segue o movimento da cabeça com atraso, como um pêndulo preso na raiz.
 // Entra a aceleração da raiz (pulo, chacoalhada) e o giro da cabeça; o vento empurra de lado e faz tremular.
 // Orelha caída: mola mole e balançante; em pé: dura, só treme. Graus para fora são positivos.
@@ -270,7 +285,7 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
   // lugar do cão na cena, para os objetos do cenário se ajustarem à raça e ao porte
   const lugar = {
     id, x0: x, x1: x + w * escala, topo: y, alt: h * escala, larg: w * escala, chao: cena.cao.chao ?? y + h * escala,
-    escala, k: 1 / escala, porte, meta, borda: simples ? null : borda(tipo, meta),
+    escala, k: 1 / escala, porte, meta, borda: simples ? null : borda(tipo, meta), cor: simples || !window.Path2D ? () => "var(--pelo)" : corEm(tipo),
     // ponto do desenho → ponto da cena
     cena: (a, b) => [x + a * escala, y + b * escala],
   };
@@ -299,6 +314,8 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
     if (cabeca) {
       const usoCabeca = $(":scope > use", cabeca);
       if (extra.peleCabeca) { const p = pele(id, "cabeca"); p.firstChild.innerHTML = extra.peleCabeca; usoCabeca.after(p); }
+      // a pele das orelhas vai dentro de cada orelha (gira com ela), presa ao corte dela
+      if (extra.peleOrelha) $$(".cao-orelha", cabeca).forEach((o, i) => o.append(el("g", { mask: `url(#${id}-orelha${i})` }, [el("g", { class: "cao-pele cao-pele-orelha", "clip-path": "url(#cao-silhueta)" }, [parte(extra.peleOrelha)])])));
       if (extra.cabeca) cabeca.append(parte(extra.cabeca));
     }
     if (extra.todo) cao.append(parte(extra.todo));
@@ -426,14 +443,16 @@ export async function iniciar({ cao, REDUZIR }) {
       const svgOrigin = rabo.dataset.pivo;
       vivos.push(gsap.fromTo(rabo, { rotation: de, svgOrigin }, { rotation: ate, svgOrigin, duration: 0.24, ease: "sine.inOut", yoyo: true, repeat: -1 }));
     }
-    // a piscada é CSS (pata.css, .piscando): os olhos estão no símbolo e valem para todas as cópias
-    const arte = $("#cao-arte");
-    const piscar = () => {
-      arte.classList.remove("piscando");
-      requestAnimationFrame(() => requestAnimationFrame(() => arte.classList.add("piscando")));
-      vivos.push(gsap.delayedCall(2.4 + Math.random() * 3.2, piscar));
-    };
-    vivos.push(gsap.delayedCall(1.4, piscar));
+    // piscadas irregulares, às vezes duplas, em cada cópia (--pisca, pata.css): topo, carteirinha e final
+    $$("[data-cao-topo] .cao-todo, [data-cao-carteira] .cao-todo, [data-cao-final] .cao-todo").forEach((alvo, i) => {
+      const piscar = () => {
+        const t = gsap.timeline().to(alvo, { "--pisca": 0.08, duration: 0.06, ease: "power1.in" }).to(alvo, { "--pisca": 1, duration: 0.1, ease: "power1.out" });
+        if (Math.random() < 0.25) t.to(alvo, { "--pisca": 0.08, duration: 0.06, ease: "power1.in" }, "+=0.08").to(alvo, { "--pisca": 1, duration: 0.1, ease: "power1.out" });
+        vivos.push(t, gsap.delayedCall(2.2 + Math.random() * 3.6, piscar));
+      };
+      gsap.set(alvo, { "--pisca": 1 });
+      vivos.push(gsap.delayedCall(1.2 + i * 0.9, piscar));
+    });
   }
 
   let pedido = null;
