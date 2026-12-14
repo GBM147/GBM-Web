@@ -54,6 +54,15 @@ function montarSimbolo(defs, texto, meta) {
   if (!simbolo) { simbolo = el("symbol", { id: "cao-arte" }); defs.append(simbolo); }
   simbolo.setAttribute("viewBox", fonte.getAttribute("viewBox"));
   simbolo.replaceChildren(...[...fonte.children].map((n) => document.importNode(n, true)));
+  // por baixo de cada olho, a pálpebra: o mesmo desenho em tom de sombra, que aparece quando o olho fecha
+  // (sem ela, no olho fechado aparecia o pelo claro da cara e o furo do brilho)
+  $$(".r-olho", simbolo).forEach((olho) => {
+    const tampa = olho.cloneNode(true);
+    tampa.querySelectorAll("*").forEach((n) => ["style", "id", "class"].forEach((a) => n.removeAttribute(a)));
+    tampa.setAttribute("class", "r-palpebra");
+    tampa.setAttribute("style", "fill:var(--pelo-sombra)");
+    olho.before(tampa);
+  });
   // manchas do malhado: entram acima da sombra e ficam presas à silhueta (o grupo .r-recorte já corta)
   let corte = $("#cao-silhueta", defs);
   if (!corte) { corte = el("clipPath", { id: "cao-silhueta" }, [el("use", { href: "#cao-base" })]); defs.append(corte); }

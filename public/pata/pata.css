@@ -266,6 +266,8 @@ main > section { padding: clamp(80px, 10vw, 140px) var(--margem); }
 
 /* olhos e língua de cada cópia: as cenas mexem nas variáveis, que atravessam o <use> (--olho-y aperta ou fecha o olho, --pisca é a piscada, --olhar vira, --ofego estica a língua) */
 #cao-arte .r-olho { transform-box: fill-box; transform-origin: 50% 64%; scale: 1 calc(var(--olho-y, 1) * var(--pisca, 1)); translate: var(--olhar, 0px) 0px; }
+/* o brilho some quando o olho fecha (olho fechado não brilha) */
+#cao-arte .r-brilho { opacity: clamp(0, calc((var(--olho-y, 1) * var(--pisca, 1) - 0.2) * 5), 1); }
 #cao-arte .r-lingua { transform-box: fill-box; transform-origin: 50% 0%; scale: 1 var(--ofego, 1); rotate: var(--lingua-giro, 0deg); }
 
 /* jornada */

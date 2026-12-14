@@ -137,7 +137,7 @@ Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comerc
    - as orelhas balançando sem buraco;
    - as patas da frente erguidas (unhas na tosa, a pata no laço, o sapateado e o cão em pé em casa) sem buraco no peito e com a mão inteira;
    - o rabo abanando sem fresta na dobra;
-   - a piscada;
+   - a piscada: o olho fechado vira um risco sobre a pálpebra (o desenho do olho em tom de sombra, por baixo dele), sem brilho;
    - cada cena da jornada em P, M e G, no celular e no computador, quadro a quadro ao longo da história.
 
 ## Conferência final
