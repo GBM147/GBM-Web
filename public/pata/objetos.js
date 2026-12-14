@@ -253,6 +253,54 @@ export function soprador(sw) {
   return { svg: M.desenha(corpos, { sw, extras }), cauda: [n(tras[0]), n(tras[1])], saida: un(M.menos(tras, mao)), sopro: un(M.menos(ponta, mao)) };
 }
 
+// Laço na pinça: a mão segura a alça de fora do laço entre o polegar (na frente) e o indicador (atrás), os outros
+// dedos dobrados por trás. O braço vem da direita e de baixo (esquerda: espelhada, vem da esquerda). Origem: a pinça,
+// onde a ponta do polegar aperta a alça; "arte" é o laço já posto em volta dessa origem (mm), entre o polegar e o indicador.
+const PIN = {
+  dist: [-0.9, -0.3, 0.3], costas: [0.1, -0.9, -0.4], p0: [86, 34, -24], antebraco: [0.85, 0.5, -0.1], cotovelo: [0.35, 1, -0.2],
+  dedos: [[29, 100, 72, 25], [52, 66, 40, 2], [60, 72, 46, -4], [66, 74, 48, -9]], pol: [0, 38, 18, 80],
+};
+const espelha = (R) => R.map((c, i) => (i === 1 ? [c[0], -c[1], -c[2]] : [-c[0], c[1], c[2]]));
+const fx = (v) => [-v[0], v[1], v[2]];
+export function pinca(sw, arte = "", { esquerda = false } = {}) {
+  let R = M.orienta(M.unit(PIN.dist), M.unit(PIN.costas)), lado = 1, antebraco = PIN.antebraco, cotovelo = PIN.cotovelo;
+  if (esquerda) { R = espelha(R); lado = -1; antebraco = fx(antebraco); cotovelo = fx(cotovelo); }
+  const desloca = M.vezes(M.aplica(R, [PIN.p0[0], PIN.p0[1] * lado, PIN.p0[2]]), -1);
+  const pose = { dedos: PIN.dedos, polegar: M.polegar(PIN.pol[0], PIN.pol[1], [PIN.pol[2], PIN.pol[3]]) };
+  const { corpos } = M.partes(pose, R, { lado, desloca, antebraco, cotovelo, corta: { o: [0, 0, 0], n: [0, 0, 1] } });
+  return M.desenha(corpos, { sw, extras: [{ prof: 0, svg: arte }] });
+}
+
+// Colônia de pet (frasco de 120 mL, 11 cm, Ø 44 mm, com válvula de apertar) na mão direita: os dedos em volta do
+// frasco, o polegar no botão; o braço vem da direita. O furinho do bico fica do lado esquerdo do botão.
+// Origem: o furinho. Devolve o desenho e a direção da névoa na tela (jato); "aperta": o botão afundado (mm).
+const PF = { dedos: [[58, 58, 41.8, 2], [70, 58, 41.8, 0], [64, 58, 41.8, -2], [44, 52, 37.4, -5]], pol: [1, 63, 32, 74], o: [70, 0, -34], w: [0.08, 1, 0], r: 22,
+  topo: [-0.3, -0.95, 0], costas: [0.3, 0, 0.95], antebraco: [0.9, 0.4, -0.2], cotovelo: [0.35, 1, -0.2] };
+export function perfume(sw, aperta = 0) {
+  const y = M.unit(PF.topo), z0 = M.unit(PF.costas), z = M.unit(M.menos(z0, M.vezes(y, M.escalar(z0, y))));
+  const R = M.orienta(M.vetorial(y, z), z), w = M.unit(PF.w), o = PF.o;
+  const em = (k) => M.aplica(R, M.soma(o, M.vezes(w, k)));
+  const W = M.unit(M.aplica(R, w)), L = Math.hypot(W[0], W[1]) || 1, u = [W[0] / L, W[1] / L];
+  // "fr": de lado, para a esquerda (para onde o bico aponta)
+  const fr = u[1] < 0 ? [u[1], -u[0]] : [-u[1], u[0]], bico = em(52);
+  const desloca = M.vezes([bico[0] + fr[0] * 10, bico[1] + fr[1] * 10, bico[2]], -1);
+  const T = (k, b = 0) => { const p = em(k); return [p[0] + fr[0] * b + desloca[0], p[1] + fr[1] * b + desloca[1]]; };
+  const poli = (l) => "M" + l.map(([k, b]) => T(k, b).map(n).join(" ")).join("L") + "Z";
+  const pose = { dedos: PF.dedos, polegar: M.polegar(PF.pol[0], PF.pol[1], [PF.pol[2], PF.pol[3]]) };
+  const c = M.soma(M.aplica(R, o), desloca);
+  const { corpos } = M.partes(pose, R, { desloca, antebraco: PF.antebraco, cotovelo: PF.cotovelo, corta: { o: c, n: [0, 0, 1] } });
+  const r = PF.r, s = (d, cor, k = 1) => `<path d="${d}" style="fill:${cor};${traco3(sw, k)}"/>`;
+  const corpo = poli([[-50, r - 3], [-53, r - 8], [-53, -r + 8], [-50, -r + 3], [30, -r], [36, -r + 6], [38, -10], [38, 10], [36, r - 6], [30, r]]);
+  const rotulo = poli([[-30, r], [18, r], [18, -r], [-30, -r]]);
+  const reflexo = `<path d="M${T(-40, -r + 6).map(n).join(" ")}L${T(26, -r + 6).map(n).join(" ")}" style="fill:none;stroke:var(--papel-3);stroke-width:${n(sw * 1.3)};stroke-linecap:round;opacity:.55"/>`;
+  const gola = poli([[37, 9], [45, 9], [45, -9], [37, -9]]);
+  const botao = poli([[45 - aperta, 10], [58 - aperta, 10], [58 - aperta, -10], [45 - aperta, -10]]);
+  const furo = T(52 - aperta, 10);
+  const frasco = s(corpo, "var(--caramelo)") + `<path d="${rotulo}" style="fill:var(--papel-3)"/>` + s(corpo, "none") + reflexo
+    + s(gola, "var(--aco-sombra)") + s(botao, "var(--borracha)") + `<circle cx="${n(furo[0])}" cy="${n(furo[1])}" r="2.4" style="fill:var(--tinta)"/>`;
+  return { svg: M.desenha(corpos, { sw, extras: [{ prof: 0, svg: frasco }] }), jato: [n(fr[0] * 1000) / 1000, n(fr[1] * 1000) / 1000] };
+}
+
 // frasco de xampu de 1 L com válvula (de pé, base na origem)
 export function xampu(sw, cor = "var(--caramelo)", rotulo = "var(--papel-3)") {
   return adesivo([

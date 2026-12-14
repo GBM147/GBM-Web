@@ -1322,21 +1322,42 @@ export const CENAS = {
     },
   },
 
-  // 5. Laço: laço no pescoço, perfume; ele fareja, espirra e posa de peito estufado enquanto um brilho passa pelo pelo limpo
+  // 5. Laço: na mesa de tosa. Uma mão traz o laço pela alça e prende no pescoço (ou no topete); a outra borrifa a colônia
+  //    no flanco, de uns 20 cm. Ele fareja o cheiro, sacode a cabeça, lambe o focinho e posa de peito estufado enquanto um
+  //    brilho passa pelo pelo limpo. Em tamanho real: o laço tem de 5 a 10 cm de largura, o frasco de colônia 11 cm.
   laco: {
-    fundo: (g) => `${CHAO}
-      <g class="l-perfume">
-        <path class="o n" d="M118 668C96 666 80 680 76 700" style="stroke-width:6"/>
-        <circle class="c o l-bomba" cx="70" cy="722" r="26"/>
-        <rect class="t" x="132" y="676" width="44" height="34" rx="6"/>
-        <rect class="c o" x="114" y="648" width="80" height="34" rx="9"/>
-        <rect class="t" x="192" y="657" width="20" height="14" rx="4"/>
-        <rect class="l" x="86" y="706" width="136" height="154" rx="34"/>
-        <path class="c" d="M90 772H218V826Q218 856 188 856H120Q90 856 90 826Z"/>
-        <rect class="l o n" x="86" y="706" width="136" height="154" rx="34"/>
-        <path class="o n" d="M108 736V760" style="stroke-width:7;stroke:var(--papel-3)"/>
-      </g>
-      ${sombra(g)}`,
+    fundo: (g) => mesa(g) + sombra(g),
+    // o laço em tamanho real pelo porte (largura em cm: menor no topete, maior na coleira) e onde ele vai no desenho do cão;
+    // cao.js o desenha com isto. O de lado (retrievers) desce pela coleira, e quem põe esse é a mão esquerda.
+    lacoNo(g) {
+      const m = medir(g), [x0, y0, lr = 0] = g.meta.laco || [m.W / 2, m.py, 0], lado = lr ? 1 : 0;
+      const larg = (y0 < m.py * 0.5 ? { P: 5, M: 6, G: 7 } : { P: 6, M: 8, G: 10 })[g.porte] || 8;
+      const lx = x0 - 12 * lado, ly = y0 + 30 * lado;
+      return { lx, ly, le: (larg * O.cm(g)) / (60 * g.escala), giro: lr, esquerda: lado === 1 && lx < m.W / 2, noTopo: y0 < m.py * 0.5 };
+    },
+    // a pinça na cena: o polegar aperta a ponta da alça do lado da mão (na beirada de baixo; no topete, na de cima); k: mm por unidade do laço.
+    // A mão gira "mg" para não tapar a cara: no topete ela vem de cima, com os dedos dobrados no alto da cabeça; na frente
+    // do pescoço, de baixo, os dedos apontando para o laço e a mão na frente do peito. O laço de lado ela põe de lado.
+    pinca(g) {
+      const b = this.lacoNo(g), e = b.le * g.escala, a = b.giro * RAD, px = b.esquerda ? -22 : 22, py = b.noTopo ? -6 : 7;
+      const [kx, ky] = g.cena(b.lx, b.ly), mg = (b.esquerda ? -1 : 1) * (b.noTopo ? -60 : b.giro ? 0 : 45);
+      return { ...b, x: kx + (px * Math.cos(a) - py * Math.sin(a)) * e, y: ky + (px * Math.sin(a) + py * Math.cos(a)) * e, r: b.giro, mg, k: e / O.mm(g), px, py };
+    },
+    // a colônia: o furinho a 20 cm do flanco (15 no porte P), e o comprimento da névoa até o pelo
+    borrifo(g) {
+      const u = O.cm(g), d = this.info || (this.info = O.perfume(1)), m = medir(g);
+      const p = pontoEm(g, "corpo", 345) || { x: m.W * 0.92, y: m.H * 0.6 };
+      const [ax, ay] = g.cena(p.x - m.W * 0.04, p.y), L = (g.porte === "P" ? 15 : 20) * u;
+      return { x: ax - d.jato[0] * L, y: ay - d.jato[1] * L, L, ang: Math.atan2(d.jato[1], d.jato[0]) / RAD };
+    },
+    // gotinhas da névoa ao longo do jato (x, y em volta do furinho, raio), mais densas perto do bico
+    gotas(g) {
+      const { L } = this.borrifo(g), u = O.cm(g);
+      return Array.from({ length: 22 }, (_, i) => {
+        const f = ((i * 9) % 22) / 22, x = L * (0.08 + 0.8 * f * f), a = ((((i * 7) % 11) - 5) / 5) * 9 * RAD;
+        return [x * Math.cos(a), x * Math.sin(a), lim((0.09 + 0.06 * ((i * 3) % 4)) * u, 1.6, 3.4)];
+      });
+    },
     noCao(g) {
       const m = medir(g), inc = Math.tan(20 * RAD) * (m.H + 120);
       // dois fios de brilho inclinados, fora do cão à esquerda (a animação os faz atravessar o pelo).
@@ -1345,83 +1366,125 @@ export const CENAS = {
       const reflexo = `<g class="l-reflexo" style="opacity:0"><g style="fill:#fff;opacity:.6;mix-blend-mode:soft-light">${faixa(-40 - m.W * 0.1, m.W * 0.1)}${faixa(-40 - m.W * 0.17, m.W * 0.035)}</g></g>`;
       return { peleCabeca: reflexo, peleCorpo: reflexo, peleOrelha: reflexo };
     },
+    // a mão do laço (escondida no quadro parado, em que o laço já está no cão), a névoa e a mão com a colônia borrifando
     frente(g) {
-      const pontos = [[g.x1 + 10, g.topo + 30, 0.9], [g.x0 - 14, g.topo + g.alt * 0.22, 0.7], [g.x1 + 40, g.topo + g.alt * 0.42, 0.6], [g.x0 + g.larg * 0.18, g.topo - 40, 0.55]]
-        .map(([x, y, s]) => brilho(r(lim(x, 60, 940)), r(lim(y, 70, 820)), s));
-      const nevoa = [[236, 652, 6], [252, 668, 5], [266, 650, 7], [282, 664, 5], [258, 638, 4], [296, 648, 6], [276, 680, 4]];
-      const m = medir(g), [nx, ny] = g.cena(m.px, m.py - m.cab * 0.18);
-      // o "atchim": sai do focinho para o lado do perfume, nuvenzinha, riscos e gotinhas (escondido no quadro parado)
-      const nuvem = [[-40, 2, 15], [-60, -10, 11], [-58, 16, 10]].map(([x, y, s]) => `<circle class="l o" cx="${x}" cy="${y}" r="${s}" style="stroke-width:4"/>`).join("");
-      const riscos = `<path class="o n" d="M-10-6L-24-16M-12 3L-28 4M-10 11L-23 22" style="stroke-width:4"/>`;
-      const gotinhas = [[-80, -16], [-86, 6], [-76, 26]].map(([x, y]) => `<circle class="t" cx="${x}" cy="${y}" r="3.5"/>`).join("");
-      const atchim = `<g class="l-atchim" style="opacity:0"><g transform="translate(${r(nx)} ${r(ny)})">${riscos}${nuvem}${gotinhas}</g></g>`;
-      return `<g class="l-nevoa">${nevoa.map(([x, y, s]) => `<circle class="l o" cx="${x}" cy="${y}" r="${s + 3}" style="stroke-width:3"/>`).join("")}</g>${atchim}${pontos.join("")}`;
+      const { s, sw, u } = real(g, 2.6), p = this.pinca(g), b = this.borrifo(g), k = p.k;
+      const laco = `<g class="l-laco-mao" transform="rotate(${-p.mg}) translate(${f1(-p.px * k)} ${f1(-p.py * k)})"><use href="#laco" x="${f1(-30 * k)}" y="${f1(-20 * k)}" width="${f1(60 * k)}" height="${f1(40 * k)}"/></g>`;
+      const mao = `<g class="l-mao-laco" ${posto(p.x, p.y, p.r + p.mg, s)} style="opacity:0">${O.pinca(sw, laco, { esquerda: p.esquerda })}</g>`;
+      // névoa (no quadro parado, no meio do caminho): um cone claro que abre uns 10° e some antes do pelo, gotinhas finas
+      // dentro dele e uma nuvenzinha que assenta no pelo
+      const L = b.L, abre = 10 * RAD, id = `${g.id}-nevoa`;
+      const cone = `<path class="l-cone" d="M0 ${f1(-0.25 * u)}L${f1(L * Math.cos(abre))} ${f1(-L * Math.sin(abre))}Q${f1(L * 1.06)} 0 ${f1(L * Math.cos(abre))} ${f1(L * Math.sin(abre))}L0 ${f1(0.25 * u)}Z" style="fill:url(#${id})"/>`;
+      const gotas = this.gotas(g).map(([x, y, raio]) => `<circle class="l-gota" r="${f1(raio)}" transform="translate(${f1(x)} ${f1(y)})" style="fill:var(--papel-3);stroke:var(--tinta);stroke-width:1.2;opacity:.75"/>`).join("");
+      const nuvens = [0, 1, 2].map((i) => `<circle class="l-nuvem" r="${f1((1.1 + 0.4 * i) * u)}" transform="translate(${f1(L * (0.92 + 0.06 * i))} ${f1((i - 1) * 0.9 * u)})" style="fill:var(--papel-3);opacity:.45"/>`).join("");
+      const jato = `<defs><linearGradient id="${id}" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="var(--papel-3)" stop-opacity=".95"/><stop offset=".55" stop-color="var(--papel-3)" stop-opacity=".6"/><stop offset="1" stop-color="var(--papel-3)" stop-opacity="0"/></linearGradient></defs>`
+        + `<g transform="translate(${f1(b.x)} ${f1(b.y)}) rotate(${f1(b.ang)})">${nuvens}${cone}${gotas}</g>`;
+      const frasco = `<g class="l-perfume" ${posto(b.x, b.y, 0, s)}>${O.perfume(sw).svg}</g>`;
+      const pontos = [[g.x1 + 10, g.topo + 30, 0.9], [g.x0 - 14, g.topo + g.alt * 0.22, 0.7], [g.x0 + g.larg * 0.18, g.topo - 40, 0.55]]
+        .map(([x, y, sc]) => brilho(r(lim(x, 60, 940)), r(lim(y, 70, 820)), sc));
+      return mao + jato + frasco + pontos.join("");
     },
     anima(gsap, svg, g, mola) {
-      const q = (s) => [...svg.querySelectorAll(s)];
-      const a = ator(gsap, svg, g, mola), m = medir(g);
-      const laco = svg.querySelector(".cena-laco"), atchim = svg.querySelector(".l-atchim");
+      const q = (sel) => [...svg.querySelectorAll(sel)];
+      const a = ator(gsap, svg, g, mola), m = medir(g), { s, u } = real(g, 2.6);
+      const p = this.pinca(g), b = this.borrifo(g), lado = p.esquerda ? -1 : 1;
+      const lacoCao = svg.querySelector(".cena-laco"), lacoMao = svg.querySelector(".l-laco-mao"), maoEl = svg.querySelector(".l-mao-laco");
+      const gotas = q(".l-gota"), nuvens = q(".l-nuvem"), cone = svg.querySelector(".l-cone"), pg = this.gotas(g), reflexo = q(".l-reflexo");
       const tl = gsap.timeline();
       a.inicio(tl);
-      tl.add(a.respira(), 0).add(a.piscadas([1.0, 5.6, 8.4, 8.65], 11), 0);
-      tl.set(q(".l-reflexo"), { opacity: 0, x: 0 }, 0).set(atchim, { opacity: 0 }, 0);
-      // o laço chega com um estalo; ele se balança de alegria
-      if (laco) tl.fromTo(laco, { scale: 0, rotation: -40, transformOrigin: "50% 50%" }, { scale: 1, rotation: 0, transformOrigin: "50% 50%", duration: 0.7, ease: "elastic.out(1, 0.45)" }, 0.3);
-      a.olhos(tl, 0.72, 0.4, 0.25);
-      tl.to(a.mexe, { rotation: 2, svgOrigin: a.pe, duration: 0.14, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.45);
-      tl.add(a.abana("feliz", 1.1), 0.4).add(a.abana("calmo", 2.2), 1.6);
-      // perfume: aperta a bombinha e a névoa vai até o focinho
-      const [nx, ny] = g.cena(m.px, m.py - m.cab * 0.3);
-      const spray = (alvo, t0) => {
-        alvo.fromTo(svg.querySelector(".l-bomba"), { scale: 1, transformOrigin: "50% 50%" }, { scale: 0.75, duration: 0.14, ease: "power1.out", yoyo: true, repeat: 1 }, t0)
-          .fromTo(q(".l-nevoa circle"), { x: -40, y: 0, opacity: 0, scale: 0.4, transformOrigin: "50% 50%" }, { keyframes: [{ x: 0, opacity: 1, scale: 1, duration: 0.25, ease: "power2.out" }, { x: (nx - 270) * 0.55, y: (i) => (ny - 660) * 0.55 + (i % 2 ? -22 : 18), opacity: 0, scale: 2, duration: 0.9, ease: "sine.out" }], stagger: 0.03 }, t0 + 0.05);
+      // parado enquanto põem o laço: sem respirar nem mexer a cabeça, o laço da mão cai certinho no lugar do dele
+      tl.set(a.todo, { scaleY: 1, svgOrigin: a.pe }, 0).set(a.mexe, { rotation: 0, scaleX: 1, scaleY: 1, skewX: 0, svgOrigin: a.pe }, 0);
+      if (a.cabeca) tl.set(a.cabeca, { rotation: 0, x: 0, y: 0, svgOrigin: a.pc }, 0);
+      tl.add(a.piscadas([2.7, 6.6, 9.3, 9.55], 11), 0);
+      tl.set(reflexo, { opacity: 0, x: 0 }, 0).set([...gotas, ...nuvens, cone], { opacity: 0 }, 0)
+        .set(lacoCao, { opacity: 0 }, 0).set(lacoMao, { opacity: 1 }, 0).set(maoEl, { opacity: 1 }, 0);
+      // 1. a mão traz o laço pela alça, na direção do braço; encosta, ajeita duas vezes e solta
+      const ang = (p.r + p.mg) * RAD, bx = 0.86 * lado, by = 0.51;
+      const dir = [bx * Math.cos(ang) - by * Math.sin(ang), bx * Math.sin(ang) + by * Math.cos(ang)];
+      const em = (d, giro = 0) => ({ x: p.x + dir[0] * d, y: p.y + dir[1] * d, r: p.r + p.mg + giro * lado });
+      const mao = movel(maoEl, 0, 0, 0, s);
+      leva(tl, mao, em(900), 0);
+      leva(tl, mao, em(1.1 * u), 0.15, 0.85, "power3.out");
+      leva(tl, mao, em(0, 5), 1.0, 0.2);
+      leva(tl, mao, em(0, -3), 1.2, 0.16);
+      leva(tl, mao, em(0), 1.36, 0.14);
+      tl.set(lacoCao, { opacity: 1 }, 1.52).set(lacoMao, { opacity: 0 }, 1.52);
+      leva(tl, mao, em(0.9 * u), 1.54, 0.22, "power1.out");
+      leva(tl, mao, em(900), 1.8, 0.55, "power2.in");
+      tl.add(a.abana("calmo", 1.6), 0);
+      a.olhar(tl, lado, 0.3, 0.3);
+      a.olhos(tl, 0.72, 0.85, 0.2);
+      a.olhos(tl, 1, 1.62, 0.25);
+      // olha a mão ir embora, inclina a cabeça para o laço novo e abana feliz; volta a respirar
+      tl.add(a.respira(), 1.9).add(a.abana("feliz", 1.1), 1.65);
+      a.inclina(tl, -lado, 1.95, 10, 0.3);
+      tl.add(a.vira(0, 0, 0.35), 2.45);
+      a.orelhas(tl, 0, 0, 2.45, 0.3);
+      // 2. a colônia: a mão chega pela direita, borrifa duas vezes no flanco e vai embora
+      const fr = [0.914, 0.406], pf = movel(svg.querySelector(".l-perfume"), 0, 0, 0, s);
+      const pfEm = (d, desce = 0) => ({ x: b.x + fr[0] * d, y: b.y + fr[1] * d + desce, r: 0 });
+      leva(tl, pf, pfEm(900), 0);
+      leva(tl, pf, pfEm(0), 2.5, 0.6, "power3.out");
+      tl.add(a.abana("quieto", 2.2), 2.75);
+      const borrifa = (t0) => {
+        // o polegar afunda o botão: a mão desce um tiquinho e volta
+        leva(tl, pf, pfEm(0, 0.12 * u), t0 - 0.04, 0.05, "power1.in");
+        leva(tl, pf, pfEm(0), t0 + 0.08, 0.1, "power1.out");
+        // o cone sai do bico num estalo e se desfaz abrindo; as gotinhas voam até o pelo; a nuvenzinha assenta nele
+        tl.fromTo(cone, { scaleX: 0.05, scaleY: 0.5, opacity: 1, svgOrigin: "0 0" }, { keyframes: [
+          { scaleX: 1, scaleY: 1, duration: 0.13, ease: "power2.out" }, { scaleX: 1.1, scaleY: 1.6, opacity: 0, duration: 0.5, ease: "power1.out" }], immediateRender: false }, t0);
+        pg.forEach(([x, y], i) => tl.fromTo(gotas[i], { x: x * 0.1, y: y * 0.1, opacity: 0.85 }, { x: x * 1.3 + b.L * 0.15, y: y * 1.5, opacity: 0, duration: 0.42, ease: "power2.out", immediateRender: false }, t0 + (i % 4) * 0.015));
+        nuvens.forEach((el, i) => tl.fromTo(el, { scale: 0.3, opacity: 0, y: (i - 1) * 0.9 * u }, { keyframes: [
+          { scale: 1, opacity: 0.5, duration: 0.25, ease: "power2.out" }, { scale: 1.7, y: (i - 1.7) * 0.9 * u, opacity: 0, duration: 0.9, ease: "sine.out" }], immediateRender: false }, t0 + 0.1 + i * 0.04));
       };
-      spray(tl, 1.2);
-      // fareja de olho meio fechado...
-      a.olhar(tl, -1, 1.55, 0.3);
-      a.olhos(tl, 0.6, 1.6, 0.25);
-      tl.add(a.fareja(0.8, -1), 1.6);
-      // ...e espirra
-      tl.add(a.espirra(), 2.5);
-      // o espirro sai do nariz num estouro e se desfaz para o lado
-      tl.fromTo(atchim, { opacity: 1, scale: 0.3, x: 0, y: 0, transformOrigin: "100% 50%" }, { scale: 1.1, x: -36, y: 6, duration: 0.3, ease: "power3.out", immediateRender: false }, 2.84)
-        .to(atchim, { opacity: 0, scale: 1.35, x: -64, y: 2, duration: 0.45, ease: "power1.in" }, 3.1);
-      a.olhar(tl, 0, 3.2, 0.3);
-      // lambe o focinho depois do espirro
-      a.lambe(tl, 3.12, -1);
-      // posa: peito estufado, cabeça erguida, dá a pata para a foto, e um brilho atravessa o pelo limpo
-      tl.to(a.mexe, { scaleY: 1.03, scaleX: 0.985, svgOrigin: a.pe, duration: 0.35, ease: "back.out(2)" }, 3.35);
-      if (a.cabeca) tl.to(a.cabeca, { y: -m.H * 0.01, svgOrigin: a.pc, duration: 0.35, ease: "back.out(2)" }, 3.35);
-      a.olhos(tl, 0.75, 3.4, 0.3);
-      a.pata(tl, 1, 0.85, 3.6, 0.34);
-      [7, -5, 0].forEach((v, i) => a.pulso(tl, 1, v, 4.0 + i * 0.12, 0.11));
-      a.pata(tl, 1, 0, 4.85, 0.3);
-      const passa = (alvo, t0) => alvo.set(q(".l-reflexo"), { opacity: 1, x: 0 }, t0).to(q(".l-reflexo"), { x: m.W * 1.4 + Math.tan(20 * RAD) * m.H, duration: 1.1, ease: "power2.inOut" }, t0).set(q(".l-reflexo"), { opacity: 0 }, t0 + 1.1);
-      passa(tl, 3.55);
-      q(".l-brilho").forEach((b, i) => {
+      a.olhar(tl, 1, 2.6, 0.3);
+      borrifa(3.2);
+      borrifa(3.62);
+      leva(tl, pf, pfEm(900), 4.15, 0.55, "power2.in");
+      // a névoa chega: aperta os olhos e puxa as orelhas para trás; depois fareja o cheiro, de nariz para o lado dele
+      a.olhos(tl, 0.35, 3.28, 0.12);
+      a.orelhas(tl, -6, 12, 3.28, 0.25);
+      a.olhos(tl, 0.6, 3.95, 0.2);
+      tl.add(a.fareja(0.85, 1), 3.95);
+      a.orelhas(tl, 0, 0, 4.5, 0.4);
+      // 3. faz cócegas: sacode a cabeça (as orelhas batem), abre os olhos e lambe o focinho
+      tl.add(a.chacoalha(true), 4.85);
+      const fim = 4.85 + a.fimChacoalha;
+      a.olhos(tl, 1, fim, 0.2);
+      a.olhar(tl, 0, fim, 0.25);
+      a.lambe(tl, fim + 0.12, 1);
+      // 4. posa: peito estufado, cabeça erguida, dá a pata para a foto, e um brilho atravessa o pelo limpo
+      const pose = fim + 0.7;
+      tl.add(a.abana("feliz", 2.2), fim);
+      tl.to(a.mexe, { scaleY: 1.03, scaleX: 0.985, svgOrigin: a.pe, duration: 0.35, ease: "back.out(2)" }, pose);
+      if (a.cabeca) tl.to(a.cabeca, { rotation: 0, x: 0, y: -m.H * 0.01, svgOrigin: a.pc, duration: 0.35, ease: "back.out(2)" }, pose);
+      a.olhos(tl, 0.75, pose + 0.05, 0.3);
+      a.pata(tl, 1, 0.85, pose + 0.25, 0.34);
+      [7, -5, 0].forEach((v, i) => a.pulso(tl, 1, v, pose + 0.65 + i * 0.12, 0.11));
+      a.pata(tl, 1, 0, pose + 1.5, 0.3);
+      const passa = (linha, t0) => linha.set(reflexo, { opacity: 1, x: 0 }, t0).to(reflexo, { x: m.W * 1.4 + Math.tan(20 * RAD) * m.H, duration: 1.1, ease: "power2.inOut" }, t0).set(reflexo, { opacity: 0 }, t0 + 1.1);
+      passa(tl, pose + 0.2);
+      q(".l-brilho").forEach((el, i) => {
         const pisca = gsap.timeline({ repeat: -1, delay: i * 0.45, repeatDelay: 0.8 });
-        pisca.fromTo(b, { scale: 0, rotation: -45, transformOrigin: "50% 50%" }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2)" })
-          .to(b, { scale: 0, rotation: 45, duration: 0.35, ease: "power2.in" }, "+=0.35");
-        tl.add(pisca, 3.5);
+        pisca.fromTo(el, { scale: 0, rotation: -45, transformOrigin: "50% 50%" }, { scale: 1, rotation: 0, duration: 0.45, ease: "back.out(2)" })
+          .to(el, { scale: 0, rotation: 45, duration: 0.35, ease: "power2.in" }, "+=0.35");
+        tl.add(pisca, pose + 0.1);
       });
-      // ciclo: orgulhoso; de vez em quando outra borrifada e uma farejada, e o brilho passa de novo
+      tl.set(q(".l-brilho"), { scale: 0, transformOrigin: "50% 50%" }, 0);
+      // ciclo: orgulhoso e calmo, sem mãos; cheira o pelo perfumado, ajeita a pata, o brilho passa de novo e dá a pata
       const ciclo = gsap.timeline({ repeat: -1 });
-      ciclo.add(a.abana("calmo", 7), 0);
-      spray(ciclo, 2.4);
-      a.olhar(ciclo, -1, 2.7, 0.3);
-      ciclo.add(a.fareja(0.6, -1), 2.8);
-      a.olhar(ciclo, 0, 3.6, 0.3);
-      if (a.cabeca) ciclo.to(a.cabeca, { rotation: 0, y: -m.H * 0.01, svgOrigin: a.pc, duration: 0.3 }, 3.5);
-      // o cheiro incomoda: sacode a cabeça (as orelhas batem) e abre os olhos de novo
-      ciclo.add(a.chacoalha(true), 3.85);
-      a.olhos(ciclo, 0.75, 3.85 + a.fimChacoalha, 0.2);
-      a.ajeita(ciclo, 0, 1.0);
-      passa(ciclo, 5.0);
-      // e oferece a pata outra vez, caprichando na pose
-      a.pata(ciclo, 1, 0.75, 5.1, 0.3);
-      a.pata(ciclo, 1, 0, 6.2, 0.3);
+      ciclo.add(a.abana("calmo", 7.4), 0);
+      a.olhar(ciclo, 1, 1.0, 0.3);
+      if (a.cabeca) ciclo.to(a.cabeca, { rotation: 7, y: m.H * 0.006, svgOrigin: a.pc, duration: 0.4, ease: "power2.inOut" }, 1.1);
+      ciclo.add(a.fareja(0.6, 1), 1.55);
+      if (a.cabeca) ciclo.to(a.cabeca, { rotation: 0, y: -m.H * 0.01, svgOrigin: a.pc, duration: 0.4, ease: "power2.inOut" }, 2.25);
+      a.olhar(ciclo, 0, 2.3, 0.3);
+      a.ajeita(ciclo, 0, 3.0);
+      passa(ciclo, 4.2);
+      a.pata(ciclo, 1, 0.75, 4.4, 0.3);
+      a.pata(ciclo, 1, 0, 5.5, 0.3);
       ciclo.set({}, {}, 7.4);
-      tl.add(ciclo, 5.0);
+      tl.add(ciclo, pose + 2.1);
       return tl;
     },
   },

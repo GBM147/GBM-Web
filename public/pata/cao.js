@@ -446,8 +446,9 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
   if (cena.extra === "laco" && meta.laco) {
     // na etapa do laço ele aparece maior, para ler bem no cartão; vai na coleira, que mexe com a cabeça
     // O laço de lado (inclinado, nos retrievers) desce pela coleira e cresce menos: maior, ele cobriria a boca aberta.
+    // Com as cenas carregadas, o tamanho vem de cenas.js (em cm, como um laço de verdade para o porte)
     const [x0, y0, lr = 0, l0 = 2] = meta.laco, lado = lr ? 1 : 0;
-    const lx = x0 - 12 * lado, ly = y0 + 30 * lado, le = l0 * (lado ? 1.25 : 1.6);
+    const { lx, ly, le } = desenho?.lacoNo?.(lugar) || { lx: x0 - 12 * lado, ly: y0 + 30 * lado, le: l0 * (lado ? 1.25 : 1.6) };
     const laco = el("g", { class: "cena-laco" }, [el("use", { href: "#laco", x: lx - 30 * le, y: ly - 20 * le, width: 60 * le, height: 40 * le, transform: `rotate(${lr} ${lx} ${ly})` })]);
     ($(".cao-cabeca", movel) || movel).append(laco);
   }
