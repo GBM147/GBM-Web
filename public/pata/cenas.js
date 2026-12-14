@@ -58,6 +58,17 @@ function naPeca(g, x, y) {
   }
   return o.ps.some((p) => o.ctx.isPointInPath(p, x, y));
 }
+// ponto dentro da silhueta do cão (o desenho de verdade, não os polígonos das peças)
+const silhuetas = new WeakMap();
+function noCaoEm(g, x, y) {
+  if (!window.Path2D) return true;
+  if (!silhuetas.has(g.meta)) {
+    const d = document.querySelector("#cao-base")?.getAttribute("d");
+    silhuetas.set(g.meta, d ? { ctx: document.createElement("canvas").getContext("2d"), p: new Path2D(d) } : null);
+  }
+  const o = silhuetas.get(g.meta);
+  return o ? o.ctx.isPointInPath(o.p, x, y) : true;
+}
 // tufos presos ao contorno, nos ângulos pedidos (até "max"): base um pouco para dentro, direção e a cor do pelo ali.
 // Ficam de fora os pontos de tinta (contorno, focinho), os das orelhas e os colados num tufo anterior.
 function tufos(g, parte, angs, tam, max = 9) {
@@ -223,14 +234,6 @@ function ator(gsap, svg, g, mola) {
   };
   // embaixo do pé (meio da sola) e o tamanho do pé, no desenho
   a.sola = (i) => { const p = patas[i]; return p ? { x: (p.ex + p.borda) / 2, y: p.fundo, larg: Math.abs(p.borda - p.ex) * 2, alt: p.fundo - p.ey } : null; };
-  // onde ficam as unhas da pata i levantada até "alto", no espaço da cena (a ponta do pé, do lado de fora)
-  a.unhas = (i, alto) => {
-    const p = patas[i];
-    if (!p) return null;
-    const { wy, dx, c } = forma(p, alto);
-    return g.cena(p.ex + dx + (p.borda - p.ex) * c * 0.8, wy + (p.fundo - p.ey) * c * 0.85);
-  };
-
   // estado de partida: olhos abertos, língua no lugar, orelhas soltas, patas no chão, sem vento
   a.inicio = (tl) => {
     tl.set(todo, { "--olho-y": 1, "--pisca": 1, "--olhar": "0px", "--ofego": 1, "--lingua-giro": "0deg" }, 0);
@@ -813,15 +816,49 @@ export const CENAS = {
       const u = O.cm(g), [x] = this.contatos(g)[i]?.corte || [g.x0 + g.larg / 2];
       return [r(lim(x + (i % 2 ? 4 : -3) * u, g.x0 - 10 * u, g.x1 + 10 * u)), r(g.chao - 1.1 * u + (i % 3) * 0.6 * u)];
     },
-    // a pata 1 (a da direita na imagem) que a mão segura nas unhas: centro e raio da "bola" da pata, no desenho
-    pataSegura(g) {
-      const p = g.meta.patas?.[1];
+    // o pé i (a parte da pata abaixo do pulso), no desenho: pontos, bordas, fundo e alto
+    pe(g, i) {
+      const p = g.meta.patas?.[i];
       if (!p) return null;
       const pts = p.poligono.replace(/[MZ]/g, "").split("L").map((q) => q.trim().split(/\s+/).map(Number)).filter((q) => q[1] > p.pe[1]);
       if (!pts.length) return null;
-      const x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0])), fundo = Math.max(...pts.map((q) => q[1]));
-      const raio = (x1 - x0) * 0.42;
-      return { x: (x0 + x1) / 2, y: fundo - raio * 0.9, raio };
+      return { pts, x0: Math.min(...pts.map((q) => q[0])), x1: Math.max(...pts.map((q) => q[0])), fundo: Math.max(...pts.map((q) => q[1])), topo: p.pe[1] };
+    },
+    // o pé i como aparece no desenho: o fundo de verdade (onde acaba o pelo, não o polígono) e a largura dos dedos ali
+    peVisivel(g, i) {
+      const pe = this.pe(g, i);
+      if (!pe) return null;
+      const L = ({ P: 0.45, M: 0.6, G: 0.75 }[g.porte] || 0.6) * O.cm(g) * g.k, cx = (pe.x0 + pe.x1) / 2;
+      const fundoEm = (x) => { for (let y = pe.fundo + 4; y > pe.topo; y -= 1.5) if (noCaoEm(g, x, y)) return y; return null; };
+      const yb = fundoEm(cx);
+      if (yb == null) return null;
+      const yy = yb - L * 0.9;
+      let a = cx, b = cx;
+      while (a > pe.x0 - 10 && noCaoEm(g, a - 1.5, yy)) a -= 1.5;
+      while (b < pe.x1 + 10 && noCaoEm(g, b + 1.5, yy)) b += 1.5;
+      return { ...pe, a, b, yb, L, fundoEm };
+    },
+    // onde a mão segura a perninha 1 (a da direita na imagem) nas unhas, no desenho: no eixo da perna, com a beirada
+    // de baixo da mão logo acima da pata; e o raio da perna ali
+    pataSegura(g) {
+      const v = this.peVisivel(g, 1);
+      if (!v) return null;
+      const mmD = real(g).s * g.k, y = v.topo - 4 * mmD;
+      let a = (v.a + v.b) / 2, b = a;
+      while (a > v.x0 - 10 && noCaoEm(g, a - 1.5, y)) a -= 1.5;
+      while (b < v.x1 + 10 && noCaoEm(g, b + 1.5, y)) b += 1.5;
+      return { x: (a + b) / 2, y: v.topo - (O.SEGURA_BAIXO + 2) * mmD, raio: (b - a) * 0.45 };
+    },
+    // as quatro unhas na ponta dos dedos do pé i (desenho): a base entra no pelo e a ponta sai para baixo, abrindo
+    // um pouco para os lados; "corte" é onde o alicate fecha (tira a pontinha, longe da parte viva)
+    unhas(g, i) {
+      const v = this.peVisivel(g, i);
+      if (!v) return [];
+      const { a, b, L } = v, w = b - a;
+      return [0.18, 0.39, 0.61, 0.82].map((f, k) => {
+        const x = a + w * f, y = (v.fundoEm(x) ?? v.yb) - L * 0.38, giro = -(k - 1.5) * 6, c = 0.62 * L, r = giro * RAD;
+        return { x, y, L, larg: L * 0.62, giro, corte: [x - Math.sin(r) * c, y + Math.cos(r) * c] };
+      });
     },
     noCao(g) {
       const ts = this.tufos(g), { s, sw } = real(g, 2.6), extra = {};
@@ -835,14 +872,20 @@ export const CENAS = {
         extra.orelhas = [];
         ts.forEach((t, i) => { if (t.orelha >= 0) extra.orelhas[t.orelha] = (extra.orelhas[t.orelha] || "") + peca(t, i); });
       }
-      // a mão que segura a pata nas unhas vai presa no pé (mexe com ele): palma e dedos atrás, polegar na frente.
+      // unhas nas duas patas da frente; na da direita, duas perdem a pontinha no corte
+      const unha = ({ x, y, L, larg: W, giro }) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(giro)})" style="fill:color-mix(in srgb,var(--tinta) 80%,var(--papel))">`
+        + `<g class="t-unha-ponta"><path d="M${f1(-W / 2)} 0Q${f1(-W * 0.42)} ${f1(L * 0.62)} ${f1(W * 0.06)} ${f1(L)}Q${f1(W * 0.3)} ${f1(L * 0.6)} ${f1(W / 2)} 0Z"/>`
+        + `<path d="M${f1(-W * 0.2)} ${f1(L * 0.42)}Q${f1(-W * 0.14)} ${f1(L * 0.68)} ${f1(-W * 0.02)} ${f1(L * 0.8)}" style="fill:none;stroke:var(--papel-3);stroke-width:${f1(W * 0.14)};stroke-linecap:round;opacity:.45"/></g>`
+        + `<path d="M${f1(-W / 2)} 0Q${f1(-W * 0.46)} ${f1(L * 0.42)} ${f1(-W * 0.22)} ${f1(L * 0.64)}L${f1(W * 0.32)} ${f1(L * 0.6)}Q${f1(W * 0.46)} ${f1(L * 0.32)} ${f1(W / 2)} 0Z"/></g>`;
+      extra.pes = [0, 1].map((i) => ({ atras: "", frente: `<g class="t-unhas" data-pe="${i}">${this.unhas(g, i).map(unha).join("")}</g>` }));
+      // a mão que segura a pata nas unhas vai presa no pé (mexe com ele): palma por trás, dedos pelo lado, polegar por cima.
       // Fica fora do quadro (para baixo) até a hora das unhas.
       const pt = this.pataSegura(g);
       if (pt) {
         const mao = O.segura(sw, (pt.raio * g.escala) / s), k = s * g.k;
         const pos = posto(pt.x - 300 / g.escala, pt.y + 900 / g.escala, 0, k);
-        extra.pes = [];
-        extra.pes[1] = { atras: `<g class="t-segura" ${pos}>${mao.atras}</g>`, frente: `<g class="t-segura" ${pos}>${mao.frente}</g>` };
+        extra.pes[1].atras = `<g class="t-segura" ${pos}>${mao.atras}</g>`;
+        extra.pes[1].frente += `<g class="t-segura" ${pos}>${mao.frente}</g>`;
       }
       return extra;
     },
@@ -860,7 +903,9 @@ export const CENAS = {
           + `<g clip-path="url(#${g.id}-ponta)"><path d="${t.d}" transform="translate(0 ${f1(0.6 * t.tam)})" style="fill:${t.cor}"/></g></g></g>`;
       }).join("");
       const fios = Array.from({ length: 8 }, () => `<g class="t-fio" style="opacity:0"><path d="M-6 0Q0-4 6 0" style="fill:none;stroke:var(--pelo);stroke-width:3;stroke-linecap:round"/></g>`).join("");
-      const lascas = Array.from({ length: 2 }, () => `<g class="t-lasca" style="opacity:0"><path d="M-5 0Q0-4 5 0Q0-1.6-5 0Z" class="t"/></g>`).join("");
+      // a pontinha de unha que salta a cada corte (em mm; a cena escala)
+      const Lm = ({ P: 4.5, M: 6, G: 7.5 }[g.porte] || 6) * 0.38, Wm = Lm * 0.9;
+      const lascas = Array.from({ length: 2 }, () => `<g class="t-lasca" style="opacity:0"><path d="M${f1(-Wm / 2)} 0Q${f1(-Wm * 0.4)} ${f1(Lm * 0.6)} ${f1(Wm * 0.08)} ${f1(Lm)}Q${f1(Wm * 0.3)} ${f1(Lm * 0.55)} ${f1(Wm / 2)} 0Z" style="fill:color-mix(in srgb,var(--tinta) 80%,var(--papel))"/></g>`).join("");
       // quadro parado: o pente levantando o último tufo e a tesoura aberta no do meio
       const cp = cs[cs.length - 1], ct = cs[Math.min(1, cs.length - 1)];
       const pe = O.pente(sw);
@@ -954,12 +999,18 @@ export const CENAS = {
       }
       a.olhar(tl, 0, t + 0.2, 0.3);
       // unhas: a mão pega a pata por baixo e levanta; o alicate chega aberto na pontinha da unha e corta duas vezes
-      const pt = this.pataSegura(g), maoPe = q(".t-segura"), alto = 0.4, giroAlicate = -18;
+      const pt = this.pataSegura(g), maoPe = q(".t-segura"), alto = 0.4, giroAlicate = -30;
+      // as unhas da pata segura: as duas de fora perdem a pontinha (voltam inteiras quando a cena recomeça)
+      const us = this.unhas(g, 1), pontas = q('.t-unhas[data-pe="1"] .t-unha-ponta');
+      tl.set(pontas, { opacity: 1 }, 0);
       const segura = maoPe.length && pt ? movel(maoPe, pt.x - 300 / g.escala, pt.y + 900 / g.escala, 0, s * g.k) : null;
       if (segura) leva(tl, segura, { x: pt.x - 300 / g.escala, y: pt.y + 900 / g.escala });
       const unhas = (alvo, t0) => {
         if (!segura) return t0;
-        const unha = a.unhas(1, alto);
+        // onde o alicate fecha em cada unha (cena), com a pata levantada
+        const cortes = [3, 2].filter((k) => us[k]).map((k) => ({ k, p: a.noPe(1, alto, ...us[k].corte) }));
+        if (!cortes.length) return t0;
+        const unha = cortes[0].p;
         leva(alvo, segura, { x: pt.x, y: pt.y }, t0, 0.5, "power2.out");
         a.pata(alvo, 1, alto, t0 + 0.5, 0.4, "power2.inOut", false);
         // ele olha a pata, de orelhas um pouco para trás
@@ -972,12 +1023,13 @@ export const CENAS = {
         const bracoAl = [Math.cos((giroAlicate + 14) * RAD), Math.sin((giroAlicate + 14) * RAD)];
         leva(alvo, alic, { ...fora(unha, bracoAl), r: giroAlicate }, t0 + 0.69, 0.01);
         leva(alvo, alic, { x: unha[0], y: unha[1], r: giroAlicate }, t0 + 0.75, 0.45, "power2.out");
-        [1.3, 1.75].forEach((sx, k) => {
-          const [nx, ny] = [unha[0] + (k ? -1.2 : 0) * u, unha[1] + (k ? 0.3 : 0) * u];
+        cortes.forEach(({ k: qual, p }, k) => {
+          const sx = [1.3, 1.75][k], [nx, ny] = p;
           if (k) leva(alvo, alic, { x: nx, y: ny }, t0 + sx - 0.2, 0.16);
+          alvo.set(pontas[qual], { opacity: 0 }, t0 + sx + 0.05);
           alvo.to(jaw, { ang: 0, duration: 0.06, ease: "power2.in", onUpdate: () => al(jaw.ang) }, t0 + sx)
             .to(jaw, { ang: 12, duration: 0.14, ease: "power1.out", onUpdate: () => al(jaw.ang) }, t0 + sx + 0.12);
-          alvo.add(voa(gsap, lascas[k], { x: nx, y: ny, vx: (k ? -60 : 70) * g.escala, vy: -120, T: 0.55, grav: 70 * u, giro: k ? -300 : 300, esc: s * 0.9 }), t0 + sx + 0.06);
+          alvo.add(voa(gsap, lascas[k], { x: nx, y: ny, vx: (k ? -45 : 55) * g.escala, vy: -70, T: 0.5, grav: 70 * u, giro: k ? -300 : 300, esc: s }), t0 + sx + 0.05);
           // tranquinho na pata e uma piscada
           a.pulso(alvo, 1, k ? -3 : 3, t0 + sx + 0.05, 0.05);
           a.pulso(alvo, 1, 0, t0 + sx + 0.12, 0.1);

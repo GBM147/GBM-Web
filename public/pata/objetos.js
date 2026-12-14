@@ -143,21 +143,26 @@ export function alicate(sw, { antebraco = [1, 0.25, -0.3] } = {}) {
   return M.desenha(corpos, { sw, extras: [{ prof: o[2], svg: arte }] });
 }
 
-// Mão esquerda que segura a pata por baixo: palma embaixo, dedos envolvendo por trás, polegar na frente dos dedinhos.
-// Origem: o centro da pata (esfera de raio rp, em mm). Devolve { atras, frente } (a pata fica entre as duas).
+// Mão esquerda que segura a perninha logo acima da pata, para cortar as unhas: palma por trás da perna, os dedos
+// fechando na frente dela e o polegar por cima dos dedos. A pata fica solta embaixo da mão, com as unhas à vista.
+// Origem: o eixo da perna na altura da pegada; r = raio da perna (mm). Devolve { atras, frente } (a perna fica entre as duas).
 const SEG = {
-  14: { dedos: [[84, 68, 49, 4], [92, 70, 50.4, 0], [86, 72, 51.8, -4], [62, 66, 47.5, -9]], pol: [0, 36, 60, 60] },
-  20: { dedos: [[74, 54, 38.9, 4], [80, 58, 41.8, 0], [74, 58, 41.8, -4], [52, 54, 38.9, -9]], pol: [19, 58, 60, 60] },
-  28: { dedos: [[62, 44, 31.7, 4], [70, 44, 31.7, 0], [62, 46, 33.1, -4], [42, 42, 30.2, -9]], pol: [26, 70, 55, 55] },
+  dist: [1, 0.08, 0], costas: [0, 0, 1], antebraco: [-0.8, 0.55, 0.25],
+  9: { dedos: [[86, 86, 61.9, 3], [96, 88, 63.4, 0], [88, 90, 64.8, -3], [58, 84, 60.5, -6]], pol: [52, 81, 60, 60], o: [70, 0, -21] },
+  13: { dedos: [[78, 74, 53.3, 3], [86, 78, 56.2, 0], [78, 78, 56.2, -3], [50, 72, 51.8, -6]], pol: [57, 75, 51, 42], o: [70, 0, -25] },
+  18: { dedos: [[68, 64, 46.1, 3], [76, 66, 47.5, 0], [68, 66, 47.5, -3], [42, 62, 44.6, -6]], pol: [71, 59, 5, 57], o: [70, 0, -30] },
+  24: { dedos: [[58, 54, 38.9, 3], [68, 54, 38.9, 0], [60, 56, 40.3, -3], [36, 52, 37.4, -6]], pol: [68, 73, 35, 33], o: [70, 0, -36] },
 };
-export function segura(sw, rp = 20, { antebraco = [-0.4, 1, -0.6] } = {}) {
-  const k = rp < 17 ? 14 : rp < 24 ? 20 : 28, P = SEG[k];
-  const R = M.orienta([0.35, 0, 1], [0, 1, 0]), lado = -1, c = [66, 4, -12 - k];
-  const desloca = M.vezes(M.aplica(R, [c[0], c[1] * lado, c[2]]), -1);
+export function segura(sw, r = 13, { antebraco = SEG.antebraco } = {}) {
+  const k = r < 11 ? 9 : r < 15.5 ? 13 : r < 21 ? 18 : 24, P = SEG[k];
+  const R = M.orienta(SEG.dist, SEG.costas), lado = -1;
+  const desloca = M.vezes(M.aplica(R, [P.o[0], P.o[1] * lado, P.o[2]]), -1);
   const pose = { dedos: P.dedos, polegar: M.polegar(P.pol[0], P.pol[1], [P.pol[2], P.pol[3]]) };
-  const { corpos } = M.partes(pose, R, { lado, desloca, antebraco, corta: { o: [0, 0, -k * 0.3], n: [0, 0, 1] } });
+  const { corpos } = M.partes(pose, R, { lado, desloca, antebraco, corta: { o: [0, 0, 0], n: [0, 0, 1] } });
   return M.desenha(corpos, { sw, camadas: true });
 }
+// distância (mm) do eixo da pegada até a beirada de baixo da mão (o dedo mínimo)
+export const SEGURA_BAIXO = 44;
 
 // frasco de xampu de 1 L com válvula (de pé, base na origem)
 export function xampu(sw, cor = "var(--caramelo)", rotulo = "var(--papel-3)") {
