@@ -220,6 +220,37 @@ export function esfrega(sw, tipo = "topo") {
   return M.desenha(corpos, { sw });
 }
 
+// Bico do soprador (secador de pet shop) na mão direita: um cone de plástico de 21 cm, de 5 cm de diâmetro na mão
+// a 3 cm na ponta, na ponta da mangueira sanfonada. A mão fecha em volta do bico com as costas para cima; o braço vem
+// da direita. Origem: a ponta, de onde sai o ar. Devolve o desenho, onde a mangueira entra (cauda, mm), a direção
+// dela saindo do bico (saida) e a direção do ar na tela (sopro).
+const SOP = { ponta: [-0.9, 0.2, 0.4], costas: [-0.2, -0.9, -0.3], antebraco: [0.75, -0.55, 0.35], o: [70, 0, -36],
+  dedos: [[58, 54, 38.9, 3], [68, 54, 38.9, 0], [60, 56, 40.3, -3], [36, 52, 37.4, -6]], pol: [68, 73, 35, 33] };
+export function soprador(sw) {
+  const y = M.unit(M.vezes(SOP.ponta, -1)), z0 = M.unit(SOP.costas), z = M.unit(M.menos(z0, M.vezes(y, M.escalar(z0, y))));
+  const R = M.orienta(M.vetorial(y, z), z), o = SOP.o;
+  const local = (yy) => M.aplica(R, [o[0], yy, o[2]]);
+  const ponta0 = local(-150), desloca = M.vezes(ponta0, -1);
+  const pose = { dedos: SOP.dedos, polegar: M.polegar(SOP.pol[0], SOP.pol[1], [SOP.pol[2], SOP.pol[3]]) };
+  const { corpos, tela } = M.partes(pose, R, { desloca, antebraco: SOP.antebraco });
+  const P = (yy) => tela([o[0], yy, o[2]]);
+  const ponta = P(-150), meio = P(-40), mao = P(0), tras = P(60);
+  // trecho do cone entre a e b, raios ra e rb (mm), com contorno
+  const seg = (a, b, ra, rb, cor) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    return `<path d="M${n(a[0] + nx * ra)} ${n(a[1] + ny * ra)}L${n(b[0] + nx * rb)} ${n(b[1] + ny * rb)}L${n(b[0] - nx * rb)} ${n(b[1] - ny * rb)}L${n(a[0] - nx * ra)} ${n(a[1] - ny * ra)}Z" style="fill:${cor};${traco3(sw)}"/>`;
+  };
+  const anel = (c, r, cor) => `<circle cx="${n(c[0])}" cy="${n(c[1])}" r="${n(r)}" style="fill:${cor};${traco3(sw)}"/>`;
+  const extras = [
+    { prof: (tras[2] + mao[2]) / 2, svg: seg(tras, mao, 27, 25, "var(--caramelo)") + anel(tras, 27, "var(--borracha)") },
+    { prof: (ponta[2] + meio[2]) / 2 - 3, svg: seg(mao, meio, 25, 21, "var(--caramelo)") + seg(meio, ponta, 21, 15, "var(--caramelo)")
+      + `<path d="M${n(meio[0])} ${n(meio[1] - 14)}L${n(ponta[0] + 4)} ${n(ponta[1] - 9)}" style="fill:none;stroke:var(--papel-3);stroke-width:${n(sw * 1.4)};stroke-linecap:round;opacity:.7"/>`
+      + anel(ponta, 15, "var(--tinta)") },
+  ];
+  const un = (v) => { const L = Math.hypot(v[0], v[1]) || 1; return [n(v[0] / L * 1000) / 1000, n(v[1] / L * 1000) / 1000]; };
+  return { svg: M.desenha(corpos, { sw, extras }), cauda: [n(tras[0]), n(tras[1])], saida: un(M.menos(tras, mao)), sopro: un(M.menos(ponta, mao)) };
+}
+
 // frasco de xampu de 1 L com válvula (de pé, base na origem)
 export function xampu(sw, cor = "var(--caramelo)", rotulo = "var(--papel-3)") {
   return adesivo([

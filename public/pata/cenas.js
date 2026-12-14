@@ -119,6 +119,9 @@ function naBorda(g, parte, ang) {
   return { p, x, y, nx, ny, ang: Math.atan2(ny, nx) / RAD };
 }
 
+// comprimento do pelo (1 = pelo longo): o ar levanta tufos maiores nos peludos e quase nada nos de pelo curto
+const PELO = { pinscher: 0.3, buldogue: 0.35, labrador: 0.45, "vira-lata": 0.7, poodle: 0.8, golden: 1, spitz: 1, "shih-tzu": 1, yorkshire: 1 };
+
 // ---------- objetos em tamanho real ----------
 // A cena mede em unidades; o objeto, em mm (objetos.js): s = escala de mm para a cena e sw = traço da cena em mm.
 const real = (g, traco = 3.6) => { const s = O.mm(g); return { u: O.cm(g), s, sw: traco / s }; };
@@ -789,78 +792,188 @@ export const CENAS = {
     },
   },
 
-  // 3. Secagem: o secador sopra (olhos apertados, cabeça desviando, orelhas e tufos tremulando), para, ele se chacoalha inteiro e fica fofo
+  // 3. Secagem na mesa, em cima da toalha: o bico do soprador na mão passeia pelo corpo a 12 cm do pelo; onde o ar bate
+  //    o pelo ondula e abre, os tufos do contorno ali tremulam e voa uma garoa de gotinhas. O pelo clareia ao secar.
+  //    Ele aperta os olhos e desvia quando o ar chega na cabeça; no fim, a chacoalhada e o pelo fofinho.
   secagem: {
-    fundo: (g) => `${CHAO}
-      <path class="l o" d="M196 836Q500 816 804 836L822 878Q500 858 178 878Z"/>
-      <path class="c" d="M232 834L262 832L262 870L226 872ZM738 832L768 834L774 872L738 870Z"/>
-      ${sombra(g)}`,
-    // tufos do lado do secador (direita), que tremulam no vento
+    fundo(g) {
+      const u = O.cm(g), cx = g.x0 + g.larg / 2, y = g.chao;
+      // toalha dobrada embaixo do cão, caindo pela beirada da frente da mesa
+      const x0 = r(cx - 34 * u), x1 = r(cx + 34 * u), cai = 13 * u;
+      const borda = Array.from({ length: 9 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / 8; return `${r(x)} ${r(y + cai + (i % 2 ? 0.8 : -0.6) * u)}`; }).join("L");
+      const toalha = `<path class="o" d="M${x0 + r(2 * u)} ${r(y - 1.6 * u)}H${x1 - r(2 * u)}L${x1} ${r(y + 1.2 * u)}L${r(x1 + 0.6 * u)} ${r(y + cai)}L${borda.split("L").reverse().join("L")}L${x0} ${r(y + 1.2 * u)}Z" style="fill:var(--papel-3);stroke-width:5"/>`
+        + `<path d="M${r(x0 + 0.3 * u)} ${r(y + cai - 3.4 * u)}H${r(x1 + 0.3 * u)}M${r(x0 + 0.2 * u)} ${r(y + cai - 2.2 * u)}H${r(x1 + 0.4 * u)}" style="fill:none;stroke:var(--caramelo);stroke-width:${f1(Math.max(4, 0.6 * u))}"/>`
+        + `<path d="M${r(x0 + 9 * u)} ${r(y + 2 * u)}q${r(-0.6 * u)} ${r(5 * u)} ${r(0.4 * u)} ${r(cai - 3 * u)}M${r(x1 - 12 * u)} ${r(y + 2 * u)}q${r(0.6 * u)} ${r(5 * u)} ${r(-0.3 * u)} ${r(cai - 3 * u)}" style="fill:none;stroke:var(--tinta);stroke-width:3;opacity:.3"/>`;
+      return mesa(g, { braco: true }) + toalha + sombra(g);
+    },
+    // tufos em volta da cabeça e do corpo, que tremulam quando o ar passa perto
     tufos(g) {
-      const m = medir(g);
-      return [...tufos(g, "cabeca", angulos(300, 400, 12), m.W * 0.07, 2).map((t) => ({ ...t, parte: "cabeca" })), ...tufos(g, "corpo", angulos(306, 426, 12), m.W * 0.08, 4).map((t) => ({ ...t, parte: "corpo" }))];
+      if (g.tufosSeca) return g.tufosSeca;
+      const m = medir(g), u = O.cm(g) * g.k;
+      const tam = lim(3.4 * u * (PELO[g.tipo] ?? 0.8), m.W * 0.025, m.W * 0.09);
+      g.tufosSeca = [...tufos(g, "cabeca", angulos(186, 354, 14), tam, 9).map((t) => ({ ...t, parte: "cabeca" })),
+        ...tufos(g, "corpo", [...angulos(300, 420, 15), ...angulos(130, 230, 20)], tam * 1.1, 10).map((t) => ({ ...t, parte: "corpo" }))];
+      return g.tufosSeca;
     },
     noCao(g) {
-      const peca = (t) => `<g transform="translate(${f1(t.x)} ${f1(t.y)})"><g class="s-tufo"><path d="${t.d}" style="fill:${t.cor}"/></g></g>`;
+      const m = medir(g), u = O.cm(g) * g.k;
+      // tufos deitados no pelo (escala 0) até o ar levantar; no quadro parado, levantados onde o ar bate
+      const parado = this.paradoTufos(g);
+      const peca = (t, i) => `<g transform="translate(${f1(t.x)} ${f1(t.y)})"><g class="s-tufo" data-i="${i}" transform="${parado[i]}"><path d="${t.d}" style="fill:${t.cor}"/></g></g>`;
       const ts = this.tufos(g);
-      return { cabeca: ts.filter((t) => t.parte === "cabeca").map(peca).join(""), corpo: ts.filter((t) => t.parte === "corpo").map(peca).join("") };
+      const molhado = `<rect class="s-molhado" x="-60" y="-60" width="${m.W + 120}" height="${m.H + 120}" style="fill:var(--pelo-sombra);opacity:.22;mix-blend-mode:multiply"/>`;
+      // onde o ar bate, o pelo abre em ondas (arcos que fogem do ponto, na direção do ar); presa à silhueta
+      const arco = (k, cor, w, dx = 0) => `<path d="M${f1((-0.9 + dx) * u)} ${f1(-(1.4 + k) * u)}Q${f1((0.6 + k * 0.5 + dx) * u)} 0 ${f1((-0.9 + dx) * u)} ${f1((1.4 + k) * u)}" style="fill:none;stroke:${cor};stroke-width:${f1(w * u)};stroke-linecap:round"/>`;
+      const arcos = [0, 1, 2].map((k) => `<g class="s-arco">${arco(k, "var(--pelo-sombra)", 0.6, 0.35)}${arco(k, "var(--pelo-claro)", 0.45)}</g>`).join("");
+      // no quadro parado, a onda já está onde o ar bate
+      const al = this.alvos(g), c = this.caminhos(g, this.mira(g, al[1] || al[0]));
+      const ang = Math.atan2(c.sy, c.sx) / RAD, pos = c.bate ? `translate(${f1((c.bate[0] - g.x0) * g.k)} ${f1((c.bate[1] - g.topo) * g.k)}) rotate(${f1(ang)})` : "translate(-9999 0)";
+      const onda = `<g clip-path="url(#cao-silhueta)"><g class="s-onda" transform="${pos}" style="opacity:.8">${arcos}</g></g>`;
+      return {
+        peleCabeca: molhado, peleCorpo: molhado, peleOrelha: molhado,
+        cabeca: ts.map((t, i) => (t.parte === "cabeca" ? peca(t, i) : "")).join(""),
+        corpo: ts.map((t, i) => (t.parte === "corpo" ? peca(t, i) : "")).join(""),
+        todo: onda,
+      };
+    },
+    // quanto cada tufo levanta e gira com o ar batendo em (bx, by), força f, no instante t
+    vento(g, bx, by, f, t) {
+      const u = O.cm(g);
+      return this.tufos(g).map((tf, i) => {
+        const [tx, ty] = g.cena(tf.x, tf.y), d2 = ((tx - bx) ** 2 + (ty - by) ** 2) / (81 * u * u), perto = Math.exp(-d2 / 2);
+        const sobe = lim(f * (1.25 * perto - 0.08), 0, 1), giro = f * (26 * perto + 3) * Math.sin(t * (38 + (i % 4) * 6) + i);
+        return sobe < 0.02 ? "scale(0)" : `rotate(${f1(giro)}) scale(${sobe.toFixed(3)})`;
+      });
+    },
+    paradoTufos(g) {
+      const al = this.alvos(g), mm = this.mira(g, al[1] || al[0]), c = this.caminhos(g, mm);
+      return c.bate ? this.vento(g, ...c.bate, 1, 0.6) : this.tufos(g).map(() => "scale(0)");
+    },
+    // onde o ar bate (cena) e o giro do bico: flanco direito, peito, pescoço e alto da cabeça (de leve, de mais longe)
+    alvos(g) {
+      const m = medir(g), p = (x, y) => g.cena(x, y);
+      const lado = pontoEm(g, "corpo", 350), topo = pontoEm(g, "cabeca", 300);
+      return [
+        lado ? [...p(lado.x - m.W * 0.03, lado.y), -8, 12] : null,
+        [...p(m.px + m.W * 0.1, m.py + m.H * 0.16), 8, 12],
+        [...p(m.px + m.W * 0.16, m.py + m.H * 0.03), -4, 13],
+        topo ? [...p(topo.x, topo.y + m.cab * 0.08), -32, 20] : null,
+        lado ? [...p(lado.x - m.W * 0.05, lado.y + m.H * 0.1), 6, 12] : null,
+      ].filter(Boolean);
+    },
+    // o bico a "dist" cm do alvo [x, y, giro, dist]
+    mira(g, [x, y, giro, dist]) {
+      const d = this.info || (this.info = O.soprador(1)), u = O.cm(g), a = giro * RAD;
+      const sx = d.sopro[0] * Math.cos(a) - d.sopro[1] * Math.sin(a), sy = d.sopro[0] * Math.sin(a) + d.sopro[1] * Math.cos(a);
+      return { x: x - sx * dist * u, y: y - sy * dist * u, r: giro };
+    },
+    // o ar (riscos tremidos do bico até o pelo) e a mangueira sanfonada, que desce para o soprador no chão (direita)
+    caminhos(g, o, t = 0) {
+      const d = this.info || (this.info = O.soprador(1)), u = O.cm(g), s = O.mm(g);
+      const a = o.r * RAD, c = Math.cos(a), sn = Math.sin(a), gira = ([x, y]) => [x * c - y * sn, x * sn + y * c];
+      const [sx, sy] = gira(d.sopro), [nx, ny] = [-sy, sx];
+      const L = alcance(g, o.x, o.y, sx, sy, 30 * u, g.chao);
+      const ar = [-1.5, -0.5, 0.5, 1.5].map((k, i) => {
+        const x0 = o.x + nx * k * 0.5 * u + sx * u, y0 = o.y + ny * k * 0.5 * u + sy * u, ab = 1 + 0.35 * Math.abs(k);
+        const x1 = o.x + sx * L + nx * k * ab * u, y1 = o.y + sy * L + ny * k * ab * u, w = Math.sin(t * 40 + i * 1.7) * 0.6 * u;
+        return `M${f1(x0)} ${f1(y0)}Q${f1((x0 + x1) / 2 + nx * w)} ${f1((y0 + y1) / 2 + ny * w)} ${f1(x1)} ${f1(y1)}`;
+      });
+      const [cx, cy] = gira([d.cauda[0] * s, d.cauda[1] * s]), [ex, ey] = gira(d.saida), x0 = o.x + cx, y0 = o.y + cy;
+      const mangueira = `M${f1(x0)} ${f1(y0)}C${f1(x0 + ex * 16 * u)} ${f1(y0 + ey * 16 * u)} ${f1(x0 + 22 * u)} ${f1(g.chao - 10 * u)} ${f1(x0 + 30 * u)} ${f1(g.chao + 60 * u)}`;
+      return { ar, mangueira, bate: L < 30 * u ? [o.x + sx * L, o.y + sy * L] : null, sx, sy };
     },
     frente(g) {
-      const y = r(lim(g.topo + g.alt * 0.2, 250, 470));
-      return `
-        <g class="s-ar o n" style="stroke-width:7;stroke-dasharray:30 24">
-          <path d="M676 ${y - 26}C646 ${y - 44} 626 ${y - 8} 596 ${y - 26}"/>
-          <path d="M676 ${y}C646 ${y - 18} 616 ${y + 18} 580 ${y}"/>
-          <path d="M676 ${y + 26}C646 ${y + 8} 626 ${y + 44} 596 ${y + 26}"/>
-        </g>
-        <g class="s-secador">
-          <path class="t o" d="M842 ${y + 48}L828 ${y + 170}Q826 ${y + 192} 848 ${y + 196}L872 ${y + 199}Q894 ${y + 201} 896 ${y + 180}L908 ${y + 56}Z"/>
-          <circle class="c" cx="866" cy="${y + 120}" r="9"/>
-          <path class="o n" d="M850 ${y + 198}C852 ${y + 300} 950 ${y + 260} 958 ${y + 360}S972 850 1040 857H1600" style="stroke-width:6"/>
-          <path class="c o" d="M812 ${y - 36}L712 ${y - 22}Q700 ${y - 20} 700 ${y - 8}V${y + 8}Q700 ${y + 20} 712 ${y + 22}L812 ${y + 36}Z"/>
-          <rect class="t" x="684" y="${y - 30}" width="24" height="60" rx="8"/>
-          <circle class="c o" cx="868" cy="${y}" r="70"/>
-          <circle class="rc o" cx="868" cy="${y}" r="38" style="stroke-width:6"/>
-          <circle class="t" cx="868" cy="${y}" r="10"/>
-        </g>
-        ${gotas(14)}`;
+      const { s, sw, u } = real(g, 2.6), al = this.alvos(g), mira = this.mira(g, al[1] || al[0]), cm = this.caminhos(g, mira);
+      const mang = 5.5 * u;
+      return `<path class="s-mangueira" d="${cm.mangueira}" style="fill:none;stroke:var(--tinta);stroke-width:${f1(mang + 7)};stroke-linecap:round"/>`
+        + `<path class="s-mangueira" d="${cm.mangueira}" style="fill:none;stroke:var(--borracha);stroke-width:${f1(mang)};stroke-linecap:round"/>`
+        + `<path class="s-mangueira" d="${cm.mangueira}" style="fill:none;stroke:var(--papel-3);stroke-width:${f1(mang * 0.92)};stroke-dasharray:${f1(0.45 * u)} ${f1(1.1 * u)};opacity:.3"/>`
+        + `<g class="s-ar" style="fill:none;stroke:var(--tinta);stroke-width:${f1(Math.max(2.5, 0.3 * u))};stroke-linecap:round;stroke-dasharray:${f1(2.6 * u)} ${f1(2 * u)};opacity:.4">${cm.ar.map((dd) => `<path d="${dd}"/>`).join("")}</g>`
+        + `<g class="s-sopro" ${posto(mira.x, mira.y, mira.r, s)}>${O.soprador(sw).svg}</g>`
+        + gotas(18);
     },
     anima(gsap, svg, g, mola) {
       const q = (s) => [...svg.querySelectorAll(s)];
-      const a = ator(gsap, svg, g, mola), m = medir(g);
-      const ar = svg.querySelector(".s-ar"), secador = svg.querySelector(".s-secador"), tufo = q(".s-tufo");
+      const a = ator(gsap, svg, g, mola), m = medir(g), { s, u } = real(g, 2.6);
+      const tufo = q(".s-tufo"), ts = this.tufos(g), onda = svg.querySelector(".s-onda"), arcos = q(".s-arco");
+      const ar = svg.querySelector(".s-ar"), arP = q(".s-ar path"), mang = q(".s-mangueira"), molhado = q(".s-molhado");
       const tl = gsap.timeline();
       a.inicio(tl);
       if (mola) tl.set(mola, { lado: -1 }, 0);
-      tl.add(a.respira(), 0).add(a.piscadas([4.6, 7.9, 10.1, 10.35], 12), 0);
-      tl.set(ar, { opacity: 0 }, 0);
-      // liga o secador: o ar vem da direita
-      const sopra = (t0, dur, alvo, forca) => {
-        alvo.to(ar, { opacity: 1, duration: 0.25 }, t0)
-          .fromTo(q(".s-ar path"), { strokeDashoffset: 0 }, { strokeDashoffset: 54, duration: 0.3, ease: "none", repeat: Math.round(dur / 0.3) - 1 }, t0)
-          .add(oscila(gsap, secador, "rotation", -1.2, 1.2, 0.04, dur, { transformOrigin: "80% 50%" }), t0)
-          .to(ar, { opacity: 0, duration: 0.3 }, t0 + dur);
-        a.vento(alvo, forca, t0 + 0.05, 0.5);
-        a.vento(alvo, 0, t0 + dur, 0.4);
-        tufo.forEach((t, i) => alvo.add(oscila(gsap, t, "rotation", -16 * forca, 18 * forca, 0.045 + (i % 3) * 0.012, dur - 0.2, { svgOrigin: "0 0" }), t0 + 0.1 + i * 0.03));
-        alvo.to(tufo, { rotation: 0, svgOrigin: "0 0", duration: 0.3 }, t0 + dur);
+      tl.add(a.respira(), 0).add(a.piscadas([7.4, 9.9, 10.15], 12), 0);
+      // chega molhado do banho: pelo escuro, sem vento
+      tl.set(molhado, { opacity: 0.6 }, 0).set(ar, { opacity: 0 }, 0);
+      // a cada quadro com o ar ligado: o ar, a mangueira, a onda no pelo e os tufos perto de onde ele bate
+      const sop = movel(svg.querySelector(".s-sopro"), 0, 0, 0, s), poe = sop.poe;
+      const vento = { t: 0, forca: 0 };
+      const atualiza = () => {
+        const c = this.caminhos(g, sop, vento.t);
+        arP.forEach((p, i) => p.setAttribute("d", c.ar[i]));
+        mang.forEach((p) => p.setAttribute("d", c.mangueira));
+        const f = vento.forca;
+        if (c.bate && f > 0.05) {
+          const [bx, by] = c.bate, ang = Math.atan2(c.sy, c.sx) / RAD, k = 1 + 0.25 * Math.sin(vento.t * 47);
+          onda.setAttribute("transform", `translate(${f1((bx - g.x0) * g.k)} ${f1((by - g.topo) * g.k)}) rotate(${f1(ang)}) scale(${(k * f).toFixed(3)})`);
+          arcos.forEach((e, i) => e.setAttribute("transform", `translate(${f1(((vento.t * 9 + i / 3) % 1) * 2.4 * u * g.k)} 0)`));
+          const tr = this.vento(g, bx, by, f, vento.t);
+          tufo.forEach((e, i) => e.setAttribute("transform", tr[i]));
+        } else {
+          onda.setAttribute("transform", "translate(-9999 0)");
+          tufo.forEach((e) => e.setAttribute("transform", "scale(0)"));
+        }
       };
-      sopra(0.25, 2.05, tl, 0.8);
-      // aperta os olhos, desvia a cabeça e se inclina para longe do vento
-      a.olhos(tl, 0.32, 0.4, 0.3);
-      tl.add(a.vira(-1, 6, 0.45), 0.5);
-      tl.to(a.mexe, { rotation: -1.6, svgOrigin: a.pe, duration: 0.6, ease: "power2.out" }, 0.5).to(a.mexe, { rotation: 0, svgOrigin: a.pe, duration: 0.5, ease: "power2.inOut" }, 2.3);
-      tl.add(a.abana("quieto", 2.6), 0);
-      tl.add(a.vira(0, 0, 0.4), 2.4);
-      a.olhos(tl, 1, 2.45, 0.25);
-      // a chacoalhada inteira: cabeça, corpo, rabo; gotas voam do contorno
-      tl.add(a.chacoalha(), 2.75);
+      sop.poe = () => { poe(); atualiza(); };
+      tl.set(vento, { forca: 0, t: 0, onComplete: atualiza }, 0.001);
+      const longe = (alvo) => { const mm = this.mira(g, alvo); return { x: mm.x + 1300, y: mm.y - 700, r: mm.r }; };
+      const vai = (alvo, t, dur, linha = tl, ease = "sine.inOut") => leva(linha, sop, this.mira(g, alvo), t, dur, ease);
+      // liga e desliga o ar (o relógio do vento corre enquanto ele sopra)
+      const sopra = (linha, t0, dur, forca = 1) => {
+        linha.to(ar, { opacity: 0.4, duration: 0.15 }, t0).to(ar, { opacity: 0, duration: 0.2 }, t0 + dur)
+          .fromTo(arP, { strokeDashoffset: 0 }, { strokeDashoffset: -4.6 * u * 3, duration: 0.25, ease: "none", repeat: Math.max(1, Math.round(dur / 0.25)) - 1 }, t0)
+          .to(vento, { forca, duration: 0.2, onUpdate: atualiza }, t0).to(vento, { forca: 0, duration: 0.2, onUpdate: atualiza }, t0 + dur)
+          .fromTo(vento, { t: 0 }, { t: dur, duration: dur, ease: "none", onUpdate: atualiza, immediateRender: false }, t0);
+      };
+      // garoa: gotinhas sopradas do pelo, na direção do ar
+      const gs = q(".x-gota");
+      const garoa = (linha, alvo, t0, n, de) => {
+        const mm = this.mira(g, alvo), dx = alvo[0] - mm.x, dy = alvo[1] - mm.y, L = Math.hypot(dx, dy) || 1;
+        for (let i = 0; i < n; i++) {
+          const v = (180 + (i * 41) % 120) * u / 8, abre = ((i % 3) - 1) * 0.5;
+          linha.add(voa(gsap, gs[(de + i) % gs.length], { x: alvo[0], y: alvo[1], vx: (dx / L - abre * dy / L) * v, vy: (dy / L + abre * dx / L) * v - 40 * u / 8, T: 0.45, grav: 600 * u / 8, esc: 0.22 * u / 8 }), t0 + i * 0.11);
+        }
+      };
+      // 1. o bico chega e passeia: flanco, peito, pescoço, alto da cabeça (de mais longe) e flanco de novo
+      const al = this.alvos(g), T = [0.55, 1.35, 2.15, 2.95, 3.75];
+      leva(tl, sop, longe(al[0]), 0.01);
+      vai(al[0], 0.1, 0.45, tl, "power2.out");
+      sopra(tl, 0.55, 3.75);
+      al.slice(1).forEach((alvo, i) => vai(alvo, T[i + 1] - 0.35, 0.35));
+      al.forEach((alvo, i) => garoa(tl, alvo, T[i] + 0.05, i === 3 ? 2 : 4, i * 4));
+      tl.to(molhado, { opacity: 0.25, duration: 3.6, ease: "none" }, 0.6);
+      // ele se inclina para longe do ar e aperta os olhos; na cabeça, desvia o focinho e as orelhas voam
+      tl.to(a.mexe, { rotation: -1.4, svgOrigin: a.pe, duration: 0.6, ease: "power2.out" }, 0.6).to(a.mexe, { rotation: 0, svgOrigin: a.pe, duration: 0.5, ease: "power2.inOut" }, 4.3);
+      a.olhos(tl, 0.55, 0.6, 0.3);
+      a.vento(tl, 0.35, 0.7, 0.5);
+      const naCabeca = T[3] - 0.35;
+      a.olhos(tl, 0.15, naCabeca, 0.25);
+      tl.add(a.vira(-1, 7, 0.4), naCabeca);
+      a.vento(tl, 1, naCabeca, 0.35);
+      a.vento(tl, 0.35, T[4] - 0.3, 0.4);
+      tl.add(a.vira(0, 0, 0.4), T[4] - 0.2);
+      a.olhos(tl, 0.55, T[4] - 0.2, 0.3);
+      tl.add(a.abana("quieto", 4.4), 0);
+      leva(tl, sop, longe(al[al.length - 1]), 4.35, 0.5, "power2.in");
+      a.vento(tl, 0, 4.3, 0.4);
+      a.olhos(tl, 1, 4.4, 0.25);
+      // 2. a chacoalhada inteira: o resto da água sai do contorno
+      tl.add(a.chacoalha(), 4.75);
       const pe = g.cena(m.W / 2, m.H);
       const contorno = [...angulos(180, 360, 20).map((ang) => pontoEm(g, "cabeca", ang)), ...angulos(300, 420, 20).map((ang) => pontoEm(g, "corpo", ang)), ...angulos(120, 240, 20).map((ang) => pontoEm(g, "corpo", ang))]
         .filter(Boolean).map((p) => g.cena(p.x, p.y));
-      respingos(gsap, tl, q(".x-gota"), contorno, pe, 2.85, 0.95, 1.1);
+      respingos(gsap, tl, gs.slice(0, 10), contorno, pe, 4.85, 0.9, 0.9);
+      tl.to(molhado, { opacity: 0, duration: 0.6 }, 4.9);
       // fofinho: o pelo arma e ele fica feliz, ofegando
-      const fofo = 2.75 + a.fimChacoalha + 0.1;
+      const fofo = 4.75 + a.fimChacoalha + 0.1;
       tl.to(a.mexe, { scaleX: 1.045, scaleY: 1.035, svgOrigin: a.pe, duration: 0.18, ease: "power2.out" }, fofo)
         .to(a.mexe, { scaleX: 1.015, scaleY: 1.012, svgOrigin: a.pe, duration: 0.7, ease: "elastic.out(1, 0.45)" }, fofo + 0.18);
       a.olhos(tl, 0.7, fofo, 0.3);
@@ -869,12 +982,17 @@ export const CENAS = {
       a.pata(tl, 1, 0.34, fofo + 1.05, 0.16);
       [13, -10, 9, -6, 0].forEach((v, i) => a.pulso(tl, 1, v, fofo + 1.2 + i * 0.07));
       a.pata(tl, 1, 0, fofo + 1.6, 0.2);
-      // ciclo: uma rajadinha do secador de vez em quando
+      // ciclo: o bico volta de vez em quando e dá uma passada no flanco
       const ciclo = gsap.timeline({ repeat: -1 });
-      sopra(2.6, 1.3, ciclo, 0.4);
+      leva(ciclo, sop, longe(al[0]), 2.0);
+      vai(al[0], 2.05, 0.45, ciclo, "power2.out");
+      sopra(ciclo, 2.5, 1.3, 0.7);
+      vai(al[al.length - 1], 3.0, 0.6, ciclo);
+      garoa(ciclo, al[0], 2.55, 3, 0);
+      leva(ciclo, sop, longe(al[al.length - 1]), 3.85, 0.5, "power2.in");
+      a.olhos(ciclo, 0.5, 2.55, 0.25);
+      a.olhos(ciclo, 0.7, 3.9, 0.3);
       a.ajeita(ciclo, 0, 1.2);
-      a.olhos(ciclo, 0.5, 2.7, 0.25);
-      a.olhos(ciclo, 0.7, 4.0, 0.3);
       ciclo.set({}, {}, 7.5);
       tl.add(ciclo, fofo + 0.8);
       return tl;

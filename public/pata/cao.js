@@ -384,7 +384,7 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
   // lugar do cão na cena, para os objetos do cenário se ajustarem à raça e ao porte
   const lugar = {
     id, x0: x, x1: x + w * escala, topo: y, alt: h * escala, larg: w * escala, chao: cena.cao.chao ?? y + h * escala,
-    escala, k: 1 / escala, porte, meta, borda: simples ? null : borda(tipo, meta), cor: simples || !window.Path2D ? () => "var(--pelo)" : corEm(tipo),
+    escala, k: 1 / escala, porte, tipo, meta, borda: simples ? null : borda(tipo, meta), cor: simples || !window.Path2D ? () => "var(--pelo)" : corEm(tipo),
     // ponto do desenho → ponto da cena
     cena: (a, b) => [x + a * escala, y + b * escala],
   };
