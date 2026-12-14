@@ -375,7 +375,9 @@ function criarMolas(gsap) {
 // A miniatura do WhatsApp (simples) leva o desenho inteiro, parado.
 function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
   const [, , w, h] = meta.viewBox;
-  const escala = (cena.cao.altura * (META.portes[porte] || 1)) / h;
+  // a cena pode dar a altura do cão em tamanho real (a van: a mesma câmera para todos os portes)
+  const desenho = !cena.arte && DESENHOS[cena.id];
+  const escala = (desenho?.altura?.(porte) || cena.cao.altura * (META.portes[porte] || 1)) / h;
   // o cão se apoia no chão (cao.chao) ou, na van, pelo pescoço (cao.pescoco: a cabeça fica na janela)
   const [px, py] = meta.cabeca?.pivo || [w / 2, h * 0.42];
   const x = cena.cao.pescoco ? cena.cao.x - px * escala : cena.cao.x - (w * escala) / 2;
@@ -394,7 +396,6 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
   const svg = el("svg", { viewBox: "0 0 1000 1000", "aria-hidden": "true", focusable: "false", class: "cena-arte" });
   const defs = el("defs");
   // sem arte em arquivo (cena.arte falso), o cenário vem de cenas.js
-  const desenho = !cena.arte && DESENHOS[cena.id];
   const filhos = [defs, ...(cena.arte ? [img()] : [])];
   if (desenho?.fundo) filhos.push(parte(desenho.fundo(lugar)));
   // o lugar do cão fica no grupo de fora; o do meio (.cena-cao) entra na troca de etapa

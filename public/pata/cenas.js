@@ -460,43 +460,91 @@ function ator(gsap, svg, g, mola) {
 // ---------- as etapas ----------
 
 export const CENAS = {
-  // 1. Leva e traz: a cabeça para fora da janela da van, orelhas e língua ao vento, a rua passando
+  // 1. Leva e traz: na van do pet shop, com a cabeça para fora da janela de trás: orelhas e língua ao vento, a rua
+  //    passando por cima do teto e pelo vidro do outro lado. Em tamanho real: a janela tem 70 × 46 cm e a câmera vai
+  //    junto, colada na van; dela cabem a janela, a lataria em volta, a traseira e o alto da roda.
   van: {
-    fundo() {
-      // prédios ao longe e árvores e postes mais perto; cada camada se repete a cada "passo" e corre para a esquerda
-      const janelas = (x, y, w) => {
+    // a janela (cm → cena) em volta do cão: ele põe a cabeça para fora, o queixo passando do peitoril. A cabeça fica uns
+    // 25 cm mais perto da câmera que a lataria, então a van sai em 0,8 da escala dele (perspectiva). A traseira fica
+    // 36 cm atrás da janela e a roda embaixo dela.
+    // a câmera é a mesma para todos os portes: 9 unidades por cm no cão (um pinscher fica pequeno na janela, um golden enche)
+    altura: (porte) => 9 * (O.ALTURA[porte] || 50),
+    medidas(g) {
+      const u = 0.8 * O.cm(g), m = medir(g), xc = g.cena(m.px, 0)[0];
+      const ys = r(g.pescoco - 0.2 * m.cab * g.escala), yt = r(ys - 46 * u), x0 = r(xc - 37 * u), x1 = r(xc + 33 * u);
+      return { u, xc, ys, yt, x0, x1, ri: r(7 * u), teto: r(yt - 20 * u), tras: r(x0 - 36 * u), xr: r(x0 + 42 * u), yr: r(ys + 85 * u), rua: r(ys + 5 * u) };
+    },
+    fundo(g) {
+      const v = this.medidas(g), { u, ys, yt, x0, x1, ri, teto, tras, xr, yr } = v, e = (k) => f1(k * u);
+      // a rua por cima do teto: prédios ao longe (devagar) e árvores e postes da calçada (rápido)
+      const janelas = (x, y, w, h = 1000) => {
         let d = "";
-        for (let cx = x + 22; cx < x + w - 30; cx += 38) for (let cy = y + 30; cy < 820; cy += 54) d += `M${cx} ${cy}h16v22h-16Z`;
+        for (let cx = x + 16; cx < x + w - 24; cx += 30) for (let cy = y + 22; cy < h; cy += 40) d += `M${cx} ${cy}h12v18h-12Z`;
         return d;
       };
-      const predios = (dx) => [[0, 150, 300], [176, 116, 420], [316, 168, 236], [512, 118, 372]]
-        .map(([x, w, y]) => `<rect class="l o" x="${dx + x}" y="${y}" width="${w}" height="${860 - y}" style="stroke-width:6"/><path class="p2" d="${janelas(dx + x, y, w)}"/>`).join("");
-      const perto = (dx) => `<rect class="t" x="${dx - 10}" y="520" width="20" height="340"/><circle class="c o" cx="${dx}" cy="450" r="92" style="stroke-width:6"/>
-        <path class="o n" d="M${dx + 320} 860V318Q${dx + 320} 290 ${dx + 348} 290H${dx + 388}" style="stroke-width:8"/><rect class="t" x="${dx + 376}" y="282" width="44" height="18" rx="7"/>`;
-      return `${CHAO}
-        <g class="v-longe">${[-2, -1, 0, 1, 2, 3, 4].map((k) => predios(k * 700)).join("")}</g>
-        <g class="v-perto">${[-2, -1, 0, 1, 2, 3, 4].map((k) => perto(k * 640 + 120)).join("")}</g>
-        <path class="o n v-faixa" d="M-1000 906H2000" style="stroke-width:6;stroke-dasharray:44 56"/>
+      const predios = (dx) => [[0, 170, 64], [184, 120, 130], [318, 230, 22], [562, 150, 104], [726, 160, 48]]
+        .map(([x, w, y]) => `<rect class="l o" x="${dx + x}" y="${y}" width="${w}" height="${1000 - y}" style="stroke-width:5"/><path class="p2" d="${janelas(dx + x, y, w)}"/>`).join("");
+      // postes de luz da calçada (passam rápido, por trás da van)
+      const perto = (dx) => `<path class="o n" d="M${dx} ${f1(v.rua + 2 * u)}V-20" style="stroke-width:10"/><path d="M${dx - 7} ${f1(v.rua - 1 * u)}h14" style="stroke:var(--tinta);stroke-width:${e(2)}"/>`;
+      // pelo vidro do outro lado: a calçada de lá (fachadas, árvores) passando, em escala da van
+      // por dentro: o banco escuro e, longe, o vidro do outro lado (menor, 1,8 m adiante) com a calçada de lá passando
+      const lx = x0 + 15 * u, ly = yt + 7 * u, lw = x1 - x0 - 30 * u, lh = 20 * u, id = `${g.id}-vidro`;
+      const fachada = (dx) => [[0, 30, 3, 40], [32, 22, 9, 30], [56, 34, 1, 46], [92, 26, 6, 36]].map(([x, w, y, k]) => `<rect x="${e(dx + x)}" y="${e(y)}" width="${e(w)}" height="${e(40)}" style="fill:color-mix(in srgb, var(--papel-2) ${k}%, var(--tinta))"/>`).join("");
+      const dentro = `<clipPath id="${id}"><rect x="${f1(lx)}" y="${f1(ly)}" width="${f1(lw)}" height="${f1(lh)}" rx="${e(3)}"/></clipPath>`
+        + `<g clip-path="url(#${id})"><rect x="${f1(lx)}" y="${f1(ly)}" width="${f1(lw)}" height="${f1(lh)}" style="fill:color-mix(in srgb, var(--papel-3) 64%, var(--tinta))"/>`
+        + `<g transform="translate(${f1(lx)} ${f1(ly)})"><g class="v-dentro">${[0, 1, 2, 3].map((k) => fachada(k * 118)).join("")}</g></g>`
+        + `<rect x="${f1(lx + lw * 0.46)}" y="${f1(ly)}" width="${e(4)}" height="${f1(lh)}" style="fill:var(--tinta)"/></g>`
+        + `<rect x="${f1(x0 + 4 * u)}" y="${f1(ys - 22 * u)}" width="${f1(x1 - x0 - 8 * u)}" height="${e(22)}" rx="${e(5)}" style="fill:color-mix(in srgb, var(--tinta) 80%, var(--papel))"/>`
+        + `<path d="M${f1(x0 + 8 * u)} ${f1(ys - 19 * u)}H${f1(x1 - 8 * u)}" style="fill:none;stroke:color-mix(in srgb, var(--tinta) 62%, var(--papel));stroke-width:${e(0.7)};stroke-dasharray:${e(1.6)} ${e(1.2)}"/>`;
+      // a lataria: lado da van (caramelo) da traseira até depois do quadro, com o teto arredondado atrás
+      const R = 14 * u, lado = `M${tras} 1300V${f1(teto + R)}Q${tras} ${teto} ${f1(tras + R)} ${teto}H2700V1300Z`;
+      const pataLogo = (cx, cy, k) => `<g class="t" transform="translate(${f1(cx)} ${f1(cy)}) scale(${(k * u / 8).toFixed(3)})"><ellipse cx="0" cy="22" rx="30" ry="24"/><ellipse cx="-42" cy="-15" rx="11" ry="14"/><ellipse cx="-15" cy="-33" rx="11" ry="14"/><ellipse cx="16" cy="-33" rx="11" ry="14"/><ellipse cx="43" cy="-15" rx="11" ry="14"/></g>`;
+      // porta corrediça na frente da janela: vão, vidro fumê com reflexo, maçaneta; trilho dela correndo pela lateral de trás
+      const pf = x1 + 9 * u, vf0 = x1 + 16 * u, vf1 = x1 + 96 * u, pd = x1 + 104 * u;
+      const vidro = (a, b, inclina = 0) => `<path class="t o" d="M${f1(a + ri)} ${yt}H${f1(b - ri - inclina)}Q${f1(b - inclina)} ${yt} ${f1(b - inclina * 0.6)} ${f1(yt + ri)}L${f1(b)} ${f1(ys - ri)}Q${f1(b)} ${ys} ${f1(b - ri)} ${ys}H${f1(a + ri)}Q${f1(a)} ${ys} ${f1(a)} ${f1(ys - ri)}V${f1(yt + ri)}Q${f1(a)} ${yt} ${f1(a + ri)} ${yt}Z" style="stroke-width:${e(1.4)}"/>`
+        + `<path d="M${f1(a + 10 * u)} ${f1(ys - 2 * u)}L${f1(a + 30 * u)} ${f1(yt + 2 * u)}H${f1(a + 40 * u)}L${f1(a + 20 * u)} ${f1(ys - 2 * u)}Z" style="fill:var(--papel-3);opacity:.16"/>`;
+      // roda traseira: caixa escura, pneu e roda de aço com 5 furos (gira)
+      const roda = `<circle class="t" cx="${xr}" cy="${yr}" r="${e(44)}"/><path class="o n" d="M${f1(xr - 44 * u)} ${f1(yr + 4 * u)}A${e(44)} ${e(44)} 0 0 1 ${f1(xr + 44 * u)} ${f1(yr + 4 * u)}" style="stroke-width:${e(3)};stroke:var(--tinta)"/>`
+        + `<circle cx="${xr}" cy="${yr}" r="${e(34)}" style="fill:var(--tinta)"/><circle cx="${xr}" cy="${yr}" r="${e(33)}" style="fill:none;stroke:var(--pelo-sombra, #6b4b2b);stroke-width:${e(0.6)};opacity:.5"/>`
+        + `<g class="v-roda" data-c="${xr} ${yr}"><path d="${Array.from({ length: 24 }, (_, i) => { const a = i * 15 * RAD, c = Math.cos(a), s2 = Math.sin(a); return `M${f1(xr + c * 29 * u)} ${f1(yr + s2 * 29 * u)}L${f1(xr + c * 33 * u)} ${f1(yr + s2 * 33 * u)}`; }).join("")}" style="stroke:var(--papel-3);stroke-width:${e(1.6)};opacity:.22"/>`
+        + `<circle cx="${xr}" cy="${yr}" r="${e(20)}" style="fill:var(--aco);stroke:var(--tinta);stroke-width:${e(1)}"/>`
+        + [0, 72, 144, 216, 288].map((a) => `<circle cx="${f1(xr + Math.cos(a * RAD) * 11 * u)}" cy="${f1(yr + Math.sin(a * RAD) * 11 * u)}" r="${e(3)}" style="fill:var(--aco-sombra)"/>`).join("")
+        + `<circle cx="${xr}" cy="${yr}" r="${e(5)}" style="fill:var(--aco-sombra);stroke:var(--tinta);stroke-width:${e(0.8)}"/></g>`;
+      // atrás da traseira: a calçada do outro lado (logo abaixo do horizonte, na altura da cabeça) e o asfalto até
+      // embaixo, com a faixa tracejada mais perto (passa mais rápido)
+      const rua = v.rua, faixa = Array.from({ length: 9 }, (_, k) => `M${k * 240 - 240} ${f1(rua + 18 * u)}h120`).join("");
+      return `<g class="v-longe">${[-1, 0, 1, 2].map((k) => predios(k * 900)).join("")}</g>
+        <path d="M-10 ${rua}H1010V1010H-10Z" style="fill:var(--papel-2)"/><path d="M-10 ${f1(rua + 3 * u)}H1010V1010H-10Z" style="fill:var(--borracha)"/>
+        <path class="o n" d="M-10 ${rua}H1010M-10 ${f1(rua + 3 * u)}H1010" style="stroke-width:4"/>
+        <g class="v-faixa"><path d="${faixa}" style="stroke:var(--papel-3);stroke-width:${e(2.2)};opacity:.7"/></g>
+        <g class="v-perto">${[-1, 0, 1, 2].map((k) => perto(k * 650 + 120)).join("")}</g>
         <g class="v-van">
-          <g class="v-fumaca" style="opacity:0"><circle class="l o" cx="14" cy="756" r="16" style="stroke-width:5"/><circle class="l o" cx="14" cy="756" r="16" style="stroke-width:5"/><circle class="l o" cx="14" cy="756" r="16" style="stroke-width:5"/></g>
-          <rect class="t" x="20" y="750" width="44" height="13" rx="6"/>
-          <path class="c o" d="M70 780V392Q70 342 120 342H700Q758 342 788 382L874 488Q935 502 935 562V780H848A80 80 0 0 0 692 780H308A80 80 0 0 0 152 780Z"/>
-          <rect class="t" x="74" y="590" width="857" height="24"/>
-          <rect class="l o" x="118" y="390" width="196" height="116" rx="16"/>
-          <rect class="p2 o" x="352" y="390" width="214" height="116" rx="16"/>
-          <path class="l o" d="M604 390H738Q754 390 764 403L828 488Q838 506 816 506H604Z"/>
-          <path class="o n" d="M588 530V772"/>
-          <rect class="t" x="604" y="540" width="44" height="13" rx="6"/>
-          <g class="t"><ellipse cx="206" cy="700" rx="30" ry="24"/><ellipse cx="164" cy="663" rx="11" ry="14"/><ellipse cx="191" cy="645" rx="11" ry="14"/><ellipse cx="222" cy="645" rx="11" ry="14"/><ellipse cx="249" cy="663" rx="11" ry="14"/></g>
-          <rect class="l o" x="894" y="626" width="34" height="38" rx="10"/>
-          <rect class="t" x="886" y="744" width="62" height="26" rx="10"/>
-          <rect class="t" x="52" y="744" width="46" height="26" rx="10"/>
-          ${roda(230)}${roda(770)}
+          <path class="c o" d="${lado}" style="stroke-width:${e(1.4)}"/>
+          <path d="M${f1(tras + R)} ${f1(teto + 3 * u)}H2700" style="fill:none;stroke:var(--caramelo-forte);stroke-width:${e(1.2)}"/>
+          <path d="M${tras} ${f1(ys + 58 * u)}H2700V1300H${tras}Z" style="fill:var(--caramelo-forte);opacity:.55"/>
+          <path d="M${f1(tras + 4 * u)} ${f1(ys + 20 * u)}H2700" style="fill:none;stroke:var(--tinta);stroke-width:${e(0.5)};opacity:.35"/>
+          <rect class="o" x="${f1(tras - 0.5 * u)}" y="${f1(ys - 8 * u)}" width="${e(4)}" height="${e(40)}" rx="${e(2)}" style="fill:var(--caramelo-forte);stroke-width:${e(1)}"/>
+          <rect x="${f1(tras + 0.6 * u)}" y="${f1(ys - 5 * u)}" width="${e(1.6)}" height="${e(12)}" rx="${e(0.8)}" style="fill:var(--papel-3);opacity:.7"/>
+          <rect class="t" x="${f1(tras + 10 * u)}" y="${f1(ys + 4 * u)}" width="${f1(pf - tras - 10 * u)}" height="${e(1.8)}" rx="${e(0.9)}"/>
+          ${pataLogo(v.xc - 2 * u, ys + 30 * u, 1.6)}
+          <path class="o n" d="M${f1(pf)} ${f1(teto + 6 * u)}V1300M${f1(pd)} ${f1(teto + 6 * u)}V1300" style="stroke-width:${e(0.8)}"/>
+          ${vidro(vf0, vf1)}${vidro(pd + 8 * u, pd + 88 * u, 18 * u)}
+          <rect class="t" x="${f1(pf + 2 * u)}" y="${f1(ys + 6 * u)}" width="${e(12)}" height="${e(3)}" rx="${e(1.5)}"/>
+          <radialGradient id="${g.id}-sc"><stop offset="0" style="stop-color:var(--tinta);stop-opacity:.34"/><stop offset=".55" style="stop-color:var(--tinta);stop-opacity:.16"/><stop offset="1" style="stop-color:var(--tinta);stop-opacity:0"/></radialGradient>
+          <ellipse cx="${f1(v.xc - 2 * u)}" cy="${f1(ys + 6 * u)}" rx="${f1(Math.min(20 * u, medir(g).W * g.escala * 0.34))}" ry="${e(7)}" style="fill:url(#${g.id}-sc)"/>
+          <rect class="t" x="${f1(x0 - 2 * u)}" y="${f1(ys - 1 * u)}" width="${f1(x1 - x0 + 4 * u)}" height="${e(3.5)}" rx="${e(1.6)}"/>
+          <rect class="t" x="${x0}" y="${yt}" width="${x1 - x0}" height="${ys - yt}" rx="${ri}"/>
+          ${dentro}
+          <path d="M${f1(x0 + 3 * u)} ${f1(ys - 9 * u)}H${f1(x1 - 3 * u)}V${f1(ys - 1 * u)}H${f1(x0 + 3 * u)}Z" style="fill:var(--tinta)"/>
+          <rect x="${x0}" y="${yt}" width="${x1 - x0}" height="${ys - yt}" rx="${ri}" style="fill:none;stroke:var(--tinta);stroke-width:${e(2.2)}"/>
+          ${roda}
         </g>`;
     },
-    // o corpo fica dentro da janela do meio; a cabeça sai por cima dela
-    // (4 px para dentro: a moldura da janela fica por cima do corpo)
-    janela: () => [356, 394, 206, 108, 12],
+    // o corpo fica dentro da janela; a cabeça sai por cima dela
+    janela(g) {
+      const { x0, x1, yt, ys, ri } = this.medidas(g);
+      return [x0 + 4, yt + 4, x1 - x0 - 8, ys - yt - 4, ri];
+    },
     anima(gsap, svg, g, mola) {
       const q = (s) => [...svg.querySelectorAll(s)];
       const a = ator(gsap, svg, g, mola);
@@ -505,11 +553,14 @@ export const CENAS = {
       a.inicio(tl);
       if (mola) tl.set(mola, { lado: -1 }, 0);
       tl.add(a.respira(), 0).add(a.piscadas([1.4, 5.2, 5.45, 8.6], 10.5), 0);
-      // a rua corre sem parar; rodas no mesmo passo do chão
-      tl.fromTo(svg.querySelector(".v-longe"), { x: 0 }, { x: -700, duration: 15, ease: "none", repeat: -1 }, 0)
-        .fromTo(svg.querySelector(".v-perto"), { x: 0 }, { x: -640, duration: 2.3, ease: "none", repeat: -1 }, 0)
-        .fromTo(svg.querySelector(".v-faixa"), { strokeDashoffset: 0 }, { strokeDashoffset: 100, duration: 0.19, ease: "none", repeat: -1 }, 0);
-      q(".v-roda").forEach((rd) => tl.fromTo(rd, { rotation: 0, svgOrigin: rd.dataset.c }, { rotation: 360, svgOrigin: rd.dataset.c, duration: 0.75, ease: "none", repeat: -1 }, 0));
+      // a rua corre sem parar (os prédios devagar, a calçada rápido; a de lá, pelo vidro, no passo da van) e a roda gira
+      // no mesmo passo: a 30 km/h, uma volta do pneu de 68 cm a cada 0,26 s
+      const { u } = this.medidas(g);
+      tl.fromTo(svg.querySelector(".v-longe"), { x: 0 }, { x: -900, duration: 9, ease: "none", repeat: -1 }, 0)
+        .fromTo(svg.querySelector(".v-perto"), { x: 0 }, { x: -650, duration: 0.8, ease: "none", repeat: -1 }, 0)
+        .fromTo(svg.querySelector(".v-faixa"), { x: 0 }, { x: -240, duration: 0.2, ease: "none", repeat: -1 }, 0)
+        .fromTo(svg.querySelector(".v-dentro"), { x: 0 }, { x: -118 * u, duration: 1.4, ease: "none", repeat: -1 }, 0);
+      q(".v-roda").forEach((rd) => tl.fromTo(rd, { rotation: 0, svgOrigin: rd.dataset.c }, { rotation: 360, svgOrigin: rd.dataset.c, duration: 0.26, ease: "none", repeat: -1 }, 0));
       // a van (com o cão junto) alcança a câmera pela esquerda e segue balançando na suspensão
       const p = { x: -1150, y: 0 };
       const vx = gsap.quickSetter(van, "x"), vy = gsap.quickSetter(van, "y"), cx = gsap.quickSetter(cenaCao, "x"), cy = gsap.quickSetter(cenaCao, "y");
@@ -526,10 +577,6 @@ export const CENAS = {
       if (a.cabeca) balanco.to(a.cabeca, { y: a.H * 0.016, rotation: -2, svgOrigin: a.pc, duration: 0.09, ease: "power2.in" }, "buraco+=0.05")
         .to(a.cabeca, { y: 0, rotation: 0, svgOrigin: a.pc, duration: 0.7, ease: "elastic.out(1, 0.32)" }, "buraco+=0.14");
       tl.add(balanco, 0.9);
-      // fumacinha do escapamento, levada pelo vento
-      const fumaca = gsap.timeline({ repeat: -1 });
-      fumaca.set(q(".v-fumaca"), { opacity: 1 }).fromTo(q(".v-fumaca circle"), { x: 0, y: 0, scale: 0.4, opacity: 0.95, transformOrigin: "50% 50%" }, { x: -110, y: -40, scale: 1.7, opacity: 0, duration: 1.2, ease: "sine.out", stagger: 0.4 });
-      tl.add(fumaca, 0.3);
       // vento na cara: orelhas para trás, olhos apertados, boca aberta e língua batendo
       a.vento(tl, 0.85, 0.2, 0.7);
       a.olhos(tl, 0.55, 0.4, 0.4);
