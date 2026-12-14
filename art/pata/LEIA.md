@@ -4,6 +4,8 @@ Ferramentas que criam os desenhos dos cães de `public/pata/`. Nada aqui vai par
 
 Os cenários da jornada não saem daqui: são desenhados em código, em `public/pata/cenas.js`. A cena em arquivo (`vetor.py cena`) é opcional e substitui o cenário desenhado em código.
 
+As mãos e os objetos das cenas também são desenhados em código, em tamanho real: as mãos em `public/pata/mao.js` e os objetos com a mão que os segura em `public/pata/objetos.js`. As medidas estão em `modelos/pet-shop.md`, no passo 7.
+
 ## Gerador local (grátis, sem internet depois de instalado)
 
 - **Modelo:** FLUX.2 klein 4B, da Black Forest Labs, licença Apache 2.0, com uso comercial liberado.

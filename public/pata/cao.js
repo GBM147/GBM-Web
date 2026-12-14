@@ -657,10 +657,18 @@ export async function iniciar({ cao, REDUZIR }) {
   }
 
   const jornada = $("#jornada");
+  // o código dos cenários (cenas.js, objetos.js, mao.js) só desce depois que a página carregou e ficou ociosa:
+  // assim não disputa a rede com o topo e não atrasa a primeira pintura
+  const ocioso = (fn) => {
+    const vai = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 600));
+    if (document.readyState === "complete") vai(); else addEventListener("load", vai, { once: true });
+  };
+  let pediuCenas = false;
   const abrirCenas = () => {
-    if (cenasProntas) return;
-    cenasProntas = true;
-    import("/pata/cenas.js").then((m) => { DESENHOS = m.CENAS; }).catch(() => {}).finally(cenas);
+    if (pediuCenas) return;
+    pediuCenas = true;
+    // as cenas só são montadas com os desenhos já carregados (uma troca de raça na espera não monta cena vazia)
+    ocioso(() => import("/pata/cenas.js").then((m) => { DESENHOS = m.CENAS; }).catch(() => {}).finally(() => { cenasProntas = true; cenas(); }));
   };
   if (jornada && "IntersectionObserver" in window) {
     new IntersectionObserver((es, io) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); abrirCenas(); } }, { rootMargin: "120% 0px" }).observe(jornada);
