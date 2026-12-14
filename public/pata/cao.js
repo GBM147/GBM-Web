@@ -408,8 +408,11 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
     const extra = desenho?.noCao?.(lugar) || {};
     const no = (sel) => $(sel, cao);
     const corpo = no(".cao-corpo"), cabeca = no(".cao-cabeca");
-    if (extra.peleCorpo && corpo) { const p = pele(id, "corpo"); p.firstChild.innerHTML = extra.peleCorpo; corpo.after(p); }
+    let sobre = corpo;
+    if (extra.peleCorpo && corpo) { const p = pele(id, "corpo"); p.firstChild.innerHTML = extra.peleCorpo; corpo.after(p); sobre = p; }
     if (extra.corpo && corpo) corpo.append(parte(extra.corpo));
+    // por cima da pele do corpo (a espuma não molha), ainda embaixo das patas e da cabeça
+    if (extra.sobreCorpo && sobre) sobre.after(parte(extra.sobreCorpo));
     // a pele do corpo também vai em cada peça das patas (mexe com elas), presa ao corte de cada uma
     if (extra.peleCorpo) $$(".cao-pata, .cao-pe", cao).forEach((g) => {
       const nome = `${g.classList.contains("cao-pe") ? "pe" : "pata"}${g.dataset.lado}`;

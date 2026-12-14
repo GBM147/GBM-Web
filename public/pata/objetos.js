@@ -164,6 +164,62 @@ export function segura(sw, r = 13, { antebraco = SEG.antebraco } = {}) {
 // distância (mm) do eixo da pegada até a beirada de baixo da mão (o dedo mínimo)
 export const SEGURA_BAIXO = 44;
 
+// Ducha de banho (chuveirinho de pet shop) na mão direita: cabo de 16 cm (Ø 26 mm) e crivo redondo de 8 cm
+// na ponta, do lado do polegar. O braço vem da direita, por cima; o crivo aponta para baixo e para a esquerda,
+// virado um pouco para nós (vemos os furinhos). Origem: o centro do crivo, de onde sai a água.
+// Devolve o desenho, onde a mangueira entra no cabo (cauda, mm) e a direção da água na tela (jato).
+const DUC = { ex: [-0.75, 0.45, -0.35], rola: 15, d: [1, -0.35, -0.4], o: [72, 0, -25], w: [0.1, 1, 0] };
+export function ducha(sw, dd = DUC.d) {
+  const ex = M.unit(DUC.ex), ref = M.unit(M.vetorial(ex, [0, -1, 0])), R = M.orienta(ex, M.gira(ref, ex, DUC.rola));
+  const w = M.unit(DUC.w), o = DUC.o, d = M.unit(dd);
+  const centro = M.soma(M.soma(o, M.vezes(w, 112)), M.vezes(d, 4)), dn = M.unit(M.aplica(R, d));
+  const desloca = M.vezes(M.soma(M.aplica(R, centro), M.vezes(dn, 9)), -1);
+  const tela = (p) => M.soma(M.aplica(R, p), desloca);
+  const pose = { dedos: ALI.dedos, polegar: M.polegar(ALI.pol[0], ALI.pol[1], [ALI.pol[2], ALI.pol[3]]) };
+  const { corpos } = M.partes(pose, R, { desloca, antebraco: M.vezes(ex, -1) });
+  const cabo = (a, b, r, cor = ACO) => `<line x1="${n(a[0])}" y1="${n(a[1])}" x2="${n(b[0])}" y2="${n(b[1])}" style="stroke:var(--tinta);stroke-width:${n(2 * r + 2 * sw)};stroke-linecap:round"/>`
+    + `<line x1="${n(a[0])}" y1="${n(a[1])}" x2="${n(b[0])}" y2="${n(b[1])}" style="stroke:${cor};stroke-width:${n(2 * r)};stroke-linecap:round"/>`;
+  const A = tela(M.soma(o, M.vezes(w, -80))), O = tela(o), B = tela(M.soma(o, M.vezes(w, 78))), H = tela(centro);
+  // crivo: um disco de 8 cm e 18 mm de espessura, visto com a normal dn (elipses das duas faces e a lateral entre elas)
+  const R0 = 40, ang = Math.atan2(dn[1], dn[0]) * 180 / Math.PI, ry = R0 * Math.max(0.08, Math.abs(dn[2]));
+  const face = (c, cor, k = 1, raio = R0) => `<ellipse cx="${n(c[0])}" cy="${n(c[1])}" rx="${n(raio * Math.max(0.08, Math.abs(dn[2])))}" ry="${raio}" transform="rotate(${n(ang)} ${n(c[0])} ${n(c[1])})" style="fill:${cor};${traco3(sw, k)}"/>`;
+  const tras = M.soma(H, M.vezes(dn, -9)), frente = M.soma(H, M.vezes(dn, 9));
+  const px = -Math.sin(ang * Math.PI / 180) * R0, py = Math.cos(ang * Math.PI / 180) * R0;
+  const lateral = `<path d="M${n(tras[0] + px)} ${n(tras[1] + py)}L${n(frente[0] + px)} ${n(frente[1] + py)}L${n(frente[0] - px)} ${n(frente[1] - py)}L${n(tras[0] - px)} ${n(tras[1] - py)}Z" style="fill:var(--aco-sombra)"/>`
+    + `<path d="M${n(tras[0] + px)} ${n(tras[1] + py)}L${n(frente[0] + px)} ${n(frente[1] + py)}M${n(frente[0] - px)} ${n(frente[1] - py)}L${n(tras[0] - px)} ${n(tras[1] - py)}" style="fill:none;${traco3(sw)}"/>`;
+  // vemos a face de onde sai a água (com os furinhos) só quando ela vira para nós; senão, as costas abauladas
+  const veFace = dn[2] < 0, perto = veFace ? frente : tras, longe = veFace ? tras : frente;
+  const furos = veFace ? [0, 60, 120, 180, 240, 300].map((a) => {
+    const c = Math.cos(a * Math.PI / 180) * 16, s2 = Math.sin(a * Math.PI / 180) * 16 * Math.abs(dn[2]);
+    const t = ang * Math.PI / 180, x = perto[0] + s2 * Math.cos(t) - c * Math.sin(t), y = perto[1] + s2 * Math.sin(t) + c * Math.cos(t);
+    return `<circle cx="${n(x)}" cy="${n(y)}" r="2.2" style="fill:var(--tinta)"/>`;
+  }).join("") : "";
+  const cabeca = face(longe, "var(--aco-sombra)") + lateral + face(perto, ACO) + (veFace ? face(perto, "var(--aco-sombra)", 0.6, 22) + furos : face(perto, "var(--papel-3)", 0, 14).replace(/stroke-width:[^;"]*/, "stroke-width:0"));
+  const extras = [
+    { prof: (A[2] + O[2]) / 2, svg: cabo(A, O, 13) + cabo(A, M.soma(A, M.vezes(M.unit(M.menos(A, O)), 10)), 11, "var(--borracha)") },
+    { prof: (B[2] + O[2]) / 2 - 2, svg: cabo(O, B, 13) + cabo(B, H, 9) },
+    { prof: H[2], svg: cabeca },
+  ];
+  const cauda = M.soma(A, M.vezes(M.unit(M.menos(A, O)), 16)), L = Math.hypot(dn[0], dn[1]) || 1;
+  return { svg: M.desenha(corpos, { sw, extras }), cauda: [n(cauda[0]), n(cauda[1])], saida: M.unit(M.menos(A, O)).slice(0, 2), jato: [dn[0] / L, dn[1] / L] };
+}
+
+// Mão esquerda espalhando o xampu: "topo" esfrega com a ponta dos dedos (no alto da cabeça), "peito" com a mão
+// espalmada, as costas para nós. Origem: o meio das pontas dos dedos (onde a mão encosta no pelo).
+const ESF = {
+  topo: { dist: [1, 0.25, 0], costas: [0, -1, 0.2], dedos: [[40, 35, 18, 4], [42, 38, 20, 0], [44, 38, 20, -4], [46, 40, 20, -9]], pol: [30, 15, 15, 20], antebraco: [-1, -0.4, 0.2] },
+  peito: { dist: [0.8, 0.6, 0.1], costas: [0.2, -0.3, -1], dedos: [[25, 28, 14, 3], [22, 26, 12, 0], [25, 28, 14, -3], [28, 30, 16, -8]], pol: [35, 25, 10, 15], antebraco: [-1, -0.5, 0.4] },
+};
+export function esfrega(sw, tipo = "topo") {
+  const P = ESF[tipo], R = M.orienta(M.unit(P.dist), M.unit(P.costas)), lado = -1;
+  const pose = { dedos: P.dedos, polegar: M.polegar(P.pol[0], P.pol[1], [P.pol[2], P.pol[3]]) };
+  const { esqueleto: e, tela } = M.partes(pose, R, { lado });
+  const pontas = e.dedos.slice(0, 3).map((dd) => tela(dd.pts[dd.pts.length - 1]));
+  const c = M.vezes(pontas.reduce((t, p) => M.soma(t, p), [0, 0, 0]), -1 / pontas.length);
+  const { corpos } = M.partes(pose, R, { lado, desloca: c, antebraco: P.antebraco });
+  return M.desenha(corpos, { sw });
+}
+
 // frasco de xampu de 1 L com válvula (de pé, base na origem)
 export function xampu(sw, cor = "var(--caramelo)", rotulo = "var(--papel-3)") {
   return adesivo([

@@ -69,6 +69,27 @@ function noCaoEm(g, x, y) {
   const o = silhuetas.get(g.meta);
   return o ? o.ctx.isPointInPath(o.p, x, y) : true;
 }
+// a água anda em linha reta até o primeiro pelo: a silhueta vira uma grade (cada casa testada só quando a água passa)
+const grades = new WeakMap();
+function alcance(g, x, y, dx, dy, max, fundo) {
+  let o = grades.get(g.meta);
+  if (!o) {
+    const [, , W, H] = g.meta.viewBox, c = Math.max(W, H) / 90;
+    o = { c, nx: Math.ceil(W / c), ny: Math.ceil(H / c), cel: new Uint8Array(Math.ceil(W / c) * Math.ceil(H / c)) };
+    grades.set(g.meta, o);
+  }
+  const passo = o.c * g.escala * 0.6;
+  for (let d = 0; d < max; d += passo) {
+    const px = x + dx * d, py = y + dy * d;
+    if (py > fundo) return d;
+    const i = Math.floor(((px - g.x0) * g.k) / o.c), j = Math.floor(((py - g.topo) * g.k) / o.c);
+    if (i < 0 || j < 0 || i >= o.nx || j >= o.ny) continue;
+    const n = j * o.nx + i;
+    if (!o.cel[n]) o.cel[n] = noCaoEm(g, (i + 0.5) * o.c, (j + 0.5) * o.c) ? 2 : 1;
+    if (o.cel[n] === 2) return d;
+  }
+  return max;
+}
 // tufos presos ao contorno, nos ângulos pedidos (até "max"): base um pouco para dentro, direção e a cor do pelo ali.
 // Ficam de fora os pontos de tinta (contorno, focinho), os das orelhas e os colados num tufo anterior.
 function tufos(g, parte, angs, tam, max = 9) {
@@ -523,142 +544,247 @@ export const CENAS = {
     },
   },
 
-  // 2. Banho: o chuveiro molha (o pelo escurece de cima para baixo), espuma na cabeça, sacode só a cabeça, enxágue
+  // 2. Banho numa banheira de inox de pet shop: a ducha na mão molha o pelo (escurece onde a água bate), a outra mão
+  //    espalha o xampu com a ponta dos dedos na cabeça e espalmada no peito (a espuma nasce onde ela passa), ele sacode a
+  //    cabeça, o enxágue leva a espuma embora e, no fim, a chacoalhada inteira. Tudo em tamanho real.
   banho: {
-    // a banheira cobre o cão do pescoço para baixo; tamanho e altura acompanham o porte
+    // banheira de 1,2 m: a borda da frente na altura do peito (o cão fica sentado numa grade lá dentro),
+    // a borda de trás aparece 7 cm acima (vemos um pouco de cima); torneira na parede, 24 cm acima da borda de trás
     medidas(g) {
-      const k = lim(g.alt / 600, 0.62, 1), f = (350 * k + 40) / 390;
-      const borda = r(lim(g.pescoco + g.alt * 0.05 + 110 * k, 600, 745));
-      return { k, f, borda, x: (x) => r(500 + (x - 500) * f) };
+      const u = O.cm(g), k = lim(g.alt / 600, 0.62, 1);
+      const borda = r(lim(g.pescoco + g.alt * 0.05 + 110 * k, 600, 745)), atras = r(borda - 7 * u);
+      return { u, k, borda, atras, x0: r(500 - 60 * u), x1: r(500 + 60 * u), aba: Math.max(10, 2.4 * u), tx: r(Math.min(500 + 34 * u, 935)), ty: r(atras - 24 * u) };
     },
-    chuveiro(g) {
-      const m = medir(g), [hx, hy] = g.cena(m.px, m.topo);
-      return { x: r(hx + g.larg * 0.12), y: r(Math.max(60, hy - 150)), alvo: r(hy + 12) };
+    // onde a água bate (cena) e o giro da ducha, sempre de cima: alto da cabeça, ombro direito, alto da cabeça do lado
+    // esquerdo. A água nunca vai no rosto e a ducha fica acima da borda; o peito molha com a água que escorre.
+    alvos(g) {
+      const m = medir(g), p = (x, y) => g.cena(x, y);
+      const topo = pontoEm(g, "cabeca", 268), esq = pontoEm(g, "cabeca", 244);
+      return {
+        topo: topo ? [...p(topo.x, topo.y + m.cab * 0.06), -8] : null,
+        ombro: [...p(m.px + m.W * 0.2, m.py + m.H * 0.02), 2],
+        esquerda: esq ? [...p(esq.x + m.W * 0.02, esq.y + m.cab * 0.08), -16] : null,
+      };
+    },
+    // o peito aparece o bastante (12 cm acima da borda) para a mão espalmada esfregar sem cobrir o focinho?
+    temPeito(g) {
+      const m = medir(g), { borda, u } = this.medidas(g);
+      return borda - g.cena(0, m.py)[1] >= 12 * u;
+    },
+    // espuma no peito (desenho): manchas no meio do peito, acima da borda da banheira
+    espumaPeito(g) {
+      const m = medir(g), { borda } = this.medidas(g), fundo = (borda - g.topo) * g.k - m.W * 0.05;
+      return [[0, 0.02, 1], [-0.1, 0.05, 0.8], [0.1, 0.04, 0.9], [-0.05, 0.1, 1.1], [0.06, 0.11, 0.85], [-0.15, 0.12, 0.7], [0.15, 0.13, 0.75], [0, 0.16, 0.9]]
+        .map(([dx, dy, s]) => [m.px + dx * m.W, m.py + dy * m.H, s * m.W * 0.045]).filter(([x, y]) => y < fundo && noCaoEm(g, x, y));
     },
     fundo(g) {
-      const c = this.chuveiro(g);
-      return `${CHAO}
-        <path class="o n" d="M${c.x} -1000V${c.y - 4}" style="stroke-width:14"/>
-        <path class="c o" d="M${c.x - 50} ${c.y + 30}L${c.x + 50} ${c.y + 30}L${c.x + 24} ${c.y - 8}L${c.x - 24} ${c.y - 8}Z" style="stroke-width:7"/>
-        <path class="o n" d="${[-30, -15, 0, 15, 30].map((d) => `M${c.x + d} ${c.y + 30}v1`).join("")}" style="stroke-width:7"/>`;
+      const { u, borda, atras, x0, x1, aba, tx, ty } = this.medidas(g);
+      // azulejo de 15 cm, com rejunte
+      const t = 15 * u, linhas = [];
+      for (let y = atras - t; y > -1000; y -= t) linhas.push(`M-1000 ${r(y)}H2000`);
+      for (let y = atras; y < 2000; y += t) linhas.push(`M-1000 ${r(y)}H2000`);
+      for (let x = 500 - t * 0.5 - t * Math.ceil(1500 / t); x < 2000; x += t) linhas.push(`M${r(x)} 2000V-1000`);
+      const az = `<rect x="-1000" y="-1000" width="3000" height="3000" class="l"/><path d="${linhas.join("")}" style="fill:none;stroke:var(--tinta);stroke-width:${f1(Math.max(2.5, 0.25 * u))};opacity:.16"/>`;
+      // dentro da banheira: a parede de trás (na sombra), as bordas de trás e dos lados
+      const dentro = `<rect x="${x0}" y="${atras}" width="${x1 - x0}" height="${borda - atras + 40}" style="fill:var(--aco-sombra)"/>`
+        + `<path d="M${x0 + aba} ${r(atras + aba)}H${x1 - aba}" style="fill:none;stroke:var(--tinta);stroke-width:4;opacity:.35"/>`;
+      const aro = (x, y, w, h) => `<rect class="o" x="${r(x)}" y="${r(y)}" width="${r(w)}" height="${r(h)}" rx="${r(aba / 2)}" style="fill:var(--aco);stroke-width:5"/>`;
+      const bordas = aro(x0, atras - aba / 2, x1 - x0, aba) + aro(x0, atras - aba / 2, aba, borda - atras + aba) + aro(x1 - aba, atras - aba / 2, aba, borda - atras + aba);
+      // misturador de parede: espelho redondo, corpo, alavanca em cima e a bica para baixo, onde a mangueira de aço entra
+      const s = O.mm(g), mang = Math.max(7, 1.6 * u);
+      const tubo = (d, w, cor) => `<path d="${d}" style="fill:none;stroke:var(--tinta);stroke-width:${f1(w + 7)};stroke-linecap:round"/><path d="${d}" style="fill:none;stroke:${cor};stroke-width:${f1(w)};stroke-linecap:round"/>`;
+      const desce = `M${tx} ${r(ty + 9 * u)}C${tx} ${r(ty + 30 * u)} ${r(tx - 6 * u)} ${r(atras + 2 * u)} ${r(tx - 10 * u)} ${r(borda + 30 * u)}`;
+      const mangueira = tubo(desce, mang, "var(--aco)") + `<path d="${desce}" style="fill:none;stroke:var(--aco-sombra);stroke-width:${f1(mang)};stroke-dasharray:${f1(mang * 0.18)} ${f1(mang * 0.32)}"/>`;
+      const torneira = `<g transform="translate(${tx} ${ty}) scale(${s.toFixed(4)})">`
+        + `<circle r="34" class="o" style="fill:var(--aco);stroke-width:${f1(5 / s)}"/>`
+        + `<rect x="-70" y="-16" width="140" height="32" rx="16" class="o" style="fill:var(--aco);stroke-width:${f1(5 / s)}"/>`
+        + `<path d="M-6 -14L-30 -60" style="stroke:var(--tinta);stroke-width:${f1(14 + 10 / s)};stroke-linecap:round"/><path d="M-6 -14L-30 -60" style="stroke:var(--aco);stroke-width:14;stroke-linecap:round"/>`
+        + `<rect x="-14" y="10" width="28" height="80" rx="6" class="o" style="fill:var(--aco);stroke-width:${f1(5 / s)}"/>`
+        + `<path d="M-52 -4H52" style="stroke:var(--papel-3);stroke-width:5;stroke-linecap:round"/></g>`;
+      return az + dentro + mangueira + bordas + torneira;
     },
     noCao(g) {
       const m = medir(g);
       // pelo molhado fica mais escuro e saturado (multiplica pela sombra do próprio pelo), não cinza
       const molhado = `<rect class="b-molhado" x="-60" y="-60" width="${m.W + 120}" height="${m.H + 120}" style="fill:var(--pelo-sombra);opacity:.6;mix-blend-mode:multiply"/>`;
-      // espuma no alto da cabeça, um pouco para dentro do contorno
-      const bolhas = angulos(195, 345, 15).map((ang) => pontoEm(g, "cabeca", ang)).filter(Boolean).map((p, i) => {
+      // espuma no alto da cabeça (um pouco para dentro do contorno) e no peito
+      const bolhas = angulos(200, 340, 14).map((ang) => pontoEm(g, "cabeca", ang)).filter(Boolean).map((p, i) => {
         const dx = p.x - m.px, dy = p.y - m.cy, d = Math.hypot(dx, dy) || 1;
-        return [p.x - (dx / d) * m.W * 0.03, p.y - (dy / d) * m.W * 0.03, m.W * (0.042 + ((i * 7) % 4) * 0.008)];
+        return [p.x - (dx / d) * m.W * 0.03, p.y - (dy / d) * m.W * 0.03, m.W * (0.036 + ((i * 7) % 4) * 0.007)];
       });
-      const k = g.k;
-      const espuma = `<g class="b-espuma">${bolhas.map(([x, y, s], i) => `<circle class="t b-e${i}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(s + 6 * k)}"/>`).join("")}${bolhas.map(([x, y, s], i) => `<circle class="l b-e${i}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(s)}"/>`).join("")}</g>`;
-      return { peleCabeca: molhado, peleCorpo: molhado, peleOrelha: molhado, cabeca: espuma };
+      const k = g.k, e = (lista, cls) => lista.map(([x, y, s], i) => `<circle class="t ${cls}${i}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(s + 5 * k)}"/>`).join("")
+        + lista.map(([x, y, s], i) => `<circle class="l ${cls}${i}" cx="${f1(x)}" cy="${f1(y)}" r="${f1(s)}"/>`).join("")
+        + lista.map(([x, y, s], i) => `<circle class="${cls}${i}" cx="${f1(x - s * 0.3)}" cy="${f1(y - s * 0.32)}" r="${f1(s * 0.22)}" style="fill:#fff;opacity:.8"/>`).join("");
+      return {
+        peleCabeca: molhado, peleCorpo: molhado, peleOrelha: molhado,
+        cabeca: `<g class="b-espuma">${e(bolhas, "b-e")}</g>`,
+        sobreCorpo: this.temPeito(g) ? `<g class="b-espuma-peito">${e(this.espumaPeito(g), "b-p")}</g>` : "",
+      };
     },
     frente(g) {
-      const { k, borda, x } = this.medidas(g);
-      const c = this.chuveiro(g);
-      const espuma = [[176, 14, 40], [234, 36, 52], [302, 26, 44], [366, 46, 58], [440, 30, 46], [505, 50, 60], [574, 32, 48], [640, 44, 56], [706, 28, 46], [770, 38, 52], [826, 14, 40]]
-        .map(([cx, dy, s]) => [x(cx), r(borda - dy * k), r(s * k)]);
-      const topo = Math.max(g.topo - 30, 120);
-      const bolhas = [[236, 0.3, 15], [300, 0.62, 11], [338, 0.12, 17], [668, 0.45, 13], [712, 0.75, 10], [790, 0.28, 16]]
-        .map(([cx, a, s]) => bolha(x(cx), r(borda - 70 - a * (borda - 70 - topo)), s));
-      const e = x(150), d = x(850), fundo = 822;
-      const corpo = `M${e} ${borda + 12}H${d}L${d - 16} ${Math.min(borda + 120, fundo - 30)}Q${d - 26} ${fundo} ${d - 106} ${fundo + 2}H${e + 106}Q${e + 26} ${fundo} ${e + 16} ${Math.min(borda + 120, fundo - 30)}Z`;
-      // água do chuveiro (escondida no quadro parado)
-      const agua = [-30, -15, 0, 15, 30].map((dx, i) => `<path d="M${c.x + dx} ${c.y + 36}L${c.x + dx * 1.6} ${c.alvo + ((i * 13) % 20)}"/>`).join("");
-      return `
-        <defs><clipPath id="${g.id}-banheira"><path d="${corpo}"/></clipPath></defs>
-        <g class="b-agua o n" style="stroke-width:5;stroke-dasharray:16 24;opacity:0">${agua}</g>
-        <g>${espuma.map(([cx, cy, s]) => `<circle class="t" cx="${cx}" cy="${cy}" r="${s + 7}"/>`).join("")}${espuma.map(([cx, cy, s]) => `<circle class="l" cx="${cx}" cy="${cy}" r="${s}"/>`).join("")}
-          ${bolha(x(330), r(borda - 74 * k), r(12 * k), "b-fixa")}${bolha(x(560), r(borda - 86 * k), r(9 * k), "b-fixa")}</g>
-        <g transform="translate(${x(752)} ${r(borda - 22 * k)}) scale(${k.toFixed(3)})"><g class="b-pato">
-          <ellipse class="c o" rx="54" ry="34"/>
-          <circle class="c o" cx="20" cy="-50" r="28"/>
-          <path class="t" d="M44-56Q74-58 76-44Q60-36 44-40Z"/>
-          <circle class="t" cx="28" cy="-58" r="5"/>
-          <path class="o n" d="M-30-8Q-8 10 18-6" style="stroke-width:6"/>
-        </g></g>
-        <path class="c" d="${corpo}"/>
-        <rect class="rc" x="100" y="${fundo - 60}" width="800" height="70" clip-path="url(#${g.id}-banheira)"/>
-        <path class="o n" d="${corpo}"/>
-        <rect class="l o" x="${e - 32}" y="${borda - 8}" width="${d - e + 64}" height="40" rx="20"/>
-        <path class="t" d="M${e + 82} 818Q${e + 78} 852 ${e + 54} 862H${e + 130}Q${e + 116} 850 ${e + 118} 818Z"/>
-        <path class="t" d="M${d - 118} 818Q${d - 116} 850 ${d - 130} 862H${d - 54}Q${d - 78} 852 ${d - 82} 818Z"/>
-        ${bolhas.join("")}
-        ${gotas(10)}${gotas(3, "x-pinga")}
-        ${Array.from({ length: 6 }, () => `<g class="x-floco" style="opacity:0"><circle class="l o" r="11" style="stroke-width:4"/></g>`).join("")}`;
+      const { u, borda, x0, x1, aba } = this.medidas(g), { s, sw } = real(g, 2.6);
+      const al = this.alvos(g), mira = this.mira(g, al.topo || al.ombro);
+      // parede da frente: inox escovado, aro enrolado em cima e dois reflexos
+      const frenteB = `<rect class="o" x="${x0}" y="${borda}" width="${x1 - x0}" height="${1200 - borda}" rx="${r(4 * u)}" style="fill:var(--aco);stroke-width:5"/>`
+        + `<path d="M${r(x0 + 0.27 * (x1 - x0))} ${r(borda + aba)}l${r(-6 * u)} 600M${r(x0 + 0.33 * (x1 - x0))} ${r(borda + aba)}l${r(-6 * u)} 600M${r(x0 + 0.71 * (x1 - x0))} ${r(borda + aba)}l${r(-6 * u)} 600" style="fill:none;stroke:var(--papel-3);stroke-width:${f1(Math.max(6, 1.4 * u))};opacity:.6"/>`
+        + `<rect class="o" x="${x0}" y="${r(borda - aba / 2)}" width="${x1 - x0}" height="${r(aba * 1.2)}" rx="${r(aba * 0.6)}" style="fill:var(--aco);stroke-width:5"/>`
+        + `<path d="M${r(x0 + aba)} ${r(borda - aba * 0.1)}H${r(x1 - aba)}" style="stroke:var(--papel-3);stroke-width:${f1(Math.max(3, aba * 0.25))};stroke-linecap:round"/>`;
+      const d = O.ducha(sw), mang = Math.max(7, 1.6 * u), cm = this.caminhos(g, mira);
+      const jatos = cm.jatos.map((dd) => `<path d="${dd}"/>`).join("");
+      return `<path class="b-mangueira" d="${cm.mangueira}" style="fill:none;stroke:var(--tinta);stroke-width:${f1(mang + 7)};stroke-linecap:round"/>`
+        + `<path class="b-mangueira" d="${cm.mangueira}" style="fill:none;stroke:var(--aco);stroke-width:${f1(mang)};stroke-linecap:round"/>`
+        + `<path class="b-mangueira" d="${cm.mangueira}" style="fill:none;stroke:var(--aco-sombra);stroke-width:${f1(mang)};stroke-dasharray:${f1(mang * 0.18)} ${f1(mang * 0.32)}"/>`
+        + frenteB
+        + `<g class="b-agua" style="fill:none;stroke:var(--tinta);stroke-width:${f1(Math.max(2.5, 0.28 * u))};stroke-linecap:round;stroke-dasharray:${f1(2.2 * u)} ${f1(1.6 * u)};opacity:.5">${jatos}</g>`
+        + `<g class="b-ducha" ${posto(mira.x, mira.y, mira.r, s)}>${d.svg}</g>`
+        + `<g class="b-mao-topo" transform="translate(-3000 0)">${O.esfrega(sw, "topo")}</g>`
+        + `<g class="b-mao-peito" transform="translate(-3000 0)">${O.esfrega(sw, "peito")}</g>`
+        + gotas(16) + gotas(3, "x-pinga")
+        + Array.from({ length: 6 }, () => `<g class="x-floco" style="opacity:0"><circle class="l o" r="11" style="stroke-width:4"/></g>`).join("");
+    },
+    // a ducha a 15 cm do alvo [x, y, giro]: onde fica o crivo e o giro dela
+    mira(g, [x, y, giro]) {
+      const d = this.duchaInfo || (this.duchaInfo = O.ducha(1)), u = O.cm(g), a = giro * RAD;
+      const jx = d.jato[0] * Math.cos(a) - d.jato[1] * Math.sin(a), jy = d.jato[0] * Math.sin(a) + d.jato[1] * Math.cos(a);
+      // a mão e o cabo ficam acima da borda (sobem junto com o alvo, se preciso)
+      const { borda } = this.medidas(g), ny = Math.min(y - jy * 15 * u, borda - 18 * u);
+      return { x: x - jx * 15 * u, y: ny, r: giro };
+    },
+    // a água sai do crivo em leque e para no primeiro pelo que encontra (ou na borda da banheira); a mangueira
+    // sai do fim do cabo e cai para dentro da banheira, atrás da borda da frente
+    caminhos(g, o) {
+      const d = this.duchaInfo || (this.duchaInfo = O.ducha(1)), { u, borda } = this.medidas(g), s = O.mm(g);
+      const a = o.r * RAD, c = Math.cos(a), sn = Math.sin(a), gira = ([x, y]) => [x * c - y * sn, x * sn + y * c];
+      const [jx, jy] = gira(d.jato), [nx, ny] = [-jy, jx];
+      const jatos = Array.from({ length: 7 }, (_, i) => {
+        const k = i - 3, b = k * 6 * RAD, dx = jx * Math.cos(b) - jy * Math.sin(b), dy = jx * Math.sin(b) + jy * Math.cos(b);
+        const x = o.x + nx * k * 0.45 * u + jx * u, y = o.y + ny * k * 0.45 * u + jy * u, L = alcance(g, x, y, dx, dy, 24 * u, borda);
+        return `M${f1(x)} ${f1(y)}L${f1(x + dx * L)} ${f1(y + dy * L)}`;
+      });
+      const [cx, cy] = gira([d.cauda[0] * s, d.cauda[1] * s]), [sx, sy] = gira(d.saida), x0 = o.x + cx, y0 = o.y + cy;
+      const xf = x0 + 6 * u, yf = borda + 40 * u;
+      const mangueira = `M${f1(x0)} ${f1(y0)}C${f1(x0 + sx * 14 * u)} ${f1(y0 + sy * 14 * u)} ${f1(xf)} ${f1(Math.min(y0 + 30 * u, borda - 2 * u))} ${f1(xf)} ${f1(yf)}`;
+      return { jatos, mangueira };
+    },
+    desenhaAgua(g, svg, o) {
+      const { jatos, mangueira } = this.caminhos(g, o);
+      svg.querySelectorAll(".b-agua path").forEach((p, i) => p.setAttribute("d", jatos[i]));
+      svg.querySelectorAll(".b-mangueira").forEach((p) => p.setAttribute("d", mangueira));
     },
     anima(gsap, svg, g, mola) {
       const q = (s) => [...svg.querySelectorAll(s)];
-      const a = ator(gsap, svg, g, mola), m = medir(g);
-      const { borda } = this.medidas(g);
-      const alto = Math.max(g.topo - 30, 120);
-      const tl = gsap.timeline();
+      const a = ator(gsap, svg, g, mola), m = medir(g), { u, borda } = this.medidas(g), { s } = real(g, 2.6);
+      const al = this.alvos(g), tl = gsap.timeline();
       a.inicio(tl);
-      tl.add(a.respira(), 0).add(a.piscadas([6.2, 9.4, 9.65], 11), 0);
-      // espuma: cada bolha tem contorno e miolo, que crescem juntos
-      const nb = q(".b-espuma circle").length / 2, bolhas = Array.from({ length: nb }, (_, i) => q(`.b-e${i}`));
+      tl.add(a.respira(), 0).add(a.piscadas([10.6, 12.9, 13.15], 14), 0);
+      const nb = q(".b-espuma .l").length, bolhas = Array.from({ length: nb }, (_, i) => q(`.b-e${i}`));
+      const np = q(".b-espuma-peito .l").length, peito = Array.from({ length: np }, (_, i) => q(`.b-p${i}`));
       const molhado = q(".b-molhado"), agua = svg.querySelector(".b-agua");
-      // começa seco, sem espuma, chuveiro desligado
-      tl.set(molhado, { scaleY: 0, transformOrigin: "50% 0%" }, 0).set(q(".b-espuma circle"), { scale: 0, y: 0, opacity: 1, transformOrigin: "50% 50%" }, 0).set(agua, { opacity: 0 }, 0);
-      const chuveiro = (t, dur) => {
-        tl.to(agua, { opacity: 1, duration: 0.15 }, t)
-          .fromTo(q(".b-agua path"), { strokeDashoffset: 0 }, { strokeDashoffset: -80, duration: 0.25, ease: "none", repeat: Math.round(dur / 0.25) - 1 }, t)
-          .to(agua, { opacity: 0, duration: 0.2 }, t + dur);
+      // começa seco, sem espuma, a água fechada, as mãos longe
+      tl.set(molhado, { scaleY: 0, transformOrigin: "50% 0%" }, 0)
+        .set([...bolhas.flat(), ...peito.flat()], { scale: 0, x: 0, y: 0, opacity: 1, transformOrigin: "50% 50%" }, 0).set(agua, { opacity: 0 }, 0);
+      // a ducha: posição do crivo, giro; a cada quadro a água e a mangueira vão junto
+      const duc = movel(svg.querySelector(".b-ducha"), 0, 0, 0, s), poeDuc = duc.poe;
+      duc.poe = () => { poeDuc(); this.desenhaAgua(g, svg, duc); };
+      const longe = (alvo, quanto = 1500) => { const mm = this.mira(g, alvo); return { x: mm.x + 0.6 * quanto, y: mm.y - 0.45 * quanto, r: mm.r }; };
+      const vai = (alvo, t, dur, ease = "sine.inOut") => leva(tl, duc, this.mira(g, alvo), t, dur, ease);
+      const aguaLiga = (t, dur) => {
+        tl.to(agua, { opacity: 0.5, duration: 0.12 }, t)
+          .fromTo(q(".b-agua path"), { strokeDashoffset: 0 }, { strokeDashoffset: -3.8 * u * 4, duration: 0.3, ease: "none", repeat: Math.max(1, Math.round(dur / 0.3)) - 1 }, t)
+          .to(agua, { opacity: 0, duration: 0.15 }, t + dur);
       };
-      // a água cai: olhos fecham, orelhas baixam, a cabeça encolhe um pouco e o pelo escurece de cima para baixo
-      chuveiro(0.3, 1.3);
-      a.olhos(tl, 0.1, 0.42, 0.15);
-      a.orelhas(tl, -10, 14, 0.5, 0.5);
-      if (a.cabeca) tl.to(a.cabeca, { y: m.H * 0.012, rotation: -2, svgOrigin: a.pc, duration: 0.4, ease: "power2.out" }, 0.45).to(a.cabeca, { y: 0, rotation: 0, svgOrigin: a.pc, duration: 0.5, ease: "power2.inOut" }, 1.7);
-      tl.to(molhado, { scaleY: 1, duration: 1.1, ease: "power1.in" }, 0.5);
-      // a água para e vem o friozinho: uma tremedeira
-      a.treme(tl, 1.62, 0.55);
-      // espuma cresce na cabeça; ele relaxa
-      a.olhos(tl, 0.55, 1.75, 0.4);
-      bolhas.forEach((b, i) => tl.to(b, { scale: 1, duration: 0.45, ease: "back.out(2.2)" }, 1.85 + ((i * 5) % nb) * 0.07));
-      // sacode só a cabeça: espuma e água voam pela tangente
-      tl.add(a.chacoalha(true), 3.05);
+      // respingos onde a água bate
+      const gs = q(".x-gota");
+      const respinga = (alvo, t0, n, de) => { for (let i = 0; i < n; i++) {
+        const lado = i % 2 ? 1 : -1;
+        tl.add(voa(gsap, gs[(de + i) % gs.length], { x: alvo[0], y: alvo[1], vx: lado * (60 + (i * 37) % 80) * u / 8, vy: -(120 + (i * 53) % 90) * u / 8, T: 0.4, grav: 900 * u / 8, esc: 0.28 * u / 8 }), t0 + i * 0.13);
+      } };
+      // 1. molha: a ducha chega aberta em cima da cabeça e desce varrendo até o peito; o pelo escurece de cima para baixo
+      const ordem = [al.topo, al.ombro, al.esquerda, al.topo].filter(Boolean);
+      leva(tl, duc, longe(ordem[0]), 0.01);
+      vai(ordem[0], 0.1, 0.5, "power2.out");
+      aguaLiga(0.55, 1.75);
+      a.olhos(tl, 0.12, 0.6, 0.15);
+      a.orelhas(tl, -10, 14, 0.65, 0.5);
+      if (a.cabeca) tl.to(a.cabeca, { y: m.H * 0.012, rotation: -2, svgOrigin: a.pc, duration: 0.4, ease: "power2.out" }, 0.6).to(a.cabeca, { y: 0, rotation: 0, svgOrigin: a.pc, duration: 0.5, ease: "power2.inOut" }, 2.2);
+      ordem.slice(1).forEach((alvo, i) => vai(alvo, 1.0 + i * 0.42, 0.38));
+      ordem.forEach((alvo, i) => respinga(alvo, 0.65 + i * 0.42, 3, i * 3));
+      tl.to(molhado, { scaleY: 1, duration: 1.6, ease: "power1.inOut" }, 0.6);
+      leva(tl, duc, longe(ordem[ordem.length - 1]), 2.35, 0.5, "power2.in");
+      // fecha a água: o friozinho dá uma tremedeira
+      a.treme(tl, 2.4, 0.55);
+      // 2. xampu: a ponta dos dedos esfrega o alto da cabeça, de uma orelha à outra; a espuma nasce onde passam
+      const topo = movel(svg.querySelector(".b-mao-topo"), -3000, 0, 0, s), mp = movel(svg.querySelector(".b-mao-peito"), -3000, 0, 0, s);
+      const noTopo = (ang) => { const p = pontoEm(g, "cabeca", ang); return p ? g.cena(p.x, p.y + m.cab * 0.05) : null; };
+      const passos = [228, 246, 262, 278, 294, 310, 296, 270, 244].map(noTopo).filter(Boolean);
+      if (passos.length) {
+        leva(tl, topo, { x: passos[0][0] - 900, y: passos[0][1] - 600 }, 2.6);
+        leva(tl, topo, { x: passos[0][0], y: passos[0][1] }, 2.65, 0.45, "power2.out");
+        passos.slice(1).forEach(([x, y], i) => leva(tl, topo, { x: x + (i % 2 ? 0.4 : -0.4) * u, y: y + (i % 2 ? 0.5 : -0.3) * u }, 3.1 + i * 0.15, 0.15, "sine.inOut"));
+        // cada bolha nasce quando os dedos passam por cima dela
+        bolhas.forEach((b, i) => {
+          const bx = Number(b[1]?.getAttribute("cx")) * g.escala + g.x0;
+          const k = passos.findIndex(([x]) => x >= bx - 2 * u);
+          tl.to(b, { scale: 1, duration: 0.35, ease: "back.out(2)" }, 3.05 + Math.max(0, k) * 0.15 + (i % 3) * 0.05);
+        });
+        if (a.cabeca) tl.to(a.cabeca, { y: m.H * 0.006, svgOrigin: a.pc, duration: 0.3 }, 2.95).to(a.cabeca, { y: 0, svgOrigin: a.pc, duration: 0.4 }, 4.4);
+        a.olhos(tl, 0.5, 3.0, 0.4);
+        // sem peito para esfregar (cão pequeno), os dedos fazem mais uma passada na cabeça
+        const mais = this.temPeito(g) ? [] : [258, 282, 300, 276, 250, 236].map(noTopo).filter(Boolean);
+        mais.forEach(([x, y], i) => leva(tl, topo, { x: x + (i % 2 ? 0.4 : -0.4) * u, y: y + (i % 2 ? 0.5 : -0.3) * u }, 4.4 + i * 0.17, 0.17, "sine.inOut"));
+        const fim = mais.length ? mais[mais.length - 1] : passos[passos.length - 1], tf = 4.4 + mais.length * 0.17;
+        if (a.cabeca && mais.length) tl.to(a.cabeca, { y: m.H * 0.006, rotation: -2, svgOrigin: a.pc, duration: 0.3 }, 4.45).to(a.cabeca, { y: 0, rotation: 0, svgOrigin: a.pc, duration: 0.4 }, tf);
+        leva(tl, topo, { x: fim[0] - 900, y: fim[1] - 600 }, tf, 0.4, "power2.in");
+      }
+      // ... e espalmada no peito, em círculos
+      const [pcx, pcy] = [g.cena(m.px + m.W * 0.08, 0)[0], borda - 3 * u], temPeito = this.temPeito(g);
+      if (temPeito) {
+        leva(tl, mp, { x: pcx - 900, y: pcy - 600 }, 4.4);
+        leva(tl, mp, { x: pcx, y: pcy }, 4.5, 0.4, "power2.out");
+        for (let i = 1; i <= 8; i++) leva(tl, mp, { x: pcx + Math.cos(i * 1.6) * 2.5 * u, y: pcy - (1 + Math.sin(i * 1.6)) * 1.2 * u }, 4.9 + (i - 1) * 0.13, 0.13, "sine.inOut");
+        peito.forEach((b, i) => tl.to(b, { scale: 1, duration: 0.35, ease: "back.out(2)" }, 4.95 + i * 0.11));
+        leva(tl, mp, { x: pcx - 900, y: pcy - 600 }, 6.0, 0.45, "power2.in");
+      }
+      // 3. sacode a cabeça: espuma e água voam pela tangente
+      tl.add(a.chacoalha(true), 6.35);
       const piv = g.cena(m.px, m.py);
       const altoCabeca = angulos(190, 350, 20).map((ang) => pontoEm(g, "cabeca", ang)).filter(Boolean).map((p) => g.cena(p.x, p.y));
-      respingos(gsap, tl, q(".x-gota"), altoCabeca, piv, 3.12, 0.6, 0.9);
-      respingos(gsap, tl, q(".x-floco"), altoCabeca, piv, 3.15, 0.5, 0.8);
-      bolhas.forEach((b, i) => { if (i % 3 === 1) tl.to(b, { scale: 0, duration: 0.15 }, 3.2 + i * 0.02); });
-      a.olhos(tl, 0.55, 3.05 + a.fimChacoalha, 0.2);
-      // enxágue: a espuma escorre e pinga do queixo
-      chuveiro(3.95, 1.25);
-      a.olhos(tl, 0.1, 3.98, 0.15);
-      bolhas.forEach((b, i) => tl.to(b, { y: m.cab * 0.45, scale: 0.4, opacity: 0, duration: 0.8, ease: "power1.in" }, 4.05 + ((i * 3) % nb) * 0.05));
+      respingos(gsap, tl, q(".x-floco"), altoCabeca, piv, 6.45, 0.5, 0.8);
+      bolhas.forEach((b, i) => { if (i % 3 === 1) tl.to(b, { scale: 0, duration: 0.15 }, 6.5 + i * 0.02); });
+      a.olhos(tl, 0.5, 6.35 + a.fimChacoalha, 0.2);
+      // 4. enxágue: a ducha volta no alto da cabeça e desce; a espuma escorre e some, pinga do queixo
+      leva(tl, duc, longe(ordem[0]), 7.0);
+      vai(ordem[0], 7.05, 0.5, "power2.out");
+      aguaLiga(7.5, 1.6);
+      a.olhos(tl, 0.12, 7.55, 0.15);
+      ordem.slice(1).forEach((alvo, i) => vai(alvo, 8.0 + i * 0.4, 0.36));
+      respinga(ordem[0], 7.6, 3, 0);
+      bolhas.forEach((b, i) => tl.to(b, { y: m.cab * 0.45, scale: 0.4, opacity: 0, duration: 0.8, ease: "power1.in" }, 7.6 + ((i * 3) % nb) * 0.05));
+      peito.forEach((b, i) => tl.to(b, { y: m.H * 0.12, scale: 0.5, opacity: 0, duration: 0.7, ease: "power1.in" }, 8.1 + i * 0.06));
       const queixo = g.cena(m.px, m.py);
-      q(".x-pinga").forEach((el, i) => tl.add(voa(gsap, el, { x: queixo[0] + (i - 1) * 10, y: queixo[1], vx: 0, vy: 30, T: 0.45, grav: 1300, esc: 0.55 }), 4.5 + i * 0.32));
+      q(".x-pinga").forEach((el, i) => tl.add(voa(gsap, el, { x: queixo[0] + (i - 1) * 0.8 * u, y: queixo[1], vx: 0, vy: 30, T: 0.45, grav: 1300, esc: 0.05 * u }), 8.2 + i * 0.32));
+      leva(tl, duc, longe(ordem[ordem.length - 1]), 9.15, 0.5, "power2.in");
+      // 5. a chacoalhada inteira, da cabeça ao rabo, com água para todo lado
+      tl.add(a.chacoalha(), 9.55);
+      const contorno = [...altoCabeca, ...angulos(150, 390, 30).map((ang) => pontoEm(g, "corpo", ang)).filter(Boolean).map((p) => g.cena(p.x, p.y)).filter(([, y]) => y < borda)];
+      respingos(gsap, tl, gs, contorno, piv, 9.65, 0.7, 0.9);
       // limpinho: olhos meio abertos, contente; orelhas voltam e ele lambe a água do focinho
-      a.olhos(tl, 0.6, 5.3, 0.5);
-      a.orelhas(tl, 0, 0, 5.4, 1.2);
-      a.lambe(tl, 5.55, 1);
-      a.suspira(tl, 6.05, 0.6);
-      // ciclo calmo: bolhas sobem, o pato balança, uma orelha treme de vez em quando
-      tl.fromTo(svg.querySelector(".b-pato"), { rotation: -5, y: 0 }, { rotation: 6, y: -7, transformOrigin: "50% 100%", duration: 0.85, ease: "sine.inOut", yoyo: true, repeat: -1 }, 0);
-      q(".b-bolha").forEach((b, i) => {
-        const x = gsap.getProperty(b, "x");
-        const sobe = gsap.timeline({ repeat: -1, delay: i * 0.55 });
-        sobe.fromTo(b, { y: borda - 60, scale: 0.3, opacity: 0, transformOrigin: "50% 50%" }, { y: alto + (i % 3) * 40, scale: 1, opacity: 1, duration: 2.8, ease: "sine.out" })
-          .fromTo(b, { x: x - 14 }, { x: x + 14, duration: 0.7, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0)
-          .to(b, { scale: 1.5, opacity: 0, duration: 0.16, ease: "power1.out" });
-        tl.add(sobe, 0);
-      });
+      a.olhos(tl, 0.6, 9.6 + a.fimChacoalha, 0.5);
+      a.orelhas(tl, 0, 0, 9.8 + a.fimChacoalha, 1.2);
+      a.lambe(tl, 10.3 + a.fimChacoalha, 1);
+      a.suspira(tl, 10.9 + a.fimChacoalha, 0.6);
+      // ciclo calmo: pinga do queixo, uma tremidinha, espia a torneira de orelha em pé
       const calmo = gsap.timeline({ repeat: -1 });
+      q(".x-pinga").forEach((el, i) => calmo.add(voa(gsap, el, { x: queixo[0] + (i - 1) * 0.8 * u, y: queixo[1], vx: 0, vy: 30, T: 0.45, grav: 1300, esc: 0.05 * u }), 0.8 + i * 2.1));
       a.chute(calmo, 0, 120, 1.2);
       if (a.cabeca) calmo.to(a.cabeca, { rotation: 2.5, svgOrigin: a.pc, duration: 0.8, ease: "sine.inOut" }, 2.4).to(a.cabeca, { rotation: 0, svgOrigin: a.pc, duration: 0.9, ease: "sine.inOut" }, 4.2);
-      a.chute(calmo, 1, 140, 5.1);
       a.treme(calmo, 3.5, 0.35, 0.6);
-      // e espia o patinho, de orelha em pé
       calmo.add(a.vira(1, 4, 0.35), 5.2);
       a.orelhas(calmo, 6, -4, 5.25, 0.3);
       calmo.add(a.vira(0, 0, 0.4), 6.0);
       a.orelhas(calmo, 0, 0, 6.0, 0.4);
       calmo.set({}, {}, 6.5);
-      tl.add(calmo, 5.6);
+      tl.add(calmo, 12.2);
       return tl;
     },
   },
