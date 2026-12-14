@@ -1,0 +1,169 @@
+// Objetos da jornada em tamanho real: mãos de luva e ferramentas, desenhadas em milímetros.
+// Cada peça tem a origem no ponto que importa (onde a ferramenta toca o pelo, onde a mão segura)
+// e a cena escala tudo pelo cm(g): unidades da cena por centímetro, a partir do tamanho real do cão.
+// O traço (sw) vem em mm; quem desenha passa o traço da cena dividido pela escala (traco()).
+import * as M from "/pata/mao.js";
+
+// altura do cão sentado, do chão ao alto da cabeça, por porte (cm)
+export const ALTURA = { P: 30, M: 50, G: 75 };
+export const cm = (g) => g.alt / (ALTURA[g.porte] || 50);
+// escala de mm para a cena e traço da cena (unidades) em mm
+export const mm = (g) => cm(g) / 10;
+export const traco = (g, unidades) => unidades / mm(g);
+
+const n = (v) => Math.round(v * 10) / 10;
+const pts = (l) => l.map(([x, y]) => `${n(x)},${n(y)}`).join(" ");
+
+// adesivo: peças (linhas grossas de ponta redonda, caminhos, círculos) com um contorno só por fora.
+// Primeiro o contorno de todas (mais largo), depois o miolo por cima: as emendas internas somem.
+export function adesivo(pecas, cor, sw, extra = "") {
+  const fora = [], dentro = [];
+  for (const p of pecas) {
+    if (p.l) {
+      fora.push(`<polyline points="${pts(p.l)}" style="fill:none;stroke:var(--tinta);stroke-width:${n(2 * p.r + 2 * sw)};stroke-linecap:round;stroke-linejoin:round"/>`);
+      dentro.push(`<polyline points="${pts(p.l)}" style="fill:none;stroke:${p.cor || cor};stroke-width:${n(2 * p.r)};stroke-linecap:round;stroke-linejoin:round"/>`);
+    } else if (p.d) {
+      fora.push(`<path d="${p.d}" style="fill:var(--tinta);stroke:var(--tinta);stroke-width:${n(2 * sw)};stroke-linejoin:round"/>`);
+      dentro.push(`<path d="${p.d}" style="fill:${p.cor || cor}"/>`);
+    } else if (p.c) {
+      const [x, y, r] = p.c;
+      fora.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r + sw)}" style="fill:var(--tinta)"/>`);
+      dentro.push(`<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" style="fill:${p.cor || cor}"/>`);
+    }
+  }
+  return `<g>${fora.join("")}${dentro.join("")}${extra}</g>`;
+}
+// risco de detalhe (vinco de dedo, reflexo), em tinta
+const risco = (d, sw, cor = "var(--tinta)") => `<path d="${d}" style="fill:none;stroke:${cor};stroke-width:${n(sw)};stroke-linecap:round;stroke-linejoin:round"/>`;
+
+// ---------- mãos ----------
+// As mãos saem de um esqueleto 3D em mm (mao.js): ossos com o tamanho de uma mão adulta, poses
+// calculadas antes (fora do site) para cada ferramenta e guardadas aqui como ângulos.
+const giraX = (g) => { const c = Math.cos(g * Math.PI / 180), s = Math.sin(g * Math.PI / 180); return [[1, 0, 0], [0, c, s], [0, -s, c]]; };
+const compoe = (Q, R) => R.map((col) => M.aplica(Q, col));
+const base = (dist, costas, [yaw, pitch, roll]) => {
+  const g3 = (v) => M.gira(M.gira(M.gira(v, [0, 1, 0], yaw), [1, 0, 0], pitch), [0, 0, 1], roll);
+  return M.orienta(g3(M.unit(dist)), g3(M.unit(costas)));
+};
+const mistura = (chaves, t) => {
+  const ks = Object.keys(chaves).map(Number).sort((a, b) => a - b);
+  const x = Math.min(ks[ks.length - 1], Math.max(ks[0], t));
+  let i = 0;
+  while (i < ks.length - 2 && x > ks[i + 1]) i++;
+  const a = ks[i], b = ks[i + 1], k = (x - a) / (b - a || 1);
+  return chaves[a].map((v, j) => v + (chaves[b][j] - v) * k);
+};
+
+// ---------- ferramentas ----------
+const ACO = "var(--aco)";
+const traco3 = (sw, k = 1) => `stroke:var(--tinta);stroke-width:${n(sw * k)};stroke-linejoin:round;stroke-linecap:round`;
+
+// Tesoura de tosa de 6,5" (16,5 cm) na mão direita, vista de três quartos por cima: o plano dela fica
+// inclinado 38° em volta das lâminas, então as argolas viram elipses e os dedos aparecem entrando nelas.
+// Pivô em (0, 0), lâminas para -x; argola do anelar em cima (lâmina fixa), do polegar embaixo (lâmina móvel).
+// A origem da peça pronta é o ponto de corte, na lâmina fixa, 50 mm antes do pivô: o tufo cruza a linha y = 0 ali.
+const TES = {
+  inclina: -38, corte: 50, argDedo: [64, -21], argPol: [62, 22],
+  R0: base([-1, 0.1, 0.3], [0.1, -0.3, -1], [-5, 10, 15]), desloca: [145.1, 2.4, -70],
+  dedos: [[7, 40, 28.8, -5], [27.8, 73.6, 53, -1.2], [70, 35, 18, -4], [26.8, 73.6, 53, -14]],
+  // polegar (abertura do polegar, leque, dobras) com a tesoura fechada, a 8° e a 16°
+  pol: { 0: [75, 37, 1, 0], 8: [63, 40, 4, 5], 16: [57, 40, 1, 7] },
+};
+function arteTesoura(abre, sw) {
+  const [dx, dy] = TES.argDedo, [px, py] = TES.argPol;
+  const s = (k) => `style="fill:${ACO};${traco3(sw, k)}"`;
+  // lâmina: dorso levemente curvo, fio reto em y = 0 (fixa embaixo da linha, móvel em cima)
+  const lamina = (l) => `<path d="M3 ${5 * l}C-30 ${6.4 * l} -66 ${4.6 * l} -96 ${0.4 * l}L-96 ${-0.3 * l}C-60 ${-0.9 * l} -26 ${-1.4 * l} 3 ${-1.6 * l}Z" ${s(1)}/>`
+    + `<path d="M-90 ${0.9 * l}C-60 ${1.8 * l} -28 ${2.2 * l} -4 ${2.4 * l}" style="fill:none;stroke:var(--aco-sombra);stroke-width:${n(sw * 0.9)};stroke-linecap:round"/>`;
+  const haste = (l, ax, ay) => `<path d="M0 ${-3 * l}C18 ${-4 * l} 34 ${ay * 0.5} ${ax - 10} ${ay - 6 * l}L${ax - 5} ${ay + 3 * l}C34 ${ay * 0.4 + 6 * l} 18 ${4 * l} 0 ${4 * l}Z" ${s(1)}/>`;
+  const argola = (x, y, rx, ry) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${s(1)}/><ellipse cx="${x}" cy="${y}" rx="${rx - 3}" ry="${ry - 3}" style="fill:var(--borracha);${traco3(sw, 0.6)}"/>`;
+  const apoio = `<path d="M${dx + 8} ${dy - 7}C${dx + 18} ${dy - 14} ${dx + 24} ${dy - 24} ${dx + 20} ${dy - 31}" style="fill:none;stroke:var(--tinta);stroke-width:${n(5 + sw * 2)};stroke-linecap:round"/>`
+    + `<path d="M${dx + 8} ${dy - 7}C${dx + 18} ${dy - 14} ${dx + 24} ${dy - 24} ${dx + 20} ${dy - 31}" style="fill:none;stroke:${ACO};stroke-width:5;stroke-linecap:round"/>`;
+  const fixa = `<g class="t-fixa">${apoio}${lamina(1)}${haste(-1, dx, dy)}${argola(dx, dy, 11.5, 11.5)}</g>`;
+  const movel = `<g class="t-movel" transform="rotate(${n(abre)})">${lamina(-1)}${haste(1, px, py)}${argola(px, py, 12.5, 11)}`
+    + `<circle r="4.4" style="fill:var(--aco-sombra);${traco3(sw, 0.8)}"/><path d="M-2.6 -1.6L2.6 1.6" style="${traco3(sw, 0.6)}"/></g>`;
+  return fixa + movel;
+}
+// a tesoura na mão, aberta "abre" graus (0 fechada, 16 bem aberta); antebraco: direção do braço na peça
+export function tesoura(sw, abre = 0, { antebraco = [1, -0.55, -0.25] } = {}) {
+  const [a, l, m, q] = mistura(TES.pol, abre);
+  const pose = { dedos: TES.dedos, polegar: M.polegar(a, l, [m, q]) };
+  const Q = giraX(TES.inclina), R = compoe(Q, TES.R0), desloca = M.aplica(Q, TES.desloca);
+  const { corpos } = M.partes(pose, R, { desloca, antebraco, corta: { o: [0, 0, 0], n: M.aplica(Q, [0, 0, 1]) } });
+  const c = Math.cos(TES.inclina * Math.PI / 180).toFixed(3);
+  return `<g transform="translate(${TES.corte} 0)">${M.desenha(corpos, { sw, extras: [{ prof: 0, svg: `<g transform="matrix(1 0 0 ${c} 0 0)">${arteTesoura(abre, sw)}</g>` }] })}</g>`;
+}
+
+// Pente de aço de 19 cm na mão esquerda, em pinça na ponta: polegar na face da frente, indicador e médio atrás.
+// Vista de cima (o plano do pente inclinado 25°). Lombada em cima (y < 0), dentes para +y; a mão segura em x ≈ 16.
+// Origem: a ponta dos dentes no meio da parte livre (x = 110). Devolve a mão com a lombada e os dentes perto da mão
+// ("mao") e os dentes da parte livre à parte ("dentes"), para a cena esconder o que entra no pelo.
+const PEN = {
+  inclina: -25, origem: [110, 25.5], desloca: [4.2, -84.6, -103.3],
+  R0: base([1, 0.8, 0.2], [-0.4, -0.7, -0.6], [0, 30, 30]),
+  pose: { dedos: [[38, 45, 25, 0], [22.8, 55.2, 39.7, 13.2], [50, 70, 40, -4], [55, 75, 40, -9]], pol: [81, 29, 1, 0] },
+};
+function dentesPente(sw, de, ate) {
+  let d = "";
+  for (let x = 6; x <= 186; x += x < 96 ? 3.2 : 4.6) if (x >= de && x < ate) d += `M${n(x)} 0V${x < 96 ? 25 : 26}`;
+  return d ? `<path d="${d}" style="stroke:var(--tinta);stroke-width:${n(1.5 + 2 * sw)};stroke-linecap:round"/><path d="${d}" style="stroke:${ACO};stroke-width:1.5;stroke-linecap:round"/>` : "";
+}
+export function pente(sw, { antebraco = [-0.8, -1, -0.3] } = {}) {
+  const P = PEN.pose, Q = giraX(PEN.inclina), R = compoe(Q, PEN.R0), desloca = M.aplica(Q, PEN.desloca);
+  const pose = { dedos: P.dedos, polegar: M.polegar(P.pol[0], P.pol[1], [P.pol[2], P.pol[3]]) };
+  const { corpos } = M.partes(pose, R, { desloca, lado: -1, antebraco, corta: { o: [0, 0, 0], n: M.aplica(Q, [0, 0, 1]) } });
+  const c = Math.cos(PEN.inclina * Math.PI / 180).toFixed(3), achata = (x) => `<g transform="matrix(1 0 0 ${c} 0 0)">${x}</g>`;
+  const lombada = `<path d="M2 -7H188Q192 -7 192 -3V1H-2V-3Q-2 -7 2 -7Z" style="fill:${ACO};${traco3(sw)}"/><path d="M8 -4.6H182" style="stroke:var(--papel-3);stroke-width:${n(sw * 0.8)};stroke-linecap:round"/>`;
+  const [ox, oy] = PEN.origem, volta = `translate(${-ox} ${n(-oy * c)})`;
+  return {
+    mao: `<g transform="${volta}">${M.desenha(corpos, { sw, extras: [{ prof: 0, svg: achata(dentesPente(sw, 0, 44) + lombada) }] })}</g>`,
+    dentes: `<g transform="${volta}">${achata(dentesPente(sw, 44, 999))}</g>`,
+  };
+}
+
+// Alicate de unha (tipo tesoura, 13 cm) na mão direita, vista pela palma: os dedos fecham nos cabos, o polegar por cima.
+// Mordente para cima com o corte na ponta, na origem; o pivô em (0, 30); as metades (a, b) abrem girando nele.
+const ALI = {
+  dedos: [[64, 78, 56.2, 2], [80, 80, 57.6, 0], [76, 78, 56.2, -2], [54, 72, 51.8, -5]], pol: [3, 79, 50, 40],
+  cabo: { o: [72, 0, -25], w: [0.1, 1, 0] }, pega: 100,
+};
+export function alicate(sw, { antebraco = [1, 0.25, -0.3] } = {}) {
+  const R = M.orienta([-1, 0, 0], [0, 0, 1]);
+  const pose = { dedos: ALI.dedos, polegar: M.polegar(ALI.pol[0], ALI.pol[1], [ALI.pol[2], ALI.pol[3]]) };
+  // o cabo (eixo da pegada) na tela: o alicate desenhado em pé é girado e posto nele
+  const o = M.aplica(R, ALI.cabo.o), w = M.unit(M.aplica(R, ALI.cabo.w));
+  const giro = Math.atan2(-w[0], -w[1]) * 180 / Math.PI;
+  const desloca = M.vezes([o[0] + w[0] * ALI.pega, o[1] + w[1] * ALI.pega, 0], -1);
+  const { corpos } = M.partes(pose, R, { desloca, antebraco });
+  const metade = (k) => `<g class="t-al" data-k="${k}">${adesivo([
+    { d: `M${2 * k} -2Q${-14 * k} -2 ${-14 * k} 14Q${-14 * k} 26 ${-6 * k} 32L${6 * k} 32Q${1 * k} 22 ${4 * k} 12Q${6 * k} 4 ${2 * k} -2Z` },
+    { d: `M${-6 * k} 28L${-16 * k} 72Q${-20 * k} 120 ${-13 * k} 152L${-3 * k} 152Q${-7 * k} 112 ${0 * k} 72L${5 * k} 30Z`, cor: "var(--caramelo)" },
+  ], ACO, sw)}</g>`;
+  const arte = `<g transform="rotate(${n(-giro)})">${metade(-1)}${metade(1)}<circle cy="30" r="3.4" style="fill:var(--tinta)"/></g>`;
+  return M.desenha(corpos, { sw, extras: [{ prof: o[2], svg: arte }] });
+}
+
+// Mão esquerda que segura a pata por baixo: palma embaixo, dedos envolvendo por trás, polegar na frente dos dedinhos.
+// Origem: o centro da pata (esfera de raio rp, em mm). Devolve { atras, frente } (a pata fica entre as duas).
+const SEG = {
+  14: { dedos: [[84, 68, 49, 4], [92, 70, 50.4, 0], [86, 72, 51.8, -4], [62, 66, 47.5, -9]], pol: [0, 36, 60, 60] },
+  20: { dedos: [[74, 54, 38.9, 4], [80, 58, 41.8, 0], [74, 58, 41.8, -4], [52, 54, 38.9, -9]], pol: [19, 58, 60, 60] },
+  28: { dedos: [[62, 44, 31.7, 4], [70, 44, 31.7, 0], [62, 46, 33.1, -4], [42, 42, 30.2, -9]], pol: [26, 70, 55, 55] },
+};
+export function segura(sw, rp = 20, { antebraco = [-0.4, 1, -0.6] } = {}) {
+  const k = rp < 17 ? 14 : rp < 24 ? 20 : 28, P = SEG[k];
+  const R = M.orienta([0.35, 0, 1], [0, 1, 0]), lado = -1, c = [66, 4, -12 - k];
+  const desloca = M.vezes(M.aplica(R, [c[0], c[1] * lado, c[2]]), -1);
+  const pose = { dedos: P.dedos, polegar: M.polegar(P.pol[0], P.pol[1], [P.pol[2], P.pol[3]]) };
+  const { corpos } = M.partes(pose, R, { lado, desloca, antebraco, corta: { o: [0, 0, -k * 0.3], n: [0, 0, 1] } });
+  return M.desenha(corpos, { sw, camadas: true });
+}
+
+// frasco de xampu de 1 L com válvula (de pé, base na origem)
+export function xampu(sw, cor = "var(--caramelo)", rotulo = "var(--papel-3)") {
+  return adesivo([
+    { d: "M-44 0Q-48 0 -48 -8V-176Q-48 -196 -26 -200H26Q48 -196 48 -176V-8Q48 0 44 0Z" },
+    { d: "M-12 -200H12V-232H-12Z", cor: "var(--tinta)" },
+    { d: "M-8 -232H8V-252H40V-240H8V-236Q8 -232 4 -232Z", cor: "var(--tinta)" },
+  ], cor, sw, `<path d="M-48 -140H48V-70H-48Z" style="fill:${rotulo}"/>` + risco("M-48 -140H48M-48 -70H48", sw) + risco("M-30 -118H18M-30 -100H6", sw * 1.6, "var(--tinta)"));
+}

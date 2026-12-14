@@ -421,7 +421,15 @@ function montarCena(caixa, cena, meta, tipo, porte, copia, simples) {
       // a pele das orelhas vai dentro de cada orelha (gira com ela), presa ao corte dela
       if (extra.peleOrelha) $$(".cao-orelha", cabeca).forEach((o, i) => o.append(el("g", { mask: `url(#${id}-orelha${i})` }, [el("g", { class: "cao-pele cao-pele-orelha", "clip-path": "url(#cao-silhueta)" }, [parte(extra.peleOrelha)])])));
       if (extra.cabeca) cabeca.append(parte(extra.cabeca));
+      // peças presas a cada orelha (tufos da borda), por cima dela: mexem com a orelha
+      if (extra.orelhas) $$(".cao-orelha", cabeca).forEach((o, i) => { if (extra.orelhas[i]) o.append(parte(extra.orelhas[i])); });
     }
+    // peças presas a cada pé (a mão que segura a pata): "atras" fica embaixo do pé, "frente" por cima; mexem com ele
+    if (extra.pes) $$(".cao-pe", cao).forEach((p) => {
+      const e = extra.pes[p.dataset.lado];
+      if (e?.atras) p.prepend(parte(e.atras));
+      if (e?.frente) p.append(parte(e.frente));
+    });
     if (extra.todo) cao.append(parte(extra.todo));
     // a van corta o corpo na janela; a cabeça fica de fora
     const janela = desenho?.janela?.(lugar);

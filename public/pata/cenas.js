@@ -8,6 +8,8 @@
 // g é o lugar do cão: x0, x1, topo, alt, larg, chao, escala, k (= 1/escala), porte, meta, borda (contorno), cor(x, y) e cena(x, y).
 // Sem movimento (preferência do sistema ou miniatura do WhatsApp) fica o quadro parado que fundo, noCao e frente desenham:
 // por isso o desenho parado já é o momento-chave da etapa, e a animação parte do estado de antes.
+import * as O from "/pata/objetos.js";
+
 const r = Math.round;
 const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -66,6 +68,65 @@ function tufos(g, parte, angs, tam, max = 9) {
   }).filter((t) => t.cor !== "var(--tinta)" && !naPeca(g, t.x, t.y) && !naPeca(g, ...fora(t, 0.6)))
     .filter((t, i, todos) => todos.findIndex((u) => Math.hypot(u.x - t.x, u.y - t.y) < tam * 0.6) === i)
     .slice(0, max);
+}
+
+// ponto do contorno com a normal de verdade (pelos pontos vizinhos): no desenho (p) e na cena (x, y); ang = direção da normal
+function naBorda(g, parte, ang) {
+  const l = g.borda?.[parte] || [];
+  if (!l.length) return null;
+  let i = 0, dm = 1e9;
+  l.forEach((p, k) => { const d = Math.abs((((p.a - ang) % 360) + 540) % 360 - 180); if (d < dm) { dm = d; i = k; } });
+  const p = l[i], a = l[(i + l.length - 1) % l.length], b = l[(i + 1) % l.length];
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  let nx = (b.y - a.y) / L, ny = -(b.x - a.x) / L;
+  if (nx * Math.cos(p.a * RAD) + ny * Math.sin(p.a * RAD) < 0) { nx = -nx; ny = -ny; }
+  // a normal fica perto do raio (contorno muito torto num ponto só não vira a peça de lado)
+  const ra = p.a * RAD, mx = nx + Math.cos(ra), my = ny + Math.sin(ra), M = Math.hypot(mx, my) || 1;
+  nx = mx / M; ny = my / M;
+  const [x, y] = g.cena(p.x, p.y);
+  return { p, x, y, nx, ny, ang: Math.atan2(ny, nx) / RAD };
+}
+
+// ---------- objetos em tamanho real ----------
+// A cena mede em unidades; o objeto, em mm (objetos.js): s = escala de mm para a cena e sw = traço da cena em mm.
+const real = (g, traco = 3.6) => { const s = O.mm(g); return { u: O.cm(g), s, sw: traco / s }; };
+// peça que a cena move (mão com ferramenta): x, y, giro (graus) e escala, escritos direto no transform.
+// A origem do desenho é o ponto de contato, então girar não tira a ferramenta do lugar.
+// ex/ey: espelho (-1) em x ou em y, trocados de uma vez (nunca no meio de um movimento)
+function movel(els, x, y, r, s) {
+  const lista = (Array.isArray(els) ? els : [els]).filter(Boolean);
+  const o = { x, y, r, s, ex: 1, ey: 1 };
+  o.poe = () => { const t = posto(o.x, o.y, o.r, o.s, o.ex, o.ey).slice(11, -1); lista.forEach((e) => e.setAttribute("transform", t)); };
+  return o;
+}
+const posto = (x, y, r, s, ex = 1, ey = 1) => `transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(r)}) scale(${(s * ex).toFixed(4)} ${(s * ey).toFixed(4)})"`;
+// move a peça (o) até o alvo; sem "dur", só põe no lugar (no primeiro quadro, para valer depois de recomeçar)
+function leva(tl, o, alvo, t, dur = 0, ease = "power2.inOut") {
+  if (!dur) tl.set(o, { ...alvo, onComplete: o.poe }, t || 0.001);
+  else tl.to(o, { ...alvo, duration: dur, ease, onUpdate: o.poe }, t);
+}
+
+// mesa de tosa (90 cm) com o tampo de borracha no chão da cena. Com braço: o poste atrás do cão e o laço descendo até o pescoço.
+function mesa(g, { braco = false } = {}) {
+  const u = O.cm(g), cx = g.x0 + g.larg / 2, y = g.chao, L = 45 * u, x0 = cx - L, x1 = cx + L;
+  const tubo = (d, w) => `<path d="${d}" style="fill:none;stroke:var(--tinta);stroke-width:${f1(w + 8)};stroke-linecap:round;stroke-linejoin:round"/><path d="${d}" style="fill:none;stroke:var(--aco);stroke-width:${f1(w)};stroke-linecap:round;stroke-linejoin:round"/>`;
+  let s = "";
+  if (braco) {
+    const m = medir(g), xp = r(cx - 26 * u), yt = r(Math.max(24, g.topo - 22 * u)), xb = r(g.cena(m.px, 0)[0] + 3 * u), rr = r(4 * u);
+    const [lx, ly] = g.cena(m.px, (m.topo + m.py) / 2);
+    s += `<path d="M${xb} ${yt}L${r(lx)} ${r(ly)}" style="fill:none;stroke:var(--caramelo-forte);stroke-width:${f1(Math.max(5, 0.8 * u))};stroke-linecap:round"/>`
+      + tubo(`M${xp} ${r(y - 1.2 * u)}V${yt + rr}Q${xp} ${yt} ${xp + rr} ${yt}H${xb + r(2 * u)}`, Math.max(9, 2.2 * u))
+      + `<circle cx="${xb}" cy="${yt}" r="${f1(Math.max(6, 1.2 * u))}" class="t"/>`
+      + `<rect class="o" x="${r(xp - 2.6 * u)}" y="${r(y - 6 * u)}" width="${r(5.2 * u)}" height="${r(5 * u)}" rx="${r(u)}" style="fill:var(--aco);stroke-width:5"/>`;
+  }
+  // tampo de borracha canelada (a borda de trás aparece um tiquinho acima dos pés), a beirada de alumínio e as pernas
+  const frisos = [0.25, 0.55, 0.8].map((f) => `M${r(x0 + 2 * u * (1 - f))} ${r(y - 1.8 * u + 2.6 * u * f)}H${r(x1 - 2 * u * (1 - f))}`).join("");
+  const perna = (x) => `<rect class="o" x="${r(x - 1.6 * u)}" y="${r(y + 4 * u)}" width="${r(3.2 * u)}" height="600" style="fill:var(--aco);stroke-width:5"/>`;
+  return s + perna(x0 + 9 * u) + perna(x1 - 9 * u)
+    + `<path d="M${r(x0 + 2 * u)} ${r(y - 1.8 * u)}H${r(x1 - 2 * u)}L${r(x1)} ${r(y + 0.8 * u)}H${r(x0)}Z" style="fill:var(--borracha)"/>`
+    + `<path d="${frisos}" style="fill:none;stroke:var(--tinta);stroke-width:3;opacity:.45"/>`
+    + `<rect class="o" x="${r(x0)}" y="${r(y + 0.8 * u)}" width="${r(2 * L)}" height="${r(3.4 * u)}" rx="${r(0.8 * u)}" style="fill:var(--aco);stroke-width:5"/>`
+    + `<path d="M${r(x0 + 3 * u)} ${r(y + 1.9 * u)}H${r(x1 - 3 * u)}" style="fill:none;stroke:var(--papel-3);stroke-width:${f1(Math.max(3, 0.5 * u))};stroke-linecap:round"/>`;
 }
 
 // peças pequenas da cena, em volta de (0, 0)
@@ -152,6 +213,16 @@ function ator(gsap, svg, g, mola) {
     p.el.setAttribute("transform", `translate(0 ${f1(-sobe)}) translate(${p.px} ${p.py}) scale(1 ${s.toFixed(4)}) translate(${-p.px} ${-p.py})`);
     p.pe?.setAttribute("transform", `translate(${f1(p.ex + dx)} ${f1(wy)}) rotate(${f1(-dentro * 8 * p.a + p.giro)}) scale(${c.toFixed(4)}) translate(${-p.ex} ${-p.ey})`);
   };
+  // um ponto do pé i (espaço do desenho), com a pata levantada até "alto", no espaço da cena; e o giro do pé
+  a.noPe = (i, alto, qx, qy) => {
+    const p = patas[i];
+    if (!p) return null;
+    const { wy, dx, c, dentro } = forma(p, alto), giro = -dentro * 8 * alto * RAD;
+    const vx = (qx - p.ex) * c, vy = (qy - p.ey) * c;
+    return [...g.cena(p.ex + dx + vx * Math.cos(giro) - vy * Math.sin(giro), wy + vx * Math.sin(giro) + vy * Math.cos(giro)), giro / RAD];
+  };
+  // embaixo do pé (meio da sola) e o tamanho do pé, no desenho
+  a.sola = (i) => { const p = patas[i]; return p ? { x: (p.ex + p.borda) / 2, y: p.fundo, larg: Math.abs(p.borda - p.ex) * 2, alt: p.fundo - p.ey } : null; };
   // onde ficam as unhas da pata i levantada até "alto", no espaço da cena (a ponta do pé, do lado de fora)
   a.unhas = (i, alto) => {
     const p = patas[i];
@@ -681,142 +752,273 @@ export const CENAS = {
     },
   },
 
-  // 4. Tosa: a tesoura corta tufo a tufo na borda; cada tufo cai rodopiando; a orelha treme a cada corte e os olhos seguem a tesoura
+  // 4. Tosa: na mesa de tosa, com o laço do braço no pescoço. O pente entra no pelo e levanta o tufo, a tesoura fecha na linha
+  //    do corte e a ponta cai na mesa; depois uma mão segura a pata e a outra corta a pontinha de cada unha com o alicate.
+  //    Tudo em tamanho real (objetos.js): a tesoura tem 18 cm, o pente 19 cm, o alicate 13 cm.
   tosa: {
-    fundo: (g) => `${CHAO}${sombra(g)}`,
-    // tufos compridos do lado da tesoura (direita): no alto da cabeça, na bochecha, no ombro e no peito
+    fundo: (g) => mesa(g, { braco: true }) + sombra(g),
+    // tufos compridos onde o tosador apara: a franja de fora de cada orelha e o alto da cabeça (entre as orelhas).
+    // Cada um sai pela normal do contorno, com a base um pouco para dentro; os da orelha vão presos nela (mexem com ela).
     tufos(g) {
-      const m = medir(g), tam = m.W * 0.09;
-      return [...tufos(g, "cabeca", angulos(296, 416, 10), tam, 2).map((t) => ({ ...t, parte: "cabeca" })), ...tufos(g, "corpo", angulos(320, 430, 10), tam, 4).map((t) => ({ ...t, parte: "corpo" }))].slice(0, 4);
+      if (g.tufosTosa) return g.tufosTosa;
+      const m = medir(g), u = O.cm(g), cab = g.borda?.cabeca || [];
+      if (!cab.length || !window.Path2D) return (g.tufosTosa = []);
+      const ctx = document.createElement("canvas").getContext("2d");
+      const ors = (g.meta.orelhas || []).map((o) => new Path2D(o.poligono));
+      const naOrelha = (q, i) => ctx.isPointInPath(ors[i], q.x - Math.cos(q.a * RAD) * 6, q.y - Math.sin(q.a * RAD) * 6);
+      const tam = lim(5 * u * g.k, m.W * 0.07, m.W * 0.13);
+      const tufo = (q, orelha) => {
+        const b = naBorda(g, "cabeca", q.a);
+        return { x: b.p.x - b.nx * tam * 0.3, y: b.p.y - b.ny * tam * 0.3, ang: b.ang, cor: g.cor(b.p.x - b.nx * tam * 0.7, b.p.y - b.ny * tam * 0.7), d: caminhoTufo(tam, -90), tam, borda: b, orelha };
+      };
+      const lista = [];
+      ors.forEach((_, i) => {
+        const pts = cab.filter((q) => naOrelha(q, i));
+        if (!pts.length) return;
+        const lado = pts.reduce((t, q) => t + q.x, 0) / pts.length < m.px ? -1 : 1;
+        lista.push(tufo(pts.reduce((a, b) => (b.x * lado > a.x * lado ? b : a)), i));
+      });
+      const topo = cab.filter((q) => q.a >= 236 && q.a <= 304 && !ors.some((_, i) => naOrelha(q, i)) && g.cor(q.x, q.y + 6) !== "var(--tinta)")
+        .sort((a, b) => Math.abs(a.a - 270) - Math.abs(b.a - 270))[0];
+      if (topo) lista.push(tufo(topo, -1));
+      g.tufosTosa = lista.sort((a, b) => a.borda.x - b.borda.x);
+      return g.tufosTosa;
     },
-    // onde cada tufo cortado para no chão (à direita do cão)
-    noChao: (g, i) => [r(lim(g.x1 + 30 + i * 34, 520, 960)), 850],
+    // onde as ferramentas trabalham em cada tufo (cena): o pente entra 1,2 cm no pelo e levanta até 2,6 cm para fora;
+    // a lâmina fixa da tesoura fica na linha do corte (30% do tufo para fora do contorno), o V abrindo para fora.
+    // Cada ferramenta escolhe o giro e o espelho que deixam a mão e o braço do lado de fora, para cima.
+    contatos(g) {
+      const u = O.cm(g);
+      return this.tufos(g).map((t) => {
+        const { x, y, nx, ny } = t.borda, c = t.tam * 0.3 * g.escala;
+        let fx = nx, fy = ny - 0.7;
+        const L = Math.hypot(fx, fy) || 1; fx /= L; fy /= L;
+        const gira = (r, vx, vy) => [vx * Math.cos(r * RAD) - vy * Math.sin(r * RAD), vx * Math.sin(r * RAD) + vy * Math.cos(r * RAD)];
+        let tes = null;
+        for (const sx of [1, -1]) for (const e of [1, -1]) {
+          const r = Math.atan2(nx * sx, -ny * sx) / RAD - 180;
+          const [ax, ay] = gira(r, 0, -e);
+          if (ax * nx + ay * ny < 0.5) continue;
+          const braco = gira(r, 1, -0.55 * e), nota = braco[0] * fx + braco[1] * fy;
+          if (!tes || nota > tes.nota) tes = { r, e, nota, braco };
+        }
+        const rp = Math.atan2(nx, -ny) / RAD;
+        const pen = [1, -1].map((e) => { const braco = gira(rp, -0.8 * e, -1); return { r: rp, e, braco, nota: braco[0] * fx + braco[1] * fy - (tes ? 0.6 * (braco[0] * tes.braco[0] + braco[1] * tes.braco[1]) : 0) }; })
+          .sort((a, b) => b.nota - a.nota)[0];
+        return { n: [nx, ny], dentro: [x - nx * 1.2 * u, y - ny * 1.2 * u], fora: [x + nx * 2.6 * u, y + ny * 2.6 * u], corte: [x + nx * c, y + ny * c], tes, pen };
+      });
+    },
+    // onde cada ponta cortada para na mesa
+    noChao(g, i) {
+      const u = O.cm(g), [x] = this.contatos(g)[i]?.corte || [g.x0 + g.larg / 2];
+      return [r(lim(x + (i % 2 ? 4 : -3) * u, g.x0 - 10 * u, g.x1 + 10 * u)), r(g.chao - 1.1 * u + (i % 3) * 0.6 * u)];
+    },
+    // a pata 1 (a da direita na imagem) que a mão segura nas unhas: centro e raio da "bola" da pata, no desenho
+    pataSegura(g) {
+      const p = g.meta.patas?.[1];
+      if (!p) return null;
+      const pts = p.poligono.replace(/[MZ]/g, "").split("L").map((q) => q.trim().split(/\s+/).map(Number)).filter((q) => q[1] > p.pe[1]);
+      if (!pts.length) return null;
+      const x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0])), fundo = Math.max(...pts.map((q) => q[1]));
+      const raio = (x1 - x0) * 0.42;
+      return { x: (x0 + x1) / 2, y: fundo - raio * 0.9, raio };
+    },
     noCao(g) {
-      const peca = (t) => `<g class="t-preso" data-i="${t.i}" transform="translate(${f1(t.x)} ${f1(t.y)})"><path d="${t.d}" style="fill:${t.cor}"/></g>`;
-      const ts = this.tufos(g).map((t, i) => ({ ...t, i }));
-      return { cabeca: ts.filter((t) => t.parte === "cabeca").map(peca).join(""), corpo: ts.filter((t) => t.parte === "corpo").map(peca).join("") };
+      const ts = this.tufos(g), { s, sw } = real(g, 2.6), extra = {};
+      if (ts.length) {
+        const tam = ts[0].tam;
+        const defs = `<defs><clipPath id="${g.id}-toco"><rect x="${f1(-tam)}" y="${f1(-0.6 * tam)}" width="${f1(2 * tam)}" height="${f1(2 * tam)}"/></clipPath></defs>`;
+        // no quadro parado, o primeiro tufo já foi cortado (fica o toco, reto na linha do corte)
+        const peca = (t, i) => `<g transform="translate(${f1(t.x)} ${f1(t.y)}) rotate(${f1(t.ang + 90)})"><g class="t-tufo" data-i="${i}">`
+          + `<path class="t-inteiro" d="${t.d}" style="fill:${t.cor}${i ? "" : ";opacity:0"}"/><path class="t-toco" d="${t.d}" clip-path="url(#${g.id}-toco)" style="fill:${t.cor}${i ? ";opacity:0" : ""}"/></g></g>`;
+        extra.cabeca = defs + ts.map((t, i) => (t.orelha < 0 ? peca(t, i) : "")).join("");
+        extra.orelhas = [];
+        ts.forEach((t, i) => { if (t.orelha >= 0) extra.orelhas[t.orelha] = (extra.orelhas[t.orelha] || "") + peca(t, i); });
+      }
+      // a mão que segura a pata nas unhas vai presa no pé (mexe com ele): palma e dedos atrás, polegar na frente.
+      // Fica fora do quadro (para baixo) até a hora das unhas.
+      const pt = this.pataSegura(g);
+      if (pt) {
+        const mao = O.segura(sw, (pt.raio * g.escala) / s), k = s * g.k;
+        const pos = posto(pt.x - 300 / g.escala, pt.y + 900 / g.escala, 0, k);
+        extra.pes = [];
+        extra.pes[1] = { atras: `<g class="t-segura" ${pos}>${mao.atras}</g>`, frente: `<g class="t-segura" ${pos}>${mao.frente}</g>` };
+      }
+      return extra;
     },
     frente(g) {
-      const px = lim(g.x1 - g.larg * 0.14, 560, 760), py = r(g.topo + g.alt * 0.4);
-      const cx = r(px + 183), cy = r(py - 85);
-      const pente = r(lim(g.x0 + g.larg * 0.12 + 20, 240, 440)), pyy = r(g.topo + g.alt * 0.5);
-      const argola = (y) => `<path class="o n" d="M8 ${y * 0.2}L52 ${y * 0.75}" style="stroke-width:24"/><path class="n" d="M8 ${y * 0.2}L52 ${y * 0.75}" style="stroke:var(--caramelo);stroke-width:9;stroke-linecap:round"/>
-        <ellipse class="c o" cx="78" cy="${y}" rx="38" ry="27" style="stroke-width:7"/><ellipse class="p2 o" cx="80" cy="${y}" rx="18" ry="11" style="stroke-width:6"/>`;
-      // tufos já cortados, no chão (a animação os faz cair do cão até aqui)
-      const tam = medir(g).W * 0.09;
-      const caidos = this.tufos(g).map((t, i) => {
+      const { s, sw } = real(g, 2.6), ts = this.tufos(g), cs = this.contatos(g);
+      const [, , W, H] = g.meta.viewBox;
+      // máscara "fora do cão": os dentes do pente somem onde entram no pelo
+      const defs = `<defs><mask id="${g.id}-fora" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000"><rect x="-3000" y="-3000" width="7000" height="7000" style="fill:#fff"/>`
+        + `<g transform="translate(${f1(g.x0)} ${f1(g.topo)}) scale(${g.escala.toFixed(4)})"><rect x="-50" y="-50" width="${W + 100}" height="${H + 100}" clip-path="url(#cao-silhueta)" style="fill:#000"/></g></mask>`
+        + `<clipPath id="${g.id}-ponta"><rect x="-300" y="-300" width="600" height="300"/></clipPath></defs>`;
+      // pontas cortadas, já na mesa (a animação as faz cair do tufo até aqui); no quadro parado, só a do primeiro tufo
+      const pontas = ts.map((t, i) => {
         const [x, y] = this.noChao(g, i);
-        return `<g class="t-cai" transform="translate(${x} ${y}) rotate(${150 + i * 47}) scale(${g.escala.toFixed(3)})"><path d="${caminhoTufo(tam, -90)}" style="fill:${t.cor}"/></g>`;
+        return `<g class="t-cai" transform="translate(${x} ${y}) rotate(${70 + i * 61}) scale(${g.escala.toFixed(4)})"${i ? ' style="opacity:0"' : ""}><g transform="rotate(${f1(t.ang + 90)})">`
+          + `<g clip-path="url(#${g.id}-ponta)"><path d="${t.d}" transform="translate(0 ${f1(0.6 * t.tam)})" style="fill:${t.cor}"/></g></g></g>`;
       }).join("");
-      const fios = Array.from({ length: 9 }, () => `<g class="t-fio" style="opacity:0"><path d="M-7 0Q0-5 7 0" class="o n" style="stroke-width:4;stroke:var(--pelo)"/></g>`).join("");
-      // cortador de unha (alicate): ponta em (0, 0), cabos para a direita; só aparece na hora das unhas
-      const unha = `<g class="t-unha" style="opacity:0"><g transform="rotate(-18)">
-          <g class="t-unha-a"><path class="c o" d="M40-6Q100-28 168-18Q180-8 168 0Q100-8 46 8Z" style="stroke-width:6"/><path class="l o" d="M0 0Q12-18 42-12L48 4Q22 2 0 0Z" style="stroke-width:5"/></g>
-          <g class="t-unha-b"><path class="c o" d="M40 6Q100 28 168 18Q180 8 168 0Q100 8 46-8Z" style="stroke-width:6"/><path class="l o" d="M0 0Q12 18 42 12L48-4Q22-2 0 0Z" style="stroke-width:5"/></g>
-          <circle class="t" cx="44" r="7"/></g></g>`;
-      return `
-        ${caidos}${fios}${unha}
-        <g class="t-pente" transform="translate(${pente} ${pyy}) rotate(-24)">
-          <rect class="c o" x="-170" y="-24" width="170" height="38" rx="10"/>
-          <path class="o n" d="${Array.from({ length: 10 }, (_, i) => `M${-156 + i * 16} 14V46`).join("")}" style="stroke-width:7"/>
-        </g>
-        <g class="t-tesoura" transform="translate(${cx} ${cy}) rotate(-25)">
-          <g class="t-peca" data-giro="-1">${argola(-40)}<path class="r o" d="M16 6Q-80 22-202 2Q-90-2 16-8Z" style="stroke-width:6"/></g>
-          <g class="t-peca" data-giro="1">${argola(40)}<path class="l o" d="M16-6Q-80-22-202-2Q-90 2 16 8Z" style="stroke-width:6"/></g>
-          <circle class="t" r="12"/><circle class="l" r="4"/>
-        </g>`;
+      const fios = Array.from({ length: 8 }, () => `<g class="t-fio" style="opacity:0"><path d="M-6 0Q0-4 6 0" style="fill:none;stroke:var(--pelo);stroke-width:3;stroke-linecap:round"/></g>`).join("");
+      const lascas = Array.from({ length: 2 }, () => `<g class="t-lasca" style="opacity:0"><path d="M-5 0Q0-4 5 0Q0-1.6-5 0Z" class="t"/></g>`).join("");
+      // quadro parado: o pente levantando o último tufo e a tesoura aberta no do meio
+      const cp = cs[cs.length - 1], ct = cs[Math.min(1, cs.length - 1)];
+      const pe = O.pente(sw);
+      const pente = cp ? `<g mask="url(#${g.id}-fora)"><g class="t-pente" ${posto(...cp.dentro, cp.pen.r, s, cp.pen.e)}>${pe.dentes}</g></g><g class="t-pente" ${posto(...cp.dentro, cp.pen.r, s, cp.pen.e)}>${pe.mao}</g>` : "";
+      const tesoura = ct ? `<g class="t-tesoura" ${posto(...ct.corte, ct.tes.r, s, 1, ct.tes.e)}><g class="t-tes">${O.tesoura(sw, 14)}</g></g>` : "";
+      // unhas: o alicate (fora do quadro até a hora dele)
+      const unhas = `<g class="t-alicate" transform="translate(-3000 0)">${O.alicate(sw)}</g>`;
+      return defs + pontas + fios + lascas + unhas + pente + tesoura;
     },
     anima(gsap, svg, g, mola) {
       const q = (s) => [...svg.querySelectorAll(s)];
-      const a = ator(gsap, svg, g, mola), m = medir(g);
-      const tesoura = svg.querySelector(".t-tesoura"), pente = svg.querySelector(".t-pente");
-      const presos = q(".t-preso").sort((x, y) => x.dataset.i - y.dataset.i), caidos = q(".t-cai"), fios = q(".t-fio");
-      const ts = this.tufos(g);
+      const a = ator(gsap, svg, g, mola), m = medir(g), { s, u, sw } = real(g, 2.6);
+      const cs = this.contatos(g), cx = g.cena(m.px, 0)[0];
       const tl = gsap.timeline();
       a.inicio(tl);
-      tl.add(a.respira(), 0).add(a.piscadas([0.9, 3.3, 6.8, 7.05, 9.6], 11), 0).add(a.abana("calmo"), 0);
-      tl.set(caidos, { opacity: 0 }, 0).set(presos, { opacity: 1 }, 0);
-      const x0 = gsap.getProperty(tesoura, "x"), y0 = gsap.getProperty(tesoura, "y");
-      // a tesoura abre e fecha (um corte)
-      const corta = (alvo, t, vezes = 2) => q(".t-peca").forEach((p) => alvo.fromTo(p, { rotation: 0, svgOrigin: "0 0" }, { rotation: Number(p.dataset.giro) * 11, svgOrigin: "0 0", duration: 0.07, ease: "power1.out", yoyo: true, repeat: vezes * 2 - 1 }, t));
-      // ponta da tesoura (no desenho, em -202, 0, girado -25°) até um ponto da cena
-      const ate = (x, y) => ({ x: x + 183, y: y - 85 });
-      // o pente passa pelo lado esquerdo, levantando o pelo
-      // penteadas de verdade: desce rente ao pelo, afasta, volta por fora e encosta de novo
-      const px = gsap.getProperty(pente, "x"), py = gsap.getProperty(pente, "y"), pt = gsap.timeline({ repeat: -1, repeatDelay: 0.3 });
-      pt.set(pente, { x: px + 4, y: py - 70 })
-        .to(pente, { x: px - 4, y: py + 50, duration: 0.6, ease: "power1.inOut" })
-        .to(pente, { x: px - 30, y: py + 32, duration: 0.14, ease: "power2.out" })
-        .to(pente, { x: px - 26, y: py - 70, duration: 0.34, ease: "sine.inOut" })
-        .to(pente, { x: px + 4, duration: 0.12, ease: "power2.in" });
-      tl.add(pt, 0);
-      // a história: a tesoura vai a cada tufo, corta, o tufo cai rodopiando até o chão
-      let t = 0.45;
-      ts.forEach((tf, i) => {
-        const [sx, sy] = g.cena(tf.x, tf.y);
-        tl.to(tesoura, { ...ate(sx, sy), duration: 0.42, ease: "power2.inOut" }, t);
-        // os olhos acompanham a tesoura; a cabeça vira de leve para ela
-        tl.add(a.vira(1, i % 2 ? 2 : 3.5, 0.35), t);
-        corta(tl, t + 0.42);
-        tl.set(presos[i], { opacity: 0 }, t + 0.5);
-        const [cx, cy] = this.noChao(g, i), vy = -60, T = queda(sy, vy, 520, cy);
-        tl.add(voa(gsap, caidos[i], { x: sx, y: sy, vx: (cx - sx) / T, vy, T, grav: 520, giro: 150 + i * 47 + 360, esc: g.escala, balanco: 12, some: false }), t + 0.5);
-        a.chute(tl, tf.parte === "cabeca" ? 1 : 0, tf.parte === "cabeca" ? 170 : 90, t + 0.5);
-        // corte perto da cara: pisca de reflexo e encolhe a cabeça um tiquinho
-        if (tf.parte === "cabeca") {
-          tl.to(a.todo, { "--olho-y": 0.3, duration: 0.05, ease: "power2.in" }, t + 0.44).to(a.todo, { "--olho-y": 1, duration: 0.16, ease: "power1.out" }, t + 0.52);
-          if (a.cabeca) tl.to(a.cabeca, { y: m.H * 0.004, duration: 0.05 }, t + 0.44).to(a.cabeca, { y: 0, duration: 0.2, ease: "sine.out" }, t + 0.5);
-        }
-        t += 0.92;
-      });
-      tl.to(tesoura, { x: x0, y: y0, duration: 0.5, ease: "power2.inOut" }, t);
-      tl.add(a.vira(0, 0, 0.45), t);
-      // unhas: ele dá a patinha, o cortador chega pela direita e faz "tec, tec"; ele olha para a pata, quietinho
-      const unha = svg.querySelector(".t-unha"), metades = q(".t-unha-a, .t-unha-b");
-      const aberto = { rotation: (i) => (i ? -9 : 9), svgOrigin: "44 0" };
-      const unhas = (alvo, t0) => {
-        const ponto = a.unhas(1, 0.7);
-        if (!ponto || !unha) return t0;
-        const [ux, uy] = ponto;
-        a.pata(alvo, 1, 0.7, t0, 0.3);
-        alvo.set(metades, aberto, t0)
-          .fromTo(unha, { x: ux + 150, y: uy + 30, opacity: 0 }, { x: ux, y: uy, opacity: 1, duration: 0.4, ease: "power2.out", immediateRender: false }, t0 + 0.12)
-          .to(a.todo, { "--olho-y": 0.72, "--olhar": `${f1(m.W * 0.012)}px`, duration: 0.3 }, t0 + 0.15);
-        if (a.cabeca) alvo.to(a.cabeca, { rotation: 5, svgOrigin: a.pc, duration: 0.35, ease: "power2.inOut" }, t0 + 0.1);
-        [0.62, 0.98].forEach((s, k) => {
-          alvo.to(metades, { rotation: 0, svgOrigin: "44 0", duration: 0.06, ease: "power2.in" }, t0 + s)
-            .to(metades, { ...aberto, duration: 0.12, ease: "power2.out" }, t0 + s + 0.07);
-          a.pulso(alvo, 1, k ? -4 : 4, t0 + s + 0.05, 0.05);
-          a.pulso(alvo, 1, 0, t0 + s + 0.12, 0.1);
-          a.chute(alvo, 1, 90, t0 + s + 0.05);
-        });
-        alvo.to(unha, { x: ux + 160, y: uy + 40, opacity: 0, duration: 0.35, ease: "power2.in" }, t0 + 1.3)
-          .to(a.todo, { "--olho-y": 1, "--olhar": "0px", duration: 0.3 }, t0 + 1.45);
-        a.pata(alvo, 1, 0, t0 + 1.4, 0.28);
-        if (a.cabeca) alvo.to(a.cabeca, { rotation: 0, svgOrigin: a.pc, duration: 0.35, ease: "power2.inOut" }, t0 + 1.4);
-        return t0 + 1.75;
+      tl.add(a.respira(), 0).add(a.piscadas([0.9, 4.1, 7.6, 7.85, 9.9], 11), 0).add(a.abana("calmo"), 0);
+      const tufo = q(".t-tufo"), inteiro = q(".t-inteiro"), toco = q(".t-toco"), cai = q(".t-cai"), fios = q(".t-fio"), lascas = q(".t-lasca");
+      tl.set(inteiro, { opacity: 1 }, 0).set(toco, { opacity: 0 }, 0).set(cai, { opacity: 0 }, 0).set(tufo, { scaleY: 1, svgOrigin: "0 0" }, 0);
+      // as ferramentas entram e saem pela direção do braço, de bem longe (fora de qualquer palco)
+      const longe = 1500;
+      const pente = movel(q(".t-pente"), 0, 0, 0, s), tes = movel(svg.querySelector(".t-tesoura"), 0, 0, 0, s), alic = movel(svg.querySelector(".t-alicate"), 0, 0, 0, s);
+      const fora = (p, [bx, by], quanto = longe) => ({ x: p[0] + bx * quanto, y: p[1] + by * quanto });
+      // a tesoura abre e fecha: a lâmina do polegar gira e a mão é redesenhada (o polegar acompanha a argola)
+      const caixa = svg.querySelector(".t-tes"), lamina = { ang: 14 };
+      let ultimo = 14;
+      const abre = () => {
+        if (!caixa || Math.abs(lamina.ang - ultimo) < 0.5) return;
+        ultimo = lamina.ang;
+        caixa.innerHTML = O.tesoura(sw, lamina.ang);
       };
-      const fimUnhas = unhas(tl, t + 0.4);
-      a.lambe(tl, fimUnhas + 0.1, 1);
-      // acabou: um suspiro de alívio
-      a.suspira(tl, fimUnhas + 0.6, 1);
-      t = fimUnhas;
-      // ciclo: acertos rápidos perto da borda; caem fiozinhos; a orelha treme de vez em quando
-      const ciclo = gsap.timeline({ repeat: -1 });
-      const lugares = [["cabeca", 330], ["cabeca", 10], ["corpo", 350], ["corpo", 20]].map(([parte, ang]) => pontoEm(g, parte, ang)).filter(Boolean).map((p) => g.cena(p.x, p.y));
-      lugares.forEach(([sx, sy], i) => {
-        const s = 0.6 + i * 1.5;
-        ciclo.to(tesoura, { ...ate(sx + 10, sy), duration: 0.45, ease: "power2.inOut" }, s);
-        corta(ciclo, s + 0.45, 3);
-        ciclo.to(a.todo, { "--olhar": `${f1(m.W * 0.016)}px`, duration: 0.25 }, s);
-        fios.slice(i * 2, i * 2 + 2).forEach((f, k) => ciclo.add(voa(gsap, f, { x: sx + 4, y: sy, vx: -20 + k * 30, vy: -30, T: 0.9, grav: 420, giro: 240, balanco: 8 }), s + 0.5 + k * 0.12));
-        if (i % 2) a.chute(ciclo, 1, 120, s + 0.55);
+      const corta = (alvo, t) => alvo.to(lamina, { ang: 0, duration: 0.08, ease: "power2.in", onUpdate: abre }, t).to(lamina, { ang: 13, duration: 0.2, ease: "power1.out", onUpdate: abre }, t + 0.14);
+      tl.set(lamina, { ang: 14, onComplete: () => { ultimo = -1; abre(); } }, 0.001);
+      // põe a peça no lugar e no espelho de um contato
+      const noContato = (alvo, o, c, qual, t) => alvo.set(o, { ...(qual === "tes" ? { r: c.tes.r, ex: 1, ey: c.tes.e } : { r: c.pen.r, ex: c.pen.e, ey: 1 }), onComplete: o.poe }, t);
+      if (cs.length) {
+        noContato(tl, pente, cs[0], "pen", 0.001);
+        leva(tl, pente, fora(cs[0].dentro, cs[0].pen.braco));
+        noContato(tl, tes, cs[0], "tes", 0.001);
+        leva(tl, tes, fora(cs[0].corte, cs[0].tes.braco));
+      }
+      leva(tl, alic, { x: -3000, y: 0, r: 0, s });
+      // fiozinhos que saltam a cada corte
+      let fio = 0;
+      const fiapos = (alvo, t, [x, y], n = 2) => {
+        for (let k = 0; k < n; k++, fio++) alvo.add(voa(gsap, fios[fio % fios.length], { x, y, vx: (k ? 50 : -40) * g.escala, vy: -50, T: 0.8, grav: 40 * u, giro: k ? 260 : -220, balanco: 0.8 * u, esc: g.escala }), t + k * 0.06);
+      };
+      // muda de contato: se o giro ou o espelho mudam muito, a peça sai e volta pelo braço; senão desliza
+      const vaiPara = (alvo, o, de, para, qual, alvoPt, t, dur) => {
+        const A = de?.[qual], B = para[qual], dr = A ? Math.abs((((B.r - A.r) % 360) + 540) % 360 - 180) : 999;
+        if (!A || dr > 100 || (qual === "tes" ? A.e !== B.e : A.e !== B.e)) {
+          if (A) leva(alvo, o, fora(qual === "tes" ? de.corte : de.dentro, A.braco, longe), t - 0.45, 0.4, "power2.in");
+          noContato(alvo, o, para, qual, t - 0.04);
+          leva(alvo, o, fora(alvoPt, B.braco, longe), t - 0.03, 0.01);
+          leva(alvo, o, { x: alvoPt[0], y: alvoPt[1] }, t, dur + 0.15, "power2.out");
+          return t + dur + 0.15;
+        }
+        leva(alvo, o, { x: alvoPt[0], y: alvoPt[1], r: A.r + ((((B.r - A.r) % 360) + 540) % 360 - 180) }, t, dur);
+        return t + dur;
+      };
+      // a história: em cada tufo, o pente entra e levanta, a tesoura chega aberta e fecha; a ponta cai rodopiando na mesa
+      let t = 0.35;
+      cs.forEach((c, i) => {
+        const lado = Math.sign(c.corte[0] - cx) || 1, ant = cs[i - 1];
+        vaiPara(tl, pente, ant, c, "pen", c.dentro, t, i ? 0.34 : 0.6);
+        const sobe = t + (i ? 0.38 : 0.66);
+        leva(tl, pente, { x: c.fora[0], y: c.fora[1] }, sobe, 0.3, "power1.inOut");
+        tl.to(tufo[i], { scaleY: 1.28, svgOrigin: "0 0", duration: 0.3, ease: "power1.out" }, sobe + 0.03);
+        // o pente sai de lado (pela tangente, do lado da mão dele) e dá lugar à tesoura
+        const [px, py] = c.n, ld = Math.sign(c.pen.braco[0] * -py + c.pen.braco[1] * px) || 1;
+        leva(tl, pente, { x: c.fora[0] + px * 2 * u - py * 6 * u * ld, y: c.fora[1] + py * 2 * u + px * 6 * u * ld }, sobe + 0.34, 0.26);
+        const chega = vaiPara(tl, tes, ant, c, "tes", c.corte, sobe - 0.05, i ? 0.42 : 0.62);
+        // os olhos vão para a tesoura
+        a.olhar(tl, lado * 0.8, sobe, 0.3);
+        // só fecha depois de chegar ao tufo
+        const fecha = Math.max(sobe + 0.55, chega + 0.08);
+        corta(tl, fecha);
+        tl.set(inteiro[i], { opacity: 0 }, fecha + 0.08).set(toco[i], { opacity: 1 }, fecha + 0.08).set(tufo[i], { scaleY: 1, svgOrigin: "0 0" }, fecha + 0.08);
+        const [ex, ey] = this.noChao(g, i), grav = 46 * u, vy = -30, T = queda(c.corte[1], vy, grav, ey);
+        tl.add(voa(gsap, cai[i], { x: c.corte[0], y: c.corte[1], vx: (ex - c.corte[0]) / T, vy, T, grav, giro: 70 + i * 61, esc: g.escala, balanco: 0, some: false }), fecha + 0.08);
+        fiapos(tl, fecha + 0.09, c.corte);
+        // corte perto da cara: pisca de reflexo; a orelha do lado treme
+        tl.to(a.todo, { "--olho-y": 0.35, duration: 0.05, ease: "power2.in" }, fecha).to(a.todo, { "--olho-y": 1, duration: 0.16, ease: "power1.out" }, fecha + 0.08);
+        a.chute(tl, lado > 0 ? 1 : 0, 150, fecha + 0.06);
+        t = fecha + 0.3;
       });
-      a.ajeita(ciclo, 0, 3.7);
-      ciclo.to(tesoura, { x: x0, y: y0, duration: 0.5, ease: "power2.inOut" }, 6.6).to(a.todo, { "--olhar": "0px", duration: 0.3 }, 6.6);
-      // e as unhas de novo, no fim de cada volta
-      ciclo.set({}, {}, unhas(ciclo, 7.25) + 0.6);
-      tl.add(ciclo, t + 0.6);
+      // pente e tesoura saem
+      if (cs.length) {
+        const ult = cs[cs.length - 1];
+        leva(tl, pente, fora(ult.fora, ult.pen.braco), t + 0.1, 0.5, "power2.in");
+        leva(tl, tes, fora(ult.corte, ult.tes.braco), t, 0.5, "power2.in");
+      }
+      a.olhar(tl, 0, t + 0.2, 0.3);
+      // unhas: a mão pega a pata por baixo e levanta; o alicate chega aberto na pontinha da unha e corta duas vezes
+      const pt = this.pataSegura(g), maoPe = q(".t-segura"), alto = 0.4, giroAlicate = -18;
+      const segura = maoPe.length && pt ? movel(maoPe, pt.x - 300 / g.escala, pt.y + 900 / g.escala, 0, s * g.k) : null;
+      if (segura) leva(tl, segura, { x: pt.x - 300 / g.escala, y: pt.y + 900 / g.escala });
+      const unhas = (alvo, t0) => {
+        if (!segura) return t0;
+        const unha = a.unhas(1, alto);
+        leva(alvo, segura, { x: pt.x, y: pt.y }, t0, 0.5, "power2.out");
+        a.pata(alvo, 1, alto, t0 + 0.5, 0.4, "power2.inOut", false);
+        // ele olha a pata, de orelhas um pouco para trás
+        alvo.add(a.vira(1, 4, 0.35), t0 + 0.55);
+        alvo.to(a.todo, { "--olho-y": 0.8, duration: 0.3 }, t0 + 0.6);
+        a.orelhas(alvo, -6, 8, t0 + 0.6, 0.4);
+        const al = (ang) => q(".t-al").forEach((e) => e.setAttribute("transform", `rotate(${f1(ang * Number(e.dataset.k))} 0 30)`));
+        const jaw = { ang: 12 };
+        alvo.set(jaw, { ang: 12, onComplete: () => al(12) }, t0 + 0.7);
+        const bracoAl = [Math.cos((giroAlicate + 14) * RAD), Math.sin((giroAlicate + 14) * RAD)];
+        leva(alvo, alic, { ...fora(unha, bracoAl), r: giroAlicate }, t0 + 0.69, 0.01);
+        leva(alvo, alic, { x: unha[0], y: unha[1], r: giroAlicate }, t0 + 0.75, 0.45, "power2.out");
+        [1.3, 1.75].forEach((sx, k) => {
+          const [nx, ny] = [unha[0] + (k ? -1.2 : 0) * u, unha[1] + (k ? 0.3 : 0) * u];
+          if (k) leva(alvo, alic, { x: nx, y: ny }, t0 + sx - 0.2, 0.16);
+          alvo.to(jaw, { ang: 0, duration: 0.06, ease: "power2.in", onUpdate: () => al(jaw.ang) }, t0 + sx)
+            .to(jaw, { ang: 12, duration: 0.14, ease: "power1.out", onUpdate: () => al(jaw.ang) }, t0 + sx + 0.12);
+          alvo.add(voa(gsap, lascas[k], { x: nx, y: ny, vx: (k ? -60 : 70) * g.escala, vy: -120, T: 0.55, grav: 70 * u, giro: k ? -300 : 300, esc: s * 0.9 }), t0 + sx + 0.06);
+          // tranquinho na pata e uma piscada
+          a.pulso(alvo, 1, k ? -3 : 3, t0 + sx + 0.05, 0.05);
+          a.pulso(alvo, 1, 0, t0 + sx + 0.12, 0.1);
+          a.chute(alvo, 1, 90, t0 + sx + 0.05);
+          alvo.to(a.todo, { "--pisca": 0.3, duration: 0.05 }, t0 + sx).to(a.todo, { "--pisca": 1, duration: 0.12 }, t0 + sx + 0.07);
+        });
+        leva(alvo, alic, fora(unha, bracoAl), t0 + 2.05, 0.45, "power2.in");
+        a.pata(alvo, 1, 0, t0 + 2.2, 0.32, "power2.inOut", false);
+        leva(alvo, segura, { x: pt.x - 300 / g.escala, y: pt.y + 900 / g.escala }, t0 + 2.45, 0.45, "power2.in");
+        alvo.add(a.vira(0, 0, 0.35), t0 + 2.3);
+        alvo.to(a.todo, { "--olho-y": 1, duration: 0.3 }, t0 + 2.3);
+        a.orelhas(alvo, 0, 0, t0 + 2.3, 0.5);
+        return t0 + 3.0;
+      };
+      const fimUnhas = unhas(tl, t + 0.5);
+      // acabou: lambe o focinho e suspira de alívio
+      a.lambe(tl, fimUnhas, 1);
+      a.suspira(tl, fimUnhas + 0.5, 1);
+      // ciclo: acabamento; o pente levanta o pelo de um lado e a tesoura apara (caem fiapos); a orelha treme
+      const ciclo = gsap.timeline({ repeat: -1 });
+      cs.slice(0, 2).forEach((c, i) => {
+        const s0 = 0.6 + i * 2.6, lado = Math.sign(c.corte[0] - cx) || 1;
+        noContato(ciclo, pente, c, "pen", s0 - 0.03);
+        noContato(ciclo, tes, c, "tes", s0 - 0.03);
+        leva(ciclo, pente, fora(c.dentro, c.pen.braco), s0 - 0.02, 0.01);
+        leva(ciclo, tes, fora(c.corte, c.tes.braco), s0 - 0.02, 0.01);
+        leva(ciclo, pente, { x: c.dentro[0], y: c.dentro[1] }, s0, 0.55, "power2.out");
+        leva(ciclo, pente, { x: c.fora[0], y: c.fora[1] }, s0 + 0.6, 0.3);
+        const [px, py] = c.n, ld = Math.sign(c.pen.braco[0] * -py + c.pen.braco[1] * px) || 1;
+        leva(ciclo, pente, { x: c.fora[0] + px * 2 * u - py * 6 * u * ld, y: c.fora[1] + py * 2 * u + px * 6 * u * ld }, s0 + 0.92, 0.26);
+        leva(ciclo, tes, { x: c.corte[0], y: c.corte[1] }, s0 + 0.55, 0.6, "power2.out");
+        a.olhar(ciclo, lado * 0.8, s0 + 0.6, 0.3);
+        [1.25, 1.6].forEach((k) => { corta(ciclo, s0 + k); fiapos(ciclo, s0 + k + 0.09, c.corte, 1); });
+        a.chute(ciclo, lado > 0 ? 1 : 0, 120, s0 + 1.3);
+        leva(ciclo, pente, fora(c.fora, c.pen.braco), s0 + 1.95, 0.5, "power2.in");
+        leva(ciclo, tes, fora(c.corte, c.tes.braco), s0 + 1.9, 0.5, "power2.in");
+        a.olhar(ciclo, 0, s0 + 2.0, 0.3);
+      });
+      a.ajeita(ciclo, 0, 5.9);
+      ciclo.set({}, {}, 7.2);
+      tl.add(ciclo, fimUnhas + 2.4);
       return tl;
     },
   },

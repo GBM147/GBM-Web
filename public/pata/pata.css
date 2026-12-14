@@ -20,6 +20,15 @@
   --papel-2: color-mix(in srgb, var(--tinta) 6%, var(--papel));
   --papel-3: color-mix(in srgb, #fff 55%, var(--papel));
   --caramelo-forte: color-mix(in srgb, var(--caramelo) 86%, var(--tinta));
+  /* jornada: luva de nitrilo, manga do uniforme e aço das ferramentas */
+  --luva: #b5a3db;
+  --luva-sombra: #9884c4;
+  --manga: color-mix(in srgb, var(--tinta) 72%, #9b86c4);
+  --manga-sombra: color-mix(in srgb, var(--tinta) 86%, #9b86c4);
+  --manga-punho: color-mix(in srgb, var(--tinta) 62%, #9b86c4);
+  --aco: #dcd9e3;
+  --aco-sombra: #a8a2b6;
+  --borracha: color-mix(in srgb, var(--tinta) 84%, var(--papel));
   --reticula: radial-gradient(circle, var(--tinta) 1.6px, transparent 1.9px) 0 0 / 9px 9px;
   --grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .12 0 0 0 0 .2 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --sai: cubic-bezier(0.16, 1, 0.3, 1);
