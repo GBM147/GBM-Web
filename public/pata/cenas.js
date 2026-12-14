@@ -15,8 +15,6 @@ const f1 = (v) => (Math.round(v * 10) / 10).toString();
 const lim = (v, a, b) => Math.min(b, Math.max(a, v));
 const RAD = Math.PI / 180;
 // o chão passa das bordas: no palco do computador, mais largo que alto, a cena sobra dos lados
-const CHAO = '<path class="o n" d="M-1000 860H2000" style="stroke-width:5"/>';
-
 // ---------- medidas do cão ----------
 
 // no espaço do desenho: tamanho, pivô da cabeça (no queixo), alto da cabeça e centros usados pelo contorno
@@ -169,7 +167,6 @@ const bolha = (x, y, s, classe = "b-bolha") => `<g class="${classe}" transform="
 const GOTA = "M0-22C7-10 13-3 13 5A13 13 0 0 1-13 5C-13-3-7-10 0-22Z";
 // gotas soltas (escondidas): a animação põe cada uma no lugar e a faz voar
 const gotas = (n, classe = "x-gota") => Array.from({ length: n }, () => `<g class="${classe}" style="opacity:0"><path class="l o" d="${GOTA}" style="stroke-width:5"/></g>`).join("");
-const coracao = (x, y, s = 1) => `<g class="c-coracao" transform="translate(${x} ${y}) scale(${s})"><path class="c o" d="M0 26C-26 8-38-4-38-18C-38-32-22-40-10-32C-5-29-2-25 0-21C2-25 5-29 10-32C22-40 38-32 38-18C38-4 26 8 0 26Z" style="stroke-width:6"/></g>`;
 const brilho = (x, y, s = 1) => `<g class="l-brilho" transform="translate(${x} ${y}) scale(${s})"><path class="c o" d="M0-34C4-12 12-4 34 0C12 4 4 12 0 34C-4 12-12 4-34 0C-12-4-4-12 0-34Z" style="stroke-width:5"/></g>`;
 const roda = (cx) => `<g class="v-roda" data-c="${cx} 798"><circle class="t" cx="${cx}" cy="798" r="62"/><circle class="l" cx="${cx}" cy="798" r="30"/><path class="o n" d="M${cx} 798V770M${cx} 798L${cx + 24} 812M${cx} 798L${cx - 24} 812" style="stroke-width:7"/><circle class="t" cx="${cx}" cy="798" r="8"/></g>`;
 // sombra no chão, embaixo do cão (encolhe quando ele pula)
@@ -514,8 +511,8 @@ export const CENAS = {
       // embaixo, com a faixa tracejada mais perto (passa mais rápido)
       const rua = v.rua, faixa = Array.from({ length: 9 }, (_, k) => `M${k * 240 - 240} ${f1(rua + 18 * u)}h120`).join("");
       return `<g class="v-longe">${[-1, 0, 1, 2].map((k) => predios(k * 900)).join("")}</g>
-        <path d="M-10 ${rua}H1010V1010H-10Z" style="fill:var(--papel-2)"/><path d="M-10 ${f1(rua + 3 * u)}H1010V1010H-10Z" style="fill:var(--borracha)"/>
-        <path class="o n" d="M-10 ${rua}H1010M-10 ${f1(rua + 3 * u)}H1010" style="stroke-width:4"/>
+        <path d="M-700 ${rua}H1700V1700H-700Z" style="fill:var(--papel-2)"/><path d="M-700 ${f1(rua + 3 * u)}H1700V1700H-700Z" style="fill:var(--borracha)"/>
+        <path class="o n" d="M-700 ${rua}H1700M-700 ${f1(rua + 3 * u)}H1700" style="stroke-width:4"/>
         <g class="v-faixa"><path d="${faixa}" style="stroke:var(--papel-3);stroke-width:${e(2.2)};opacity:.7"/></g>
         <g class="v-perto">${[-1, 0, 1, 2].map((k) => perto(k * 650 + 120)).join("")}</g>
         <g class="v-van">
@@ -1536,77 +1533,179 @@ export const CENAS = {
     },
   },
 
-  // 6. Em casa: a porta ao lado dele abre; ele inclina a cabeça, sapateia e pula de alegria, rabo em hélice, língua de fora
+  // 6. Em casa, no fim da tarde: ele espera sentado na varanda, ao lado da porta. Ouve a chave e vira a cabeça; a porta
+  //    abre para dentro, a luz quente da sala passa pelo vão, se espalha no chão e pega nele de lado. Ele reconhece a
+  //    casa: olhos apertados, língua de fora, rabo em hélice, sapateia, fica em pé e dá um pulinho.
+  //    Em tamanho real e em perspectiva: a câmera na altura da cabeça dele, a 2 m; a parede a 2,4 m (porta de
+  //    82 × 210 cm, batente de 7 cm, maçaneta a 1 m, soleira, capacho de 60 × 40 cm) e o fundo da sala a 4,9 m.
   casa: {
-    porta: { x0: 600, x1: 780, topo: 500, aberta: 0.18 },
+    medidas(g) {
+      const u = O.cm(g), cx = 500, hc = 0.85 * (O.ALTURA[g.porte] || 50), yh = g.chao - hc * u;
+      // um ponto a X cm do eixo da câmera, Y cm do chão, d metros à frente
+      const P = (X, Y, d) => [cx + (X * u * 2) / d, yh - ((Y - hc) * u * 2) / d];
+      const uw = (u * 2) / 2.4, pe = yh + hc * uw, xa = Math.max(g.x1 + 4 * u, 470);
+      const Xa = (xa - cx) / uw, X0 = Xa + 7, X1 = X0 + 84;
+      // quanto ela abre: o bastante para a borda da folha ficar no quadro (em cão pequeno a câmera chega mais perto)
+      let ang = 74;
+      while (ang > 42 && P(X1 - 1 - 82 * Math.cos(ang * RAD), 0, 2.4 + 0.82 * Math.sin(ang * RAD))[0] > 870) ang -= 1;
+      return { u, cx, hc, yh, P, uw, pe, xa, Xa, X0, X1, Xc: X0 + 42, ang };
+    },
+    // a folha aberta "ang" graus para dentro (dobradiça à direita), desenhada em perspectiva, e a luz da sala que
+    // passa entre o batente e a borda dela até a varanda (da lâmpada lá no fundo, em linha reta)
+    porta(g, ang, m = this.medidas(g)) {
+      const { P, X0, X1, Xc } = m, t = ang * RAD, c = Math.cos(t), s = Math.sin(t);
+      const F = (lx, ly) => P(X1 - 1 - (82 - lx) * c, ly, 2.4 + ((82 - lx) / 100) * s);
+      const q4 = (...ps) => `M${ps.map((p) => p.map(f1).join(" ")).join("L")}Z`;
+      const ret = (a, b, c2, d2) => q4(F(a, b), F(c2, b), F(c2, d2), F(a, d2));
+      const [hx, hy] = F(6.5, 102), [lx, ly] = F(17, 101), [kx, ky] = F(6.5, 91);
+      const S = [Xc + 6, 4.3], L = [X1 - 1 - 82 * c, 2.4 + 0.82 * s], A = [X0, 2.4];
+      const ate = (p, d) => { const k = (S[1] - d) / (S[1] - p[1]); return [S[0] + (p[0] - S[0]) * k, d]; };
+      const B = ate(A, 1.05), C = ate(L, 1.05);
+      return {
+        folha: ret(0, 3.5, 82, 215),
+        paineis: ret(12, 22, 70, 90) + ret(12, 108, 70, 200),
+        frisos: ret(12, 22, 70, 90) + ret(12, 108, 70, 200),
+        alavanca: `M${f1(hx)} ${f1(hy)}L${f1(lx)} ${f1(ly)}`,
+        espelho: [f1(hx), f1(hy), f1(kx), f1(ky)],
+        luz: ang < 0.5 ? "M0 0Z" : q4(P(A[0], 0, A[1]), P(B[0], 0, B[1]), P(C[0], 0, C[1]), P(L[0], 0, L[1])),
+        escuro: (0.34 * s).toFixed(3),
+      };
+    },
     fundo(g) {
-      const p = this.porta, w = p.x1 - p.x0, e = w * p.aberta;
-      const vao = `M${p.x0} 860V${p.topo + 60}Q${p.x0} ${p.topo} ${p.x0 + 60} ${p.topo}H${p.x1 - 60}Q${p.x1} ${p.topo} ${p.x1} ${p.topo + 60}V860Z`;
-      // a folha da porta aberta: a mesma forma, estreita, presa na dobradiça da direita (a animação a abre)
-      const folha = `M${f1(p.x1 - e)} 860V${p.topo + 60}Q${f1(p.x1 - e)} ${p.topo} ${f1(p.x1 - e * 0.67)} ${p.topo}H${f1(p.x1 - e * 0.33)}Q${p.x1} ${p.topo} ${p.x1} ${p.topo + 60}V860Z`;
-      return `${CHAO}
-        <rect class="cs o" x="706" y="170" width="62" height="150"/>
-        <rect class="l o" x="90" y="372" width="820" height="488"/>
-        <path class="r o" d="M40 400L500 120L960 400Z" style="stroke-width:9"/>
-        <rect class="p2 o" x="160" y="450" width="140" height="132" rx="8"/>
-        <path class="o n" d="M230 450V582M160 516H300"/>
-        <path class="t" d="${vao}"/>
-        <path class="p2" d="M${p.x0 + 14} 860V${p.topo + 66}Q${p.x0 + 14} ${p.topo + 14} ${p.x0 + 66} ${p.topo + 14}H${p.x1 - 66}Q${p.x1 - 14} ${p.topo + 14} ${p.x1 - 14} ${p.topo + 66}V860Z"/>
-        <path class="o n" d="M${p.x0 + 14} 806H${p.x1 - 14}" style="stroke-width:5"/>
-        <path class="c-luz" d="M${p.x0} 864H${p.x1}L${p.x1 - 30} 990H${p.x0 - 190}Z" style="fill:var(--papel-3);opacity:.85"/>
-        <path class="o n" d="${vao}"/>
-        <path class="c o c-folha" d="${folha}" style="vector-effect:non-scaling-stroke"/>
-        <circle class="t c-macaneta" cx="${p.x0 + 28}" cy="700" r="10" style="opacity:0"/>
-        <rect class="c o" x="${p.x0 - 26}" y="846" width="${w + 52}" height="24" rx="8"/>
-        <path class="o n" d="M832 470V430M816 470H848" style="stroke-width:7"/><circle class="c o" cx="832" cy="490" r="20" style="stroke-width:6"/>
+      const m = this.medidas(g), { u, P, X0, X1, Xa, Xc, pe, uw } = m, aberta = this.porta(g, m.ang, m);
+      const q4 = (...ps) => `M${ps.map((p) => p.map(f1).join(" ")).join("L")}Z`;
+      const plano = (xa, ya, xb, yb, d) => q4(P(xa, ya, d), P(xb, ya, d), P(xb, yb, d), P(xa, yb, d));
+      const chao = (xa, xb, da, db, y = 0) => q4(P(xa, y, da), P(xb, y, da), P(xb, y, db), P(xa, y, db));
+      const df = 4.9, id = g.id, quente = "color-mix(in srgb, var(--caramelo) 22%, var(--papel-3))";
+      // lá dentro: parede do fundo com o brilho da luminária, rodapé, piso de tábuas (fugindo para o horizonte),
+      // um tapete e o aparador com o abajur aceso
+      const tabuas = Array.from({ length: 26 }, (_, k) => X0 - 120 + k * 13).map((X) => `M${P(X, 0, 2.4).map(f1).join(" ")}L${P(X, 0, df).map(f1).join(" ")}`).join("");
+      const ad = 4.55, Lx = X1 - 1 - 82 * Math.cos(m.ang * RAD), dL = 2.4 + 0.82 * Math.sin(m.ang * RAD);
+      const ve0 = (X0 * ad) / 2.4, ve1 = (Lx * ad) / dL, ap = (ve0 + ve1) / 2, la = Math.min(46, 0.4 * (ve1 - ve0));
+      const madeira = "color-mix(in srgb, var(--caramelo-forte) 62%, var(--tinta))";
+      const pernas = [ap - la, ap + la - 4].map((X) => q4(P(X, 0, ad), P(X + 4, 0, ad), P(X + 4.5, 70, ad), P(X - 0.5, 70, ad))).join("");
+      const [bx, by] = P(ap + la * 0.45, 128, 4.72), halo = (70 * u * 2) / 4.72, kb = (u * 2) / 4.72;
+      const [qx, qy] = P(ap - la * 0.15, 172, df), kq = (u * 2) / df;
+      const dentro = `<clipPath id="${id}-vao"><path d="${plano(X0, -50, X1, 260, 2.4)}"/></clipPath>
+        <radialGradient id="${id}-brilho" gradientUnits="userSpaceOnUse" cx="${f1(bx)}" cy="${f1(by)}" r="${f1(halo * 3)}"><stop offset="0" style="stop-color:var(--papel-3)"/><stop offset=".35" style="stop-color:${quente}"/><stop offset="1" style="stop-color:color-mix(in srgb, var(--caramelo) 34%, var(--papel-2))"/></radialGradient>
+        <g clip-path="url(#${id}-vao)">
+          <path d="${plano(X0 - 200, -100, X1 + 200, 400, df)}" style="fill:url(#${id}-brilho)"/>
+          <path d="${chao(X0 - 200, X1 + 200, 2.3, df)}" style="fill:color-mix(in srgb, var(--caramelo) 52%, var(--papel-3))"/>
+          <path d="${tabuas}" style="fill:none;stroke:color-mix(in srgb, var(--caramelo-forte) 70%, var(--tinta));stroke-width:${f1(0.5 * u)};opacity:.4"/>
+          <path d="${plano(X0 - 200, 0, X1 + 200, 9, df)}" style="fill:var(--papel-3)"/>
+          <path class="o n" d="M${P(X0 - 200, 9, df).map(f1).join(" ")}L${P(X1 + 200, 9, df).map(f1).join(" ")}" style="stroke-width:${f1(0.35 * u)};opacity:.5"/>
+          <path d="${chao(Xc - 36, Xc + 30, 2.85, 3.95, 0.6)}" style="fill:color-mix(in srgb, var(--tinta) 46%, var(--caramelo))"/>
+          <path d="${chao(Xc - 32, Xc + 26, 2.95, 3.85, 0.7)}" style="fill:none;stroke:var(--papel-3);stroke-width:${f1(0.5 * u)};opacity:.45"/>
+          <g transform="translate(${f1(qx)} ${f1(qy)}) scale(${kq.toFixed(4)})"><rect x="-26" y="-34" width="52" height="40" style="fill:var(--papel-3);stroke:${madeira};stroke-width:3"/><rect x="-19" y="-27" width="38" height="26" style="fill:color-mix(in srgb, var(--caramelo) 30%, var(--papel-2))"/><path d="M-19 -1C-10 -12 0 -6 6 -14S16 -20 19 -16V-1Z" style="fill:color-mix(in srgb, var(--tinta) 40%, var(--caramelo))"/></g>
+          <g style="fill:${madeira}"><path d="${pernas}"/><path d="${plano(ap - la, 16, ap + la, 19, ad)}"/><path d="${plano(ap - la - 2, 82, ap + la + 2, 86, ad)}"/></g>
+          <path d="${plano(ap - la + 0.5, 70, ap + la - 0.5, 82, ad)}" style="fill:color-mix(in srgb, var(--caramelo-forte) 72%, var(--tinta))"/>
+          <path class="o n" d="M${P(ap, 70, ad).map(f1).join(" ")}L${P(ap, 82, ad).map(f1).join(" ")}" style="stroke-width:${f1(0.3 * u)};opacity:.5"/>
+          ${[ap - la / 2, ap + la / 2].map((X) => { const [kx, ky] = P(X, 76, ad); return `<circle cx="${f1(kx)}" cy="${f1(ky)}" r="${f1(1 * kb)}" style="fill:var(--aco)"/>`; }).join("")}
+          <path d="M${P(ap - la - 2, 86, ad).map(f1).join(" ")}L${P(ap + la + 2, 86, ad).map(f1).join(" ")}" style="stroke:var(--papel-3);stroke-width:${f1(0.4 * u)};opacity:.35"/>
+          <radialGradient id="${id}-abajur" gradientUnits="userSpaceOnUse" cx="${f1(bx)}" cy="${f1(by)}" r="${f1(halo)}"><stop offset="0" style="stop-color:#fff6e4;stop-opacity:.95"/><stop offset=".3" style="stop-color:#ffe2b4;stop-opacity:.5"/><stop offset="1" style="stop-color:#ffe2b4;stop-opacity:0"/></radialGradient>
+          <circle cx="${f1(bx)}" cy="${f1(by)}" r="${f1(halo)}" style="fill:url(#${id}-abajur)"/>
+          <g transform="translate(${f1(P(ap + la * 0.45, 86, 4.72)[0])} ${f1(P(ap + la * 0.45, 86, 4.72)[1])}) scale(${kb.toFixed(4)})">
+            <path d="M-7 0C-12 -4 -12 -14 -6 -19C-4 -21 -3 -24 -3 -27H3C3 -24 4 -21 6 -19C12 -14 12 -4 7 0Z" style="fill:var(--caramelo-forte)"/>
+            <path d="M-1 -27V-31H1V-27Z" style="fill:var(--aco-sombra)"/>
+            <path d="M-12 -31H12L8 -55H-8Z" style="fill:#fffaf0"/><path d="M-11 -32H11L10.3 -36H-10.3Z" style="fill:#ffe7bf"/>
+            <path d="M${f1(-la * 0.9)} 0C${f1(-la * 0.9)} -4 ${f1(-la * 0.9 + 16)} -4 ${f1(-la * 0.9 + 16)} 0Z" style="fill:var(--papel-3)"/>
+          </g>
+        </g>`;
+      // varanda: piso de placas de 40 cm em perspectiva
+      const juntas = [2.0, 1.6, 1.2, 0.8, 0.6].map((d) => `M-700 ${f1(P(0, 0, d)[1])}H1700`).join("")
+        + Array.from({ length: 22 }, (_, j) => X0 - 480 + j * 40).map((X) => `M${P(X, 0, 2.4).map(f1).join(" ")}L${P(X, 0, 0.45).map(f1).join(" ")}`).join("");
+      const capacho = chao(Xc - 30, Xc + 30, 2.34, 1.94, 1.5);
+      return `<path d="M-700 -700H1700V${f1(pe)}H-700Z" style="fill:color-mix(in srgb, var(--papel-2) 90%, var(--tinta))"/>
+        ${dentro}
+        <path class="c c-folha" d="${aberta.folha}"/>
+        <path class="c-paineis" d="${aberta.paineis}" style="fill:var(--caramelo-forte)"/>
+        <path class="c-frisos" d="${aberta.frisos}" style="fill:none;stroke:var(--tinta);stroke-width:${f1(0.6 * u)};opacity:.3"/>
+        <path class="c-folha-sombra" d="${aberta.folha}" style="fill:var(--tinta);opacity:${aberta.escuro}"/>
+        <path class="o n c-folha-borda" d="${aberta.folha}" style="stroke-width:${f1(0.9 * u)}"/>
+        <g class="c-macaneta"><circle class="c-espelho" cx="${aberta.espelho[0]}" cy="${aberta.espelho[1]}" r="${f1(2.6 * uw)}" style="fill:var(--aco-sombra);stroke:var(--tinta);stroke-width:${f1(0.5 * u)}"/><circle class="c-chave" cx="${aberta.espelho[2]}" cy="${aberta.espelho[3]}" r="${f1(1.4 * uw)}" style="fill:var(--aco-sombra)"/><path class="c-alavanca" d="${aberta.alavanca}" style="fill:none;stroke:var(--aco);stroke-width:${f1(1.8 * uw)};stroke-linecap:round"/></g>
+        <path d="${plano(Xa, 0, X0 + 0.6, 240, 2.4)}" class="o" style="fill:var(--papel-3);stroke-width:${f1(0.6 * u)}"/>
+        <path d="${plano(X1 - 0.6, 0, X1 + 7, 240, 2.4)}" class="o" style="fill:var(--papel-3);stroke-width:${f1(0.6 * u)}"/>
+        <path class="o n" d="M${P(Xa + 2.2, 0, 2.4).map(f1).join(" ")}V-10" style="stroke-width:${f1(0.3 * u)};opacity:.5"/>
+        <path d="${plano(-400, 0, Xa, 8, 2.4)}${plano(X1 + 7, 0, X1 + 400, 8, 2.4)}" style="fill:var(--papel-3)"/>
+        <path class="o n" d="M-700 ${f1(P(0, 8, 2.4)[1])}H${f1(P(Xa, 0, 2.4)[0])}M${f1(P(X1 + 7, 0, 2.4)[0])} ${f1(P(0, 8, 2.4)[1])}H1700" style="stroke-width:${f1(0.3 * u)};opacity:.6"/>
+        <path d="M-700 ${f1(pe)}H1700V1700H-700Z" style="fill:color-mix(in srgb, var(--papel-2) 84%, var(--tinta))"/>
+        <path d="${juntas}" style="fill:none;stroke:var(--tinta);stroke-width:${f1(0.35 * u)};opacity:.22"/>
+        <path class="o n" d="M-700 ${f1(pe)}H1700" style="stroke-width:${f1(0.5 * u)}"/>
+        <path d="${chao(Xa - 2, X1 + 9, 2.4, 2.35, 3)}" style="fill:var(--aco)"/>
+        <path d="${plano(Xa - 2, 0, X1 + 9, 3, 2.35)}" style="fill:var(--aco-sombra)"/>
+        <path d="${capacho}" style="fill:color-mix(in srgb, var(--caramelo-forte) 66%, var(--tinta))"/>
+        <path d="${chao(Xc - 25, Xc + 25, 2.3, 1.98, 1.6)}" style="fill:color-mix(in srgb, var(--caramelo-forte) 86%, var(--tinta))"/>
+        <path d="${plano(Xc - 30, 0, Xc + 30, 1.5, 1.94)}" style="fill:color-mix(in srgb, var(--caramelo-forte) 50%, var(--tinta))"/>
+        <linearGradient id="${id}-luz" gradientUnits="userSpaceOnUse" x1="0" y1="${f1(pe - 40)}" x2="0" y2="1000"><stop offset="0" style="stop-color:#ffd9a0;stop-opacity:.55"/><stop offset="1" style="stop-color:#ffd9a0;stop-opacity:.22"/></linearGradient>
+        <filter id="${id}-macia" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${f1(0.9 * u)}"/></filter>
+        <path class="c-luz" d="${aberta.luz}" style="fill:url(#${id}-luz);mix-blend-mode:screen;filter:url(#${id}-macia)"/>
         ${sombra(g)}`;
     },
-    // corações saem dos lados da cabeça e de cima dela, sem cobrir a cara
-    frente: (g) => [[g.x0 - 6, g.topo + g.alt * 0.1, 0.7], [g.x1 + 6, g.topo + g.alt * 0.04, 0.9], [g.x0 + g.larg * 0.55, g.topo - 64, 0.6]]
-      .map(([x, y, s]) => coracao(r(lim(x, 60, 940)), r(lim(y, 80, 700)), s)).join(""),
+    // a luz quente da porta pega no lado direito dele (no pelo, presa a cada parte)
+    noCao(g) {
+      const m = medir(g), id = `${g.id}-luzcao`;
+      const faixa = `<rect x="${f1(m.W * 0.3)}" y="-80" width="${f1(m.W * 0.8)}" height="${f1(m.H + 160)}" style="fill:url(#${id});mix-blend-mode:soft-light"/>`
+        + `<rect x="${f1(m.W * 0.3)}" y="-80" width="${f1(m.W * 0.8)}" height="${f1(m.H + 160)}" style="fill:url(#${id});mix-blend-mode:screen;opacity:.12"/>`;
+      const luz = `<g class="c-luz-cao"><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${f1(m.W * 0.35)}" y1="0" x2="${f1(m.W * 0.95)}" y2="0"><stop offset="0" style="stop-color:#ffd9a0;stop-opacity:0"/><stop offset=".6" style="stop-color:#ffd9a0;stop-opacity:.45"/><stop offset="1" style="stop-color:#ffd9a0;stop-opacity:.85"/></linearGradient>${faixa}</g>`;
+      return { peleCabeca: luz, peleCorpo: luz, peleOrelha: luz };
+    },
     anima(gsap, svg, g, mola) {
+      const a = ator(gsap, svg, g, mola), m = this.medidas(g), sombraCao = svg.querySelector(".x-sombra");
       const q = (s) => [...svg.querySelectorAll(s)];
-      const a = ator(gsap, svg, g, mola);
-      const p = this.porta, folha = svg.querySelector(".c-folha"), chao = svg.querySelector(".x-sombra");
       const tl = gsap.timeline();
       a.inicio(tl);
-      tl.add(a.respira(), 0).add(a.piscadas([0.7, 4.4, 7.1, 7.35, 9.8], 11), 0).add(a.abana("calmo", 1.6), 0);
-      // a porta começa fechada e abre (presa na dobradiça da direita); a luz de dentro se espalha no chão
-      const fechada = 1 / p.aberta;
-      tl.fromTo(folha, { scaleX: fechada, svgOrigin: `${p.x1} 860` }, { scaleX: 1, svgOrigin: `${p.x1} 860`, duration: 0.8, ease: "power2.inOut" }, 0.45)
-        .fromTo(svg.querySelector(".c-macaneta"), { opacity: 1 }, { opacity: 0, duration: 0.2 }, 0.5)
-        .fromTo(svg.querySelector(".c-luz"), { opacity: 0 }, { opacity: 0.85, duration: 0.6, ease: "power1.out" }, 0.6);
-      // ele percebe: inclina a cabeça de curiosidade para a porta ("hã?"), orelhas em pé, olhos bem abertos
-      a.inclina(tl, 1, 0.95, 13, 0.32);
-      // reconhece quem chegou: olhos apertados de alegria, língua de fora, rabo em hélice,
-      // sapateia com as patas da frente e pula com rebolado
-      a.olhos(tl, 0.6, 1.45, 0.25);
-      tl.to(a.todo, { "--ofego": 1.25, duration: 0.25 }, 1.45);
-      tl.add(a.abana("helice"), 1.5);
-      tl.add(a.vira(0, 0, 0.35), 1.5);
-      a.sapateia(tl, 1.6, 4, 0.26, 0.22);
-      // fica em pé nas patas de trás pedalando com as da frente, desce e ainda dá um pulinho
-      const desceu = a.empina(tl, 2.5, 2);
-      tl.add(a.pula(0.06, 1, chao, 2), desceu);
-      tl.add(a.ofego(), 4.0);
-      a.orelhas(tl, 0, 0, 4.0, 1);
-      q(".c-coracao").forEach((c, i) => {
-        const x = gsap.getProperty(c, "x"), s = gsap.getProperty(c, "scaleX"), y = gsap.getProperty(c, "y");
-        const sobe = gsap.timeline({ repeat: -1, delay: i * 0.7 });
-        sobe.fromTo(c, { x, y: y + 50, scale: 0.2 * s, opacity: 0, rotation: (i - 1) * 12, transformOrigin: "50% 50%" }, { keyframes: [{ opacity: 1, scale: s, y, duration: 0.5, ease: "back.out(2)" }, { y: y - 170, x: x + (i - 1) * 30, opacity: 0, duration: 1.4, ease: "sine.in" }] });
-        tl.add(sobe, 1.7);
-      });
-      // ciclo: feliz em casa; de vez em quando sapateia, fica em pé de novo, inclina a cabeça para a porta e ajeita as patas
+      tl.add(a.respira(), 0).add(a.piscadas([0.4, 4.4, 7.1, 7.35, 9.8], 11), 0).add(a.abana("calmo", 1.6), 0);
+      // a porta, redesenhada em perspectiva a cada quadro; a luz da sala passa pelo vão e chega nele
+      const els = { folha: q(".c-folha, .c-folha-sombra, .c-folha-borda"), paineis: svg.querySelector(".c-paineis"), frisos: svg.querySelector(".c-frisos"),
+        sombra: svg.querySelector(".c-folha-sombra"), alavanca: svg.querySelector(".c-alavanca"), espelho: svg.querySelector(".c-espelho"), chave: svg.querySelector(".c-chave"), luz: svg.querySelector(".c-luz") };
+      const porta = { ang: 0, gira: 0 };
+      const poe = () => {
+        const p = this.porta(g, porta.ang, m);
+        els.folha.forEach((e) => e.setAttribute("d", p.folha));
+        els.paineis.setAttribute("d", p.paineis);
+        els.frisos.setAttribute("d", p.frisos);
+        els.sombra.style.opacity = p.escuro;
+        // a alavanca desce quando a chave gira e a mão de dentro abre
+        const [x0, y0] = p.espelho.slice(0, 2).map(Number), [x1, y1] = p.alavanca.slice(1).split("L")[1].split(" ").map(Number);
+        const gr = porta.gira * 32 * RAD, dx = x1 - x0, dy = y1 - y0;
+        els.alavanca.setAttribute("d", `M${f1(x0)} ${f1(y0)}L${f1(x0 + dx * Math.cos(gr) - dy * Math.sin(gr))} ${f1(y0 + dx * Math.sin(gr) + dy * Math.cos(gr))}`);
+        els.espelho.setAttribute("cx", p.espelho[0]); els.espelho.setAttribute("cy", p.espelho[1]);
+        els.chave.setAttribute("cx", p.espelho[2]); els.chave.setAttribute("cy", p.espelho[3]);
+        els.luz.setAttribute("d", p.luz);
+      };
+      tl.call(() => { porta.ang = 0; porta.gira = 0; poe(); }, null, 0);
+      porta.ang = 0; poe();
+      const luzCao = q(".c-luz-cao");
+      tl.set(luzCao, { opacity: 0 }, 0);
+      // a chave gira (ele ouve: orelhas em pé, vira a cabeça para a porta), a alavanca desce e a porta abre
+      a.orelhas(tl, 0.35, 0.2, 0.3, 0.25);
+      tl.add(a.vira(1, 9, 0.35), 0.35);
+      tl.to(porta, { gira: 1, duration: 0.18, ease: "power2.in", onUpdate: poe }, 0.55)
+        .to(porta, { ang: m.ang, duration: 1.15, ease: "power2.inOut", onUpdate: poe }, 0.72)
+        .to(porta, { gira: 0, duration: 0.25, ease: "power2.out", onUpdate: poe }, 1.3)
+        .fromTo(luzCao, { opacity: 0 }, { opacity: 1, duration: 0.9, ease: "power1.out" }, 0.85);
+      // a luz pega nele: inclina a cabeça para a porta ("é a minha casa?"), olhos bem abertos
+      a.inclina(tl, 1, 1.25, 12, 0.32);
+      // reconhece: olhos apertados de alegria, língua de fora, rabo em hélice; sapateia, fica em pé e pula
+      a.olhos(tl, 0.6, 1.75, 0.25);
+      tl.to(a.todo, { "--ofego": 1.25, duration: 0.25 }, 1.75);
+      tl.add(a.abana("helice"), 1.8);
+      tl.add(a.vira(0, 0, 0.35), 1.8);
+      a.orelhas(tl, 0, 0, 1.8, 0.4);
+      a.sapateia(tl, 1.95, 4, 0.26, 0.22);
+      const desceu = a.empina(tl, 2.85, 2);
+      tl.add(a.pula(0.06, 1, sombraCao, 2), desceu);
+      tl.add(a.ofego(), 4.3);
+      // ciclo: feliz na porta; olha para dentro, sapateia, fica em pé de novo, ajeita as patas
       const ciclo = gsap.timeline({ repeat: -1 });
-      a.sapateia(ciclo, 1.6, 2, 0.22, 0.22);
-      a.empina(ciclo, 2.1, 1);
-      a.inclina(ciclo, 1, 4.4, 9, 0.3);
-      a.ajeita(ciclo, 0, 6.0);
-      ciclo.add(a.vira(0, 0, 0.4), 5.3);
-      a.olhos(ciclo, 0.6, 5.3, 0.3);
-      a.orelhas(ciclo, 0, 0, 5.3, 0.6);
-      ciclo.set({}, {}, 6.4);
-      tl.add(ciclo, 4.4);
+      ciclo.add(a.vira(1, 8, 0.4), 0.6).add(a.vira(0, 0, 0.45), 1.7);
+      a.sapateia(ciclo, 2.3, 2, 0.22, 0.22);
+      a.empina(ciclo, 3.0, 1);
+      a.inclina(ciclo, 1, 5.0, 9, 0.3);
+      a.ajeita(ciclo, 0, 6.3);
+      a.olhos(ciclo, 0.6, 5.6, 0.3);
+      ciclo.set({}, {}, 7.2);
+      tl.add(ciclo, 4.8);
       return tl;
     },
   },
