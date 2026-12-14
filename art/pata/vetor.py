@@ -400,6 +400,9 @@ def cao(args):
         if partes.get("base_rabo"):
             cx, cy, rx, ry, *papel = partes["base_rabo"]
             meta["rabo"]["base"] = [round(cx - ox), round(cy - oy), rx, ry] + papel
+        # dobra: o meio do rabo, onde a ponta se solta e segue a base com atraso (mola)
+        if partes.get("dobra_rabo"):
+            meta["rabo"]["dobra"] = [round(partes["dobra_rabo"][0] - ox), round(partes["dobra_rabo"][1] - oy)]
     # orelhas: [esquerda, direita], cada uma com polígono, pivô na raiz e "base" (o pelo que aparece embaixo
     # quando ela mexe); "caida" escolhe a mola (orelha caída balança mais; em pé, só treme)
     if partes.get("orelhas"):

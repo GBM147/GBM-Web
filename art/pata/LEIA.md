@@ -51,7 +51,8 @@ GERADOR=/caminho python3 art/pata/local.py SAIDA.png prompt.txt+estilo.txt [--re
   - atualiza `caes.json`;
   - as partes que se mexem (cabeça, orelhas, rabo, pescoço, patas da frente) e os consertos (`pintar`) saem de `partes.json`;
   - cada orelha tem polígono, pivô na raiz, o pelo de baixo (`base` e `papel`) e o tipo (`caida`);
-  - cada pata da frente tem polígono (do cotovelo ao chão), `pivo` (o corte de cima) e `pe` (o pulso). O passo a passo está em `modelos/pet-shop.md`.
+  - cada pata da frente tem polígono (do cotovelo ao chão), `pivo` (o corte de cima) e `pe` (o pulso);
+  - o rabo pode ter `dobra_rabo`, o ponto onde a ponta dobra. O passo a passo está em `modelos/pet-shop.md`.
 - **Cena:** `python3 art/pata/vetor.py cena ENTRADA.png banho` grava `public/pata/cenas/banho.svg`.
 
 ## Versão anterior (mascote em vídeo, fora do site)

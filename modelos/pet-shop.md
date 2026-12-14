@@ -66,7 +66,7 @@ Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comerc
    - nada de pata, rabo ou orelha a mais. Se só um pedaço sair errado, dá para consertar no passo 4.
 4. **Marcar as partes** em `art/pata/partes.json`, em pixels da imagem gerada (abra a imagem com uma grade por cima):
    - `cabeca`: polígono e `pivo_cabeca`;
-   - `rabo`: polígono e `pivo_rabo`, onde o rabo nasce. Opcionais: `giro_rabo` (`[mín, máx]` em graus, padrão `[-6, 8]`) e `base_rabo` (elipse de pelo atrás da emenda, para rabo grande não descolar quando abana);
+   - `rabo`: polígono e `pivo_rabo`, onde o rabo nasce. Opcionais: `giro_rabo` (`[mín, máx]` em graus, padrão `[-6, 8]`) `base_rabo` (elipse de pelo atrás da emenda, para rabo grande não descolar quando abana) e `dobra_rabo` (`[x, y]`, o meio do rabo: a ponta se solta ali e segue a base com atraso, como um chicote; o pompom do Poodle fica sem). Confira o rabo dobrado para os dois lados: sem fresta na dobra;
    - `pescoco`: elipse `[cx, cy, rx, ry, papel]`, atrás do corpo. Ela cobre a fresta quando a cabeça inclina; em cão de orelha comprida, faça larga o bastante para chegar embaixo das orelhas, sem passar do contorno do cão;
    - `orelhas`: `[esquerda, direita]`, cada uma com:
      - `poligono`: a orelha inteira, um pouco maior que ela;
@@ -98,11 +98,11 @@ Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comerc
    | Etapa | O que o cão faz |
    |---|---|
    | Van | cabeça na janela, orelhas ao vento e a língua batendo de lado, olhos apertados; a rua passa e a van balança; a cabeça chega atrasada no buraco; de vez em quando ele fareja o vento |
-   | Banho | o chuveiro molha (o pelo escurece de cima para baixo) e ele se arrepia; olhos fechados, espuma na cabeça, sacode só a cabeça, enxágue e uma lambida no focinho |
+   | Banho | o chuveiro molha (o pelo escurece de cima para baixo) e ele se arrepia; olhos fechados, espuma na cabeça, sacode só a cabeça, enxágue, uma lambida no focinho e um suspiro; depois espia o patinho |
    | Secagem | o secador sopra (cabeça desviando, orelhas e mechas tremulando), depois a chacoalhada inteira, o pelo fofo e uma sacudida na patinha |
-   | Tosa | o pente penteia e a tesoura corta mecha por mecha; cada mecha cai rodopiando e a orelha treme a cada corte. Depois ele dá a pata e o cortador apara as unhas, "tec, tec" |
-   | Laço | o laço chega, o perfume borrifa, ele fareja, espirra, lambe o focinho e posa dando a pata enquanto um brilho passa pelo pelo |
-   | Casa | a porta abre, ele inclina a cabeça curioso (a orelha caída pende), sapateia com as patas da frente e pula de alegria com o rabo em hélice |
+   | Tosa | o pente penteia e a tesoura corta mecha por mecha; cada mecha cai rodopiando e a orelha treme a cada corte. Corte perto da cara: ele pisca de reflexo. Depois dá a pata, o cortador apara as unhas, "tec, tec", e ele suspira de alívio |
+   | Laço | o laço chega, o perfume borrifa, ele fareja, espirra, lambe o focinho e posa dando a pata enquanto um brilho passa pelo pelo; na borrifada seguinte, sacode a cabeça |
+   | Casa | a porta abre, ele inclina a cabeça curioso (a orelha caída pende), sapateia, fica em pé nas patas de trás pedalando com as da frente e dá um pulinho, com o rabo em hélice |
 
    Cada cena em `cenas.js` tem:
    - `fundo(g)`: o que fica atrás do cão;
@@ -111,7 +111,7 @@ Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comerc
    - `janela(g)`: só na van, o retângulo onde o corpo aparece;
    - `anima(gsap, svg, g, mola)`: a história e o ciclo.
 
-   Os comportamentos ficam em `ator()`, no `cenas.js`: respira, pisca, olha, ofega (língua e peito), abana o rabo conforme o humor, vira e inclina a cabeça (`inclina`, o "hã?"), pula com antecipação e encolhe as patas no ar, chacoalha (cabeça, corpo e rabo, mais rápido no cão pequeno), treme (`treme`), fareja, espirra e lambe o focinho (`lambe`). As patas da frente erguem (`pata`, com o corpo pendendo para o outro lado), dobram o pulso (`pulso`) e sapateiam (`sapateia`); `unhas` dá o ponto dos dedos, para o cortador encostar. As orelhas seguem a cabeça com mola (`cao.js`), e a orelha caída pende com a gravidade quando a cabeça inclina; a cena só muda o vento, o alvo de cada orelha ou dá um tranco.
+   Os comportamentos ficam em `ator()`, no `cenas.js`: respira, pisca, olha, ofega (língua e peito), abana o rabo conforme o humor, vira e inclina a cabeça (`inclina`, o "hã?"), pula com antecipação e encolhe as patas no ar, chacoalha (cabeça, corpo e rabo, mais rápido no cão pequeno), treme (`treme`), fareja, espirra e lambe o focinho (`lambe`), suspira (`suspira`), fica em pé nas patas de trás (`empina`) e ajeita as patas (`ajeita`). As patas da frente erguem (`pata`, com o corpo pendendo para o outro lado), dobram o pulso (`pulso`) e sapateiam (`sapateia`); `unhas` dá o ponto dos dedos, para o cortador encostar. As orelhas seguem a cabeça com mola (`cao.js`), e a orelha caída pende com a gravidade quando a cabeça inclina; a ponta do rabo também tem mola e chega depois da base; a cena só muda o vento, o alvo de cada orelha ou dá um tranco.
 
    O `cena` de cada etapa em `NEGOCIO.jornada` liga a etapa ao desenho de mesmo nome.
 
@@ -135,7 +135,8 @@ Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comerc
    - cada raça com cada pelagem;
    - a cabeça inclinando sem emenda;
    - as orelhas balançando sem buraco;
-   - as patas da frente erguidas (unhas na tosa, a pata no laço, o sapateado em casa) sem buraco no peito e com a mão inteira;
+   - as patas da frente erguidas (unhas na tosa, a pata no laço, o sapateado e o cão em pé em casa) sem buraco no peito e com a mão inteira;
+   - o rabo abanando sem fresta na dobra;
    - a piscada;
    - cada cena da jornada em P, M e G, no celular e no computador, quadro a quadro ao longo da história.
 

@@ -78,10 +78,29 @@ function boneco(meta, id) {
   // A cabeça sai sem as orelhas (o corte delas é exato, e a folga fica por conta da orelha, que vem por cima).
   const mascara = (nome, d, tira = []) => el("mask", { id: `${id}-${nome}`, maskUnits: "userSpaceOnUse", x: -50, y: -50, width: w + 100, height: h + 100 }, [
     el("path", { d, style: "fill:#fff;stroke:#fff;stroke-width:4;stroke-linejoin:round" }),
-    ...tira.map((t) => el("path", { d: t, style: "fill:#000" })),
+    ...tira.map((t) => el("path", { d: Array.isArray(t) ? t[0] : t, style: `fill:${Array.isArray(t) ? t[1] : "#000"}` })),
   ]);
   if (meta.cabeca) defs.push(mascara("cabeca", meta.cabeca.poligono, orelhas.map((o) => o.poligono)));
-  if (meta.rabo) defs.push(mascara("rabo", meta.rabo.poligono));
+  // rabo com dobra: a base vai até um pouco depois da linha da dobra e a ponta começa um pouco antes dela,
+  // para a emenda não abrir quando a ponta gira em volta da dobra
+  const dobra = meta.rabo?.dobra;
+  if (meta.rabo && dobra) {
+    const [px, py] = meta.rabo.pivo, [jx, jy] = dobra, L = Math.hypot(jx - px, jy - py) || 1;
+    const ux = (jx - px) / L, uy = (jy - py) / L, N = 4000, folga = 6;
+    const alem = (s) => {
+      const cx = jx + ux * s * folga, cy = jy + uy * s * folga, fx = cx + ux * s * N, fy = cy + uy * s * N;
+      return [[cx - uy * N, cy + ux * N], [cx + uy * N, cy - ux * N], [fx + uy * N, fy - ux * N], [fx - uy * N, fy + ux * N]]
+        .map(([x, y], i) => `${i ? "L" : "M"}${Math.round(x)} ${Math.round(y)}`).join("") + "Z";
+    };
+    // o fim da base some aos poucos (de "folga" a "folga + 9" depois da dobra): sem linha reta no meio do pelo
+    const fim = `${id}-rabo-fim`, xy = (d) => [Math.round(jx + ux * d), Math.round(jy + uy * d)];
+    const [x1, y1] = xy(folga), [x2, y2] = xy(folga + 9);
+    defs.push(
+      el("linearGradient", { id: fim, gradientUnits: "userSpaceOnUse", x1, y1, x2, y2 }, [
+        el("stop", { offset: 0, "stop-color": "#000", "stop-opacity": 0 }), el("stop", { offset: 1, "stop-color": "#000" })]),
+      mascara("rabo", meta.rabo.poligono, [[alem(1), `url(#${fim})`]]),
+      mascara("rabo-ponta", meta.rabo.poligono, [alem(-1)]));
+  } else if (meta.rabo) defs.push(mascara("rabo", meta.rabo.poligono));
   orelhas.forEach((o, i) => defs.push(mascara(`orelha${i}`, o.poligono), el("clipPath", { id: `${id}-orelha${i}-corte` }, [el("path", { d: o.poligono })])));
   // patas da frente: antebraço e pé em peças separadas (o pé se solta no pulso), com a mesma folga por cima do corpo
   patas.forEach((p, i) => {
@@ -112,7 +131,10 @@ function boneco(meta, id) {
   }
   if (meta.rabo?.base) fundo("cao-rabo-base", meta.rabo.base);
   todo.append(el("g", { class: "cao-corpo" }, [uso("corpo")]));
-  if (meta.rabo) todo.append(el("g", { class: "cao-rabo" }, [uso("rabo")]));
+  // a ponta é filha da base: gira com ela e, por cima, em volta da dobra (mola em criarMolas)
+  if (meta.rabo) todo.append(el("g", { class: "cao-rabo" }, dobra
+    ? [uso("rabo"), el("g", { class: "cao-rabo-ponta", "data-dobra": dobra.join(" ") }, [uso("rabo-ponta")])]
+    : [uso("rabo")]));
   // atrás de cada pata, a barriga e a coxa na sombra (até o pulso; abaixo dele, o chão): só aparecem quando a pata sai do lugar
   patas.forEach((p, i) => {
     const pts = p.poligono.replace(/[MZ]/g, "").split("L").map((s) => s.trim().split(/\s+/).map(Number));
@@ -215,11 +237,45 @@ function criarMolas(gsap) {
   const RAD = Math.PI / 180;
   // ruído suave para a rajada (soma de senos de frequências que não se repetem juntas)
   const rajada = (t, f) => Math.sin(t * 7.3 * f) * 0.5 + Math.sin(t * 11.9 * f + 1.7) * 0.3 + Math.sin(t * 17.1 * f + 0.4) * 0.2;
+  // ponta do rabo: pêndulo preso na dobra, que segue a base com atraso (o chicote do abano).
+  // Entra a aceleração do giro da base e a da dobra (pulo, chacoalhada); limite de 11° para cada lado.
+  function cauda(p, dt) {
+    const M = p.base.getCTM?.();
+    if (!M) return;
+    const ang = Math.atan2(M.b, M.a), sc = Math.hypot(M.a, M.b) || 1;
+    if (p.ant !== null && Math.abs(ang - p.ant) < 1) {
+      const v = (ang - p.ant) / dt;
+      p.alfa += ((v - p.vAng) / dt - p.alfa) * Math.min(1, dt * 40);
+      p.vAng = v;
+    } else { p.alfa = 0; p.vAng = 0; }
+    p.ant = ang;
+    const wx = M.a * p.jx + M.c * p.jy + M.e, wy = M.b * p.jx + M.d * p.jy + M.f;
+    let ax = 0, ay = 0;
+    if (p.wx !== null && Math.hypot(wx - p.wx, wy - p.wy) < 60 * sc) {
+      const vx = (wx - p.wx) / dt, vy = (wy - p.wy) / dt;
+      p.ax += ((vx - p.vx) / dt - p.ax) * Math.min(1, dt * 40);
+      p.ay += ((vy - p.vy) / dt - p.ay) * Math.min(1, dt * 40);
+      p.vx = vx; p.vy = vy; ax = p.ax; ay = p.ay;
+    } else { p.vx = p.vy = p.ax = p.ay = 0; }
+    p.wx = wx; p.wy = wy;
+    const dx = M.a * p.dx + M.c * p.dy, dy = M.b * p.dx + M.d * p.dy, L2 = dx * dx + dy * dy || 1;
+    const w0 = 4 * 2 * Math.PI, z = 0.4;
+    p.w += (-w0 * w0 * p.r - 2 * z * w0 * p.w + (1.5 / L2) * (dy * ax - dx * ay) - p.alfa) * dt;
+    p.r += p.w * dt;
+    const lim = 11 * RAD;
+    if (Math.abs(p.r) > lim) { p.r = Math.sign(p.r) * lim; p.w *= -0.3; }
+    const graus = p.r / RAD;
+    if (Math.abs(graus - p.escrito) > 0.04) {
+      p.g.setAttribute("transform", `rotate(${graus.toFixed(2)} ${p.jx} ${p.jy})`);
+      p.escrito = graus;
+    }
+  }
   function passo(tempo, dms) {
     const dt = Math.min(Math.max(dms / 1000, 1 / 240), 1 / 20);
     for (const m of ativos) {
-      const M = m.cabeca.getCTM?.();
-      if (!M) continue;
+      if (m.ponta) cauda(m.ponta, dt);
+      const M = m.cabeca?.getCTM?.();
+      if (!M || !m.orelhas.length) continue;
       const sc = Math.hypot(M.a, M.b) || 1;
       const g = 16 * m.altura * sc; // um "g" em px/s² (o cão tem uns 60 cm)
       const ang = Math.atan2(M.b, M.a);
@@ -271,8 +327,16 @@ function criarMolas(gsap) {
     // prende as molas no cão de um svg; devolve os controles que as cenas usam (alvo de cada orelha, vento, chute)
     montar(svg, altura) {
       const cabeca = $(".cao-cabeca", svg);
-      if (!cabeca) return null;
-      const orelhas = $$(".cao-orelha", svg).map((g) => {
+      const pontaG = $(".cao-rabo-ponta", svg), baseG = pontaG?.parentElement;
+      let ponta = null;
+      if (pontaG && baseG?.dataset.pivo) {
+        const [jx, jy] = pontaG.dataset.dobra.split(" ").map(Number), [px, py] = baseG.dataset.pivo.split(" ").map(Number);
+        // o peso da ponta fica um pouco depois da dobra, na direção do rabo
+        ponta = { g: pontaG, base: baseG, jx, jy, dx: (jx - px) * 0.6, dy: (jy - py) * 0.6, r: 0, w: 0, escrito: 0,
+          ant: null, alfa: 0, vAng: 0, wx: null, wy: null, vx: 0, vy: 0, ax: 0, ay: 0 };
+      }
+      if (!cabeca && !ponta) return null;
+      const orelhas = !cabeca ? [] : $$(".cao-orelha", svg).map((g) => {
         const [px, py] = g.dataset.pivo.split(" ").map(Number);
         const [cx, cy] = g.dataset.centro.split(" ").map(Number);
         const caida = g.dataset.caida === "1", lado = Number(g.dataset.lado);
@@ -280,8 +344,8 @@ function criarMolas(gsap) {
         return { g, px, py, dx: cx - px, dy: cy - py, caida, lado, s: (caida ? 1 : -1) * (lado === 0 ? 1 : -1), k: caida ? 0.45 : 0.3,
           r: 0, w: 0, alvo: 0, escrito: 0, wx: 0, wy: 0, vx: 0, vy: 0, ax: 0, ay: 0 };
       });
-      if (!orelhas.length) return null;
-      const m = { cabeca, orelhas, altura, vento: 0, lado: -1, alfa: 0, vAng: 0, ant: null,
+      if (!orelhas.length && !ponta) return null;
+      const m = { cabeca, orelhas, ponta, altura, vento: 0, lado: -1, alfa: 0, vAng: 0, ant: null,
         // empurrão numa orelha (graus por segundo, para fora): a tremidinha quando a tesoura corta perto
         chute(i, v) { const o = orelhas[i]; if (o) o.w += v * RAD * o.s; },
       };
@@ -289,7 +353,9 @@ function criarMolas(gsap) {
     },
     ativar(m, sim) {
       if (!m) return;
-      if (sim) { if (!ativos.has(m)) { m.ant = null; ativos.add(m); } } else ativos.delete(m);
+      if (sim) {
+        if (!ativos.has(m)) { m.ant = null; if (m.ponta) { m.ponta.ant = null; m.ponta.wx = null; } ativos.add(m); }
+      } else ativos.delete(m);
       ligar();
     },
   };
