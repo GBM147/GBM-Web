@@ -1,4 +1,4 @@
-// Objetos da jornada em tamanho real: mãos de luva e ferramentas, desenhadas em milímetros.
+// Objetos da jornada em tamanho real: mãos e ferramentas, desenhadas em milímetros.
 // Cada peça tem a origem no ponto que importa (onde a ferramenta toca o pelo, onde a mão segura)
 // e a cena escala tudo pelo cm(g): unidades da cena por centímetro, a partir do tamanho real do cão.
 // O traço (sw) vem em mm; quem desenha passa o traço da cena dividido pela escala (traco()).
@@ -127,14 +127,14 @@ const ALI = {
   dedos: [[64, 78, 56.2, 2], [80, 80, 57.6, 0], [76, 78, 56.2, -2], [54, 72, 51.8, -5]], pol: [3, 79, 50, 40],
   cabo: { o: [72, 0, -25], w: [0.1, 1, 0] }, pega: 100,
 };
-export function alicate(sw, { antebraco = [1, 0.25, -0.3] } = {}) {
+export function alicate(sw, { antebraco = [1, 0.25, -0.3], cotovelo = [0.4, 1, -0.3] } = {}) {
   const R = M.orienta([-1, 0, 0], [0, 0, 1]);
   const pose = { dedos: ALI.dedos, polegar: M.polegar(ALI.pol[0], ALI.pol[1], [ALI.pol[2], ALI.pol[3]]) };
   // o cabo (eixo da pegada) na tela: o alicate desenhado em pé é girado e posto nele
   const o = M.aplica(R, ALI.cabo.o), w = M.unit(M.aplica(R, ALI.cabo.w));
   const giro = Math.atan2(-w[0], -w[1]) * 180 / Math.PI;
   const desloca = M.vezes([o[0] + w[0] * ALI.pega, o[1] + w[1] * ALI.pega, 0], -1);
-  const { corpos } = M.partes(pose, R, { desloca, antebraco });
+  const { corpos } = M.partes(pose, R, { desloca, antebraco, cotovelo });
   const metade = (k) => `<g class="t-al" data-k="${k}">${adesivo([
     { d: `M${2 * k} -2Q${-14 * k} -2 ${-14 * k} 14Q${-14 * k} 26 ${-6 * k} 32L${6 * k} 32Q${1 * k} 22 ${4 * k} 12Q${6 * k} 4 ${2 * k} -2Z` },
     { d: `M${-6 * k} 28L${-16 * k} 72Q${-20 * k} 120 ${-13 * k} 152L${-3 * k} 152Q${-7 * k} 112 ${0 * k} 72L${5 * k} 30Z`, cor: "var(--caramelo)" },
@@ -147,18 +147,18 @@ export function alicate(sw, { antebraco = [1, 0.25, -0.3] } = {}) {
 // fechando na frente dela e o polegar por cima dos dedos. A pata fica solta embaixo da mão, com as unhas à vista.
 // Origem: o eixo da perna na altura da pegada; r = raio da perna (mm). Devolve { atras, frente } (a perna fica entre as duas).
 const SEG = {
-  dist: [1, 0.08, 0], costas: [0, 0, 1], antebraco: [-0.8, 0.55, 0.25],
+  dist: [1, 0.08, 0], costas: [0, 0, 1], antebraco: [-0.8, 0.55, 0.25], cotovelo: [-0.32, 1, -0.2],
   9: { dedos: [[86, 86, 61.9, 3], [96, 88, 63.4, 0], [88, 90, 64.8, -3], [58, 84, 60.5, -6]], pol: [52, 81, 60, 60], o: [70, 0, -21] },
   13: { dedos: [[78, 74, 53.3, 3], [86, 78, 56.2, 0], [78, 78, 56.2, -3], [50, 72, 51.8, -6]], pol: [57, 75, 51, 42], o: [70, 0, -25] },
   18: { dedos: [[68, 64, 46.1, 3], [76, 66, 47.5, 0], [68, 66, 47.5, -3], [42, 62, 44.6, -6]], pol: [71, 59, 5, 57], o: [70, 0, -30] },
   24: { dedos: [[58, 54, 38.9, 3], [68, 54, 38.9, 0], [60, 56, 40.3, -3], [36, 52, 37.4, -6]], pol: [68, 73, 35, 33], o: [70, 0, -36] },
 };
-export function segura(sw, r = 13, { antebraco = SEG.antebraco } = {}) {
+export function segura(sw, r = 13, { antebraco = SEG.antebraco, cotovelo = SEG.cotovelo } = {}) {
   const k = r < 11 ? 9 : r < 15.5 ? 13 : r < 21 ? 18 : 24, P = SEG[k];
   const R = M.orienta(SEG.dist, SEG.costas), lado = -1;
   const desloca = M.vezes(M.aplica(R, [P.o[0], P.o[1] * lado, P.o[2]]), -1);
   const pose = { dedos: P.dedos, polegar: M.polegar(P.pol[0], P.pol[1], [P.pol[2], P.pol[3]]) };
-  const { corpos } = M.partes(pose, R, { lado, desloca, antebraco, corta: { o: [0, 0, 0], n: [0, 0, 1] } });
+  const { corpos } = M.partes(pose, R, { lado, desloca, antebraco, cotovelo, corta: { o: [0, 0, 0], n: [0, 0, 1] } });
   return M.desenha(corpos, { sw, camadas: true });
 }
 // distância (mm) do eixo da pegada até a beirada de baixo da mão (o dedo mínimo)
@@ -204,18 +204,20 @@ export function ducha(sw, dd = DUC.d) {
   return { svg: M.desenha(corpos, { sw, extras }), cauda: [n(cauda[0]), n(cauda[1])], saida: M.unit(M.menos(A, O)).slice(0, 2), jato: [dn[0] / L, dn[1] / L] };
 }
 
-// Mão esquerda espalhando o xampu: "topo" esfrega com a ponta dos dedos (no alto da cabeça), "peito" com a mão
-// espalmada, as costas para nós. Origem: o meio das pontas dos dedos (onde a mão encosta no pelo).
+// Mão esquerda espalhando o xampu, as costas da mão para nós: "topo" espalmada no alto da cabeça, os dedos
+// abertos e um pouco curvos por cima da testa; "pontas" com a ponta dos dedos (cabeça pequena, a mão é maior que
+// ela); "peito" espalmada no peito. Origem: o meio dos dedos (ou o meio das pontas), o que encosta no pelo.
 const ESF = {
-  topo: { dist: [1, 0.25, 0], costas: [0, -1, 0.2], dedos: [[40, 35, 18, 4], [42, 38, 20, 0], [44, 38, 20, -4], [46, 40, 20, -9]], pol: [30, 15, 15, 20], antebraco: [-1, -0.4, 0.2] },
-  peito: { dist: [0.8, 0.6, 0.1], costas: [0.2, -0.3, -1], dedos: [[25, 28, 14, 3], [22, 26, 12, 0], [25, 28, 14, -3], [28, 30, 16, -8]], pol: [35, 25, 10, 15], antebraco: [-1, -0.5, 0.4] },
+  topo: { dist: [0.95, 0.3, -0.1], costas: [0.15, -0.35, -0.92], dedos: [[14, 20, 8, 9], [12, 18, 8, 1], [14, 20, 8, -6], [17, 22, 10, -13]], pol: [10, 30, 10, 10], antebraco: [-0.92, -0.38, 0.1] },
+  pontas: { dist: [0.6, 0.8, 0.1], costas: [0.1, -0.5, -0.86], dedos: [[25, 28, 12, 10], [22, 26, 12, 2], [25, 28, 12, -6], [28, 30, 14, -13]], pol: [15, 35, 15, 10], antebraco: [-0.8, -0.6, 0.1], pontas: true },
+  peito: { dist: [0.55, 0.82, 0.1], costas: [0.15, -0.25, -0.95], dedos: [[12, 16, 8, 8], [10, 14, 8, 1], [12, 16, 8, -6], [15, 18, 10, -12]], pol: [12, 32, 10, 10], antebraco: [-0.85, -0.5, 0.15] },
 };
 export function esfrega(sw, tipo = "topo") {
   const P = ESF[tipo], R = M.orienta(M.unit(P.dist), M.unit(P.costas)), lado = -1;
   const pose = { dedos: P.dedos, polegar: M.polegar(P.pol[0], P.pol[1], [P.pol[2], P.pol[3]]) };
   const { esqueleto: e, tela } = M.partes(pose, R, { lado });
-  const pontas = e.dedos.slice(0, 3).map((dd) => tela(dd.pts[dd.pts.length - 1]));
-  const c = M.vezes(pontas.reduce((t, p) => M.soma(t, p), [0, 0, 0]), -1 / pontas.length);
+  const meio = e.dedos.slice(0, 3).map((dd) => tela(P.pontas ? dd.pts[3] : M.vezes(M.soma(dd.pts[1], dd.pts[2]), 0.5)));
+  const c = M.vezes(meio.reduce((t, p) => M.soma(t, p), [0, 0, 0]), -1 / meio.length);
   const { corpos } = M.partes(pose, R, { lado, desloca: c, antebraco: P.antebraco });
   return M.desenha(corpos, { sw });
 }

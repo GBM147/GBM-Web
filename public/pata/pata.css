@@ -20,12 +20,13 @@
   --papel-2: color-mix(in srgb, var(--tinta) 6%, var(--papel));
   --papel-3: color-mix(in srgb, #fff 55%, var(--papel));
   --caramelo-forte: color-mix(in srgb, var(--caramelo) 86%, var(--tinta));
-  /* jornada: luva de nitrilo, manga do uniforme e aço das ferramentas */
-  --luva: #b5a3db;
-  --luva-sombra: #9884c4;
-  --manga: color-mix(in srgb, var(--tinta) 72%, #9b86c4);
-  --manga-sombra: color-mix(in srgb, var(--tinta) 86%, #9b86c4);
-  --manga-punho: color-mix(in srgb, var(--tinta) 62%, #9b86c4);
+  /* jornada: pele das mãos, manga do uniforme e aço das ferramentas */
+  --pele: #c98d68;
+  --pele-sombra: #a86e4e;
+  --unha: #ebc4ab;
+  --manga: #6f5b90;
+  --manga-sombra: #564571;
+  --manga-punho: #7f6ba1;
   --aco: #dcd9e3;
   --aco-sombra: #a8a2b6;
   --borracha: color-mix(in srgb, var(--tinta) 84%, var(--papel));

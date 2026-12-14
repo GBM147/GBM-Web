@@ -569,6 +569,8 @@ export const CENAS = {
         esquerda: esq ? [...p(esq.x + m.W * 0.02, esq.y + m.cab * 0.08), -16] : null,
       };
     },
+    // cabeça com menos de 15 cm de altura: a mão é maior que ela e esfrega só com a ponta dos dedos
+    cabecaPequena(g) { return (medir(g).cab * g.escala) / O.cm(g) < 15; },
     // o peito aparece o bastante (12 cm acima da borda) para a mão espalmada esfregar sem cobrir o focinho?
     temPeito(g) {
       const m = medir(g), { borda, u } = this.medidas(g);
@@ -640,7 +642,7 @@ export const CENAS = {
         + frenteB
         + `<g class="b-agua" style="fill:none;stroke:var(--tinta);stroke-width:${f1(Math.max(2.5, 0.28 * u))};stroke-linecap:round;stroke-dasharray:${f1(2.2 * u)} ${f1(1.6 * u)};opacity:.5">${jatos}</g>`
         + `<g class="b-ducha" ${posto(mira.x, mira.y, mira.r, s)}>${d.svg}</g>`
-        + `<g class="b-mao-topo" transform="translate(-3000 0)">${O.esfrega(sw, "topo")}</g>`
+        + `<g class="b-mao-topo" transform="translate(-3000 0)">${O.esfrega(sw, this.cabecaPequena(g) ? "pontas" : "topo")}</g>`
         + `<g class="b-mao-peito" transform="translate(-3000 0)">${O.esfrega(sw, "peito")}</g>`
         + gotas(16) + gotas(3, "x-pinga")
         + Array.from({ length: 6 }, () => `<g class="x-floco" style="opacity:0"><circle class="l o" r="11" style="stroke-width:4"/></g>`).join("");
@@ -716,14 +718,15 @@ export const CENAS = {
       leva(tl, duc, longe(ordem[ordem.length - 1]), 2.35, 0.5, "power2.in");
       // fecha a água: o friozinho dá uma tremedeira
       a.treme(tl, 2.4, 0.55);
-      // 2. xampu: a ponta dos dedos esfrega o alto da cabeça, de uma orelha à outra; a espuma nasce onde passam
+      // 2. xampu: a mão espalmada esfrega o alto da cabeça em voltinhas, de uma orelha à outra; a espuma nasce onde passa
       const topo = movel(svg.querySelector(".b-mao-topo"), -3000, 0, 0, s), mp = movel(svg.querySelector(".b-mao-peito"), -3000, 0, 0, s);
-      const noTopo = (ang) => { const p = pontoEm(g, "cabeca", ang); return p ? g.cena(p.x, p.y + m.cab * 0.05) : null; };
-      const passos = [228, 246, 262, 278, 294, 310, 296, 270, 244].map(noTopo).filter(Boolean);
+      const dentro = this.cabecaPequena(g) ? 0.4 * u : 1.4 * u;
+      const noTopo = (ang) => { const p = pontoEm(g, "cabeca", ang); return p ? g.cena(p.x, p.y + Math.min(m.cab * 0.1, dentro / g.escala)) : null; };
+      const passos = [236, 250, 264, 278, 292, 302, 288, 268, 248].map(noTopo).filter(Boolean);
       if (passos.length) {
-        leva(tl, topo, { x: passos[0][0] - 900, y: passos[0][1] - 600 }, 2.6);
+        leva(tl, topo, { x: passos[0][0] - 900, y: passos[0][1] - 420 }, 2.6);
         leva(tl, topo, { x: passos[0][0], y: passos[0][1] }, 2.65, 0.45, "power2.out");
-        passos.slice(1).forEach(([x, y], i) => leva(tl, topo, { x: x + (i % 2 ? 0.4 : -0.4) * u, y: y + (i % 2 ? 0.5 : -0.3) * u }, 3.1 + i * 0.15, 0.15, "sine.inOut"));
+        passos.slice(1).forEach(([x, y], i) => leva(tl, topo, { x: x + (i % 2 ? 1.2 : -1.2) * u, y: y + (i % 2 ? 0.9 : -0.6) * u }, 3.1 + i * 0.15, 0.15, "sine.inOut"));
         // cada bolha nasce quando os dedos passam por cima dela
         bolhas.forEach((b, i) => {
           const bx = Number(b[1]?.getAttribute("cx")) * g.escala + g.x0;
@@ -733,14 +736,14 @@ export const CENAS = {
         if (a.cabeca) tl.to(a.cabeca, { y: m.H * 0.006, svgOrigin: a.pc, duration: 0.3 }, 2.95).to(a.cabeca, { y: 0, svgOrigin: a.pc, duration: 0.4 }, 4.4);
         a.olhos(tl, 0.5, 3.0, 0.4);
         // sem peito para esfregar (cão pequeno), os dedos fazem mais uma passada na cabeça
-        const mais = this.temPeito(g) ? [] : [258, 282, 300, 276, 250, 236].map(noTopo).filter(Boolean);
-        mais.forEach(([x, y], i) => leva(tl, topo, { x: x + (i % 2 ? 0.4 : -0.4) * u, y: y + (i % 2 ? 0.5 : -0.3) * u }, 4.4 + i * 0.17, 0.17, "sine.inOut"));
+        const mais = this.temPeito(g) ? [] : [262, 284, 298, 276, 254, 242].map(noTopo).filter(Boolean);
+        mais.forEach(([x, y], i) => leva(tl, topo, { x: x + (i % 2 ? 1.2 : -1.2) * u, y: y + (i % 2 ? 0.9 : -0.6) * u }, 4.4 + i * 0.17, 0.17, "sine.inOut"));
         const fim = mais.length ? mais[mais.length - 1] : passos[passos.length - 1], tf = 4.4 + mais.length * 0.17;
         if (a.cabeca && mais.length) tl.to(a.cabeca, { y: m.H * 0.006, rotation: -2, svgOrigin: a.pc, duration: 0.3 }, 4.45).to(a.cabeca, { y: 0, rotation: 0, svgOrigin: a.pc, duration: 0.4 }, tf);
-        leva(tl, topo, { x: fim[0] - 900, y: fim[1] - 600 }, tf, 0.4, "power2.in");
+        leva(tl, topo, { x: fim[0] - 900, y: fim[1] - 420 }, tf, 0.4, "power2.in");
       }
       // ... e espalmada no peito, em círculos
-      const [pcx, pcy] = [g.cena(m.px + m.W * 0.08, 0)[0], borda - 3 * u], temPeito = this.temPeito(g);
+      const [pcx, pcy] = [g.cena(m.px + m.W * 0.06, 0)[0], (borda + g.cena(0, m.py)[1]) / 2 + 1.5 * u], temPeito = this.temPeito(g);
       if (temPeito) {
         leva(tl, mp, { x: pcx - 900, y: pcy - 600 }, 4.4);
         leva(tl, mp, { x: pcx, y: pcy }, 4.5, 0.4, "power2.out");

@@ -1,4 +1,4 @@
-// Mão de luva desenhada a partir de um esqueleto 3D simples: cada osso é um tronco de cone
+// Mão (de pele, com unhas e vincos) desenhada a partir de um esqueleto 3D simples: cada osso é um tronco de cone
 // (duas esferas), a palma é a casca de algumas esferas. Projeção ortográfica; as peças são
 // pintadas de trás para a frente, com o contorno de adesivo por fora, um lado na sombra e a
 // linha fina só onde uma peça passa na frente de outra (as juntas ficam lisas).
@@ -19,7 +19,7 @@ export const gira = (v, e, ang) => {
 };
 const n1 = (v) => Math.round(v * 10) / 10;
 
-// medidas de uma mão adulta (luva incluída): juntas da base, ossos e raios em cada junta
+// medidas de uma mão adulta: juntas da base, ossos e raios em cada junta
 export const DEDOS = [
   { base: [87, 23, 0], L: [40, 24, 17], r: [10.3, 9.4, 8.4, 7.6], abre: 4 }, // indicador
   { base: [91, 5, 1], L: [44, 27, 18], r: [10.6, 9.7, 8.6, 7.8], abre: 0 }, // médio
@@ -31,16 +31,16 @@ const PALMA = [[3, 13, -1, 12.5], [3, -13, -1, 12.5], [32, 20, -6, 13.5], [42, -
 
 // cadeia de ossos: u é a direção do osso, n a normal da unha; dobra em torno de n × u (para a palma)
 export function cadeia(base, u, n, L, r, dobra) {
-  const pts = [base];
+  const pts = [base], us = [], ns = [];
   let p = base, uu = unit(u), nn = unit(n);
   for (let k = 0; k < L.length; k++) {
     const a = unit(vetorial(nn, uu));
     uu = gira(uu, a, dobra[k] || 0);
     nn = gira(nn, a, dobra[k] || 0);
     p = soma(p, vezes(uu, L[k]));
-    pts.push(p);
+    pts.push(p); us.push(uu); ns.push(nn);
   }
-  return { pts, r: r.slice(0, pts.length), u: uu, n: nn };
+  return { pts, r: r.slice(0, pts.length), u: uu, n: nn, us, ns };
 }
 
 // direção do polegar: "abre" gira o osso da base para baixo da palma (oposição), "leque" o afasta do indicador no plano da palma
@@ -134,8 +134,14 @@ function linha(poli, grupos, soltas = []) {
   return d;
 }
 
+// braço (mm a partir do pulso): antebraço de pele, fino no pulso e mais largo no músculo; a manga dobrada
+// logo abaixo do cotovelo (dois rolos de pano) e a manga, que continua até sair da cena
+const ANTEBRACO = [[6, 25.5], [80, 29], [150, 34.5], [214, 35.5]];
+const ROLOS = [[[196, 39.5], [222, 41]], [[219, 42], [247, 41.5]]];
+const MANGA = [[244, 41], [null, 47]];
+
 // partes da mão na tela: corpos (palma, cada dedo, polegar, braço), cada um com peças
-export function partes(pose, R, { lado = 1, braco = 1400, desloca = [0, 0, 0], corta = null, antebraco = null } = {}) {
+export function partes(pose, R, { lado = 1, braco = 1400, desloca = [0, 0, 0], corta = null, antebraco = null, cotovelo = null } = {}) {
   // antebraço numa direção da tela (o pulso dobra o que precisar)
   if (antebraco) pose = { ...pose, atras: naMao(R, [0, 0, 0], unit(antebraco), lado) };
   const e = esqueleto(pose);
@@ -145,15 +151,22 @@ export function partes(pose, R, { lado = 1, braco = 1400, desloca = [0, 0, 0], c
   const D = (p, a, r) => ({ c: tela(p), a: unit(eixo(a)), r });
   const corpos = [];
   const corpo = (nome, pecas, prof, raiz) => corpos.push({ nome, pecas, raiz, prof: prof ?? pecas.reduce((t, p) => t + p.prof, 0) / pecas.length });
-  const peca = (formas, grupos = [], tipo = "luva") => ({ formas, grupos, tipo, prof: formas.reduce((t, f) => t + (Array.isArray(f) ? f[2] : f.c[2]), 0) / formas.length });
-  // braço: luva até o punho da manga, punho de malha e manga (cilindros, saem do pulso para trás)
+  const peca = (formas, grupos = [], tipo = "pele") => ({ formas, grupos, tipo, prof: formas.reduce((t, f) => t + (Array.isArray(f) ? f[2] : f.c[2]), 0) / formas.length });
+  // braço: pele do pulso ao cotovelo, os rolos da manga por cima e a manga (o braço pode dobrar um pouco no cotovelo)
   const at = e.atras, pr = PALMA[0], pu = PALMA[1];
   const ao = (dist) => soma(vezes(at, dist), [0, 0, -1]);
   const pulso = [C(pr, pr[3]), C(pu, pu[3])];
   const zp = pulso[0][2] / 2 + pulso[1][2] / 2;
-  corpo("luva", [peca([...pulso, D(ao(58), at, 22)], [pulso])], zp + 6, pulso);
-  corpo("manga", [peca([D(ao(66), at, 27.5), D(ao(braco), at, 34)], [], "manga")], zp + 5);
-  corpo("punho", [peca([D(ao(46), at, 25), D(ao(70), at, 26.5)], [], "punho")], zp + 4);
+  const ab = ANTEBRACO.map(([s, r]) => D(ao(s), at, r));
+  corpo("antebraco", [peca([...pulso, ab[0], ab[1]], [pulso, [ab[1]]]), peca(ab.slice(1), [[ab[1]]])], zp + 6, pulso);
+  const at2 = cotovelo ? naMao(R, [0, 0, 0], unit(cotovelo), lado) : at;
+  const cot = ao(MANGA[0][0]), ombro = soma(cot, vezes(at2, braco));
+  const manga = peca([D(cot, at2, MANGA[0][1]), D(ombro, at2, MANGA[1][1])], [], "manga");
+  manga.detalhe = (sw) => [0.06, 0.12].map((t, k) => dobraPano(tela(soma(cot, vezes(at2, 26 + 30 * k))), unit(eixo(at2)), 43, sw, k ? -0.3 : 0.25)).join("");
+  corpo("manga", [manga], zp + 5);
+  const rolos = ROLOS.map(([[s0, r0], [s1, r1]]) => peca([D(ao(s0), at, r0), D(ao(s1), at, r1)], [], "punho"));
+  rolos.forEach((p, k) => { p.detalhe = (sw) => dobraPano(tela(ao(ROLOS[k][0][0] / 2 + ROLOS[k][1][0] / 2)), unit(eixo(at)), ROLOS[k][1][1], sw, 0.12, 0.2, 0.8); });
+  corpo("punho", rolos, zp + 4);
   // palma: esferas da palma, juntas dos dedos e a base do polegar (com a membrana até o indicador)
   const nos = e.dedos.map((d) => C(d.pts[0], d.r[0] + 0.6));
   const pc = e.polegar.pts.map((p, k) => C(p, e.polegar.r[k]));
@@ -161,10 +174,17 @@ export function partes(pose, R, { lado = 1, braco = 1400, desloca = [0, 0, 0], c
   const palma = peca([...base, ...nos, pc[0], pc[1]], [[base[0], base[1]], nos, [pc[1]]]);
   palma.soltas = [base[0], base[1]];
   corpo("palma", [palma]);
+  // costas do dedo viradas para quem vê: unha na ponta e vincos na junta do meio
+  const ve = (n) => -eixo(n)[2];
   const ossos = (ch, nome, de = 0) => {
     const cs = ch.pts.map((p, k) => C(p, ch.r[k]));
     const pecas = [];
     for (let k = de; k < cs.length - 1; k++) pecas.push(peca([cs[k], cs[k + 1]], k < cs.length - 2 ? [[cs[k]], [cs[k + 1]]] : [[cs[k]]]));
+    const ult = ch.pts.length - 1, nu = ch.ns[ult - 1], uu = ch.us[ult - 1];
+    if (ve(nu) > 0.22) pecas[pecas.length - 1].detalhe = (sw) => unha(ch.pts[ult], uu, nu, ch.r[ult], tela, sw);
+    // vinco: na junta do meio dos dedos (no polegar, na única junta)
+    const j = de ? 2 : 1, nj = unit(soma(ch.ns[j - 1], ch.ns[j])), uj = unit(soma(ch.us[j - 1], ch.us[j]));
+    if (ve(nj) > 0.35 && pecas.length > 1 && escalar(ch.us[j - 1], ch.us[j]) > 0.64) pecas[j - de].vinco = (sw) => vinco(ch.pts[j], uj, nj, ch.r[j], tela, sw);
     corpo(nome, pecas, undefined, [cs[de]]);
   };
   e.dedos.forEach((d, i) => ossos(d, "d" + i));
@@ -195,8 +215,8 @@ export function desenha(corpos, { sw = 2.6, fina = 0.6, luz = [-0.5, -0.86], ext
   return pinta(corpos, { sw, fina, luz, extras, cores });
 }
 function pinta(corpos, { sw, fina, luz, extras, cores, emendas = false }) {
-  const cor = { luva: "var(--luva)", luvaSombra: "var(--luva-sombra)", punho: "var(--manga-punho)", punhoSombra: "var(--manga-sombra)", manga: "var(--manga)", mangaSombra: "var(--manga-sombra)", tinta: "var(--tinta)", ...cores };
-  const tons = (p) => (p.tipo === "manga" ? [cor.manga, cor.mangaSombra] : p.tipo === "punho" ? [cor.punho, cor.punhoSombra] : [cor.luva, cor.luvaSombra]);
+  const cor = { pele: "var(--pele)", peleSombra: "var(--pele-sombra)", punho: "var(--manga-punho)", punhoSombra: "var(--manga-sombra)", manga: "var(--manga)", mangaSombra: "var(--manga-sombra)", tinta: "var(--tinta)", ...cores };
+  const tons = (p) => (p.tipo === "manga" ? [cor.manga, cor.mangaSombra] : p.tipo === "punho" ? [cor.punho, cor.punhoSombra] : [cor.pele, cor.peleSombra]);
   // com um plano de corte: primeiro o que está atrás dele, depois a ferramenta, depois o resto (cada grupo por profundidade)
   const chave = (c) => (c.extra ? 0 : c.plano || 0);
   const todos = [...corpos, ...extras.map((x) => ({ ...x, extra: true }))].sort((a, b) => chave(b) - chave(a) || b.prof - a.prof);
@@ -213,8 +233,47 @@ function pinta(corpos, { sw, fina, luz, extras, cores, emendas = false }) {
     // as emendas com outro corpo (raiz do dedo, pulso) ficam inteiras na luz: sem meia-lua escura na junta
     svg += pecas.map((p) => `<path d="${caminho(casca(p.formas, true, luz, c.raiz || []))}" style="fill:${tons(p)[0]}"/>`).join("");
     svg += `<path d="${pecas.map((p) => linha(p.poli, p.grupos, p.soltas)).join("")}" style="fill:none;stroke:${cor.tinta};stroke-width:${n1(sw * fina)};stroke-linecap:round;stroke-linejoin:round"/>`;
+    // vincos, unhas e dobras do pano por cima da peça
+    svg += pecas.map((p) => (p.vinco ? p.vinco(sw) : "") + (p.detalhe ? p.detalhe(sw) : "")).join("");
   }
   return svg;
+}
+
+// ---------- detalhes ----------
+const traco = (pts) => "M" + pts.map((p) => `${n1(p[0])} ${n1(p[1])}`).join("L");
+// unha: placa nas costas da ponta do dedo (n = normal das costas, u = direção do osso), ponta livre mais reta que a cutícula
+function unha(ponta, u, n, r, tela, sw) {
+  const w = unit(vetorial(n, u)), c = soma(soma(ponta, vezes(u, -r * 0.4)), vezes(n, r * 0.72));
+  const L = r * 0.8, W = r * 0.66, pts = [];
+  for (let k = 0; k < 24; k++) {
+    const t = (k / 24) * 2 * Math.PI, ct = Math.cos(t), st = Math.sin(t);
+    const x = ct >= 0 ? L * Math.abs(ct) ** 0.55 : L * ct * 0.9;
+    const y = W * Math.sign(st) * Math.abs(st) ** (ct >= 0 ? 0.75 : 1);
+    pts.push(tela(soma(soma(c, vezes(u, x)), vezes(w, y))));
+  }
+  return `<path d="${traco(pts)}Z" style="fill:var(--unha);stroke:var(--pele-sombra);stroke-width:${n1(sw * 0.34)};stroke-linejoin:round"/>`;
+}
+// vincos da pele nas costas de uma junta esticada: dois arcos curtos em volta do dedo
+function vinco(junta, u, n, r, tela, sw) {
+  const w = unit(vetorial(n, u));
+  const arco = (o, a) => {
+    const pts = [];
+    for (let k = -4; k <= 4; k++) { const f = (k / 4) * a; pts.push(tela(soma(soma(junta, vezes(u, o)), vezes(soma(vezes(n, Math.cos(f)), vezes(w, Math.sin(f))), r)))); }
+    return traco(pts);
+  };
+  return `<path d="${arco(-1.8, 0.62) + arco(1.5, 0.42)}" style="fill:none;stroke:var(--pele-sombra);stroke-width:${n1(sw * 0.42)};stroke-linecap:round"/>`;
+}
+// dobra de pano numa manga: arco da seção do cilindro (centro c, eixo a, raio r, já na tela) do lado que olha para quem vê
+function dobraPano(c, a, r, sw, curva = 0.25, de = 0.12, ate = 0.62) {
+  const h = Math.hypot(a[0], a[1]);
+  if (h < 0.2) return "";
+  const e1 = [-a[1] / h, a[0] / h, 0], e2 = [(a[2] * a[0]) / h, (a[2] * a[1]) / h, -h];
+  const pts = [];
+  for (let k = 0; k <= 10; k++) {
+    const th = Math.PI * (de + ((ate - de) * k) / 10);
+    pts.push(soma(soma(soma(c, vezes(e1, r * Math.cos(th))), vezes(e2, r * Math.sin(th))), vezes(a, r * curva * Math.sin(th))));
+  }
+  return `<path d="${traco(pts)}" style="fill:none;stroke:var(--manga-sombra);stroke-width:${n1(sw * 0.55)};stroke-linecap:round"/>`;
 }
 
 // ---------- pegadas ----------
