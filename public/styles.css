@@ -595,21 +595,14 @@ html.has-3d .hero .story-glow { opacity: 0; transition: opacity .6s ease; }
 }
 
 /* ===== Direção B · Editorial escuro =====
-   Preto quente, papel e laranja só nos detalhes. Títulos em serifada de revista (Instrument Serif),
-   o resto em Manrope. As palavras gigantes dão lugar às fotos dos modelos em tela cheia, que trocam
+   Preto quente, papel e laranja só nos detalhes. Títulos na geométrica larga Unbounded
+   (como o G do logo), o resto em Manrope; destaque só no tamanho, nunca em outra cor. As palavras gigantes dão lugar às fotos dos modelos em tela cheia, que trocam
    junto com o site mostrado no celular. Menos brilho, mais espaço e linhas finas. */
 @font-face {
-  font-family: "Instrument Serif";
-  src: url("/assets/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+  font-family: "Unbounded";
+  src: url("/assets/fonts/unbounded-latin-wght-normal.woff2") format("woff2");
   font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("/assets/fonts/instrument-serif-latin-400-italic.woff2") format("woff2");
-  font-style: italic;
-  font-weight: 400;
+  font-weight: 200 900;
   font-display: swap;
 }
 :root {
@@ -624,12 +617,12 @@ html.has-3d .hero .story-glow { opacity: 0; transition: opacity .6s ease; }
   --orange: #e65a32;
   --orange-light: #ec7a50;
   --orange-dark: #c2471f;
-  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --display: "Unbounded", system-ui, sans-serif;
   --body: "Manrope", system-ui, sans-serif;
   color-scheme: dark;
 }
 body { background: var(--ink); color: var(--paper); font-family: var(--body); }
-em { font-family: var(--serif); font-style: italic; font-weight: 400; }
+em { font-family: inherit; font-style: normal; font-weight: inherit; }
 ::selection { background: var(--orange); color: var(--ink); }
 
 /* Header: translucent black, numbered links, the call to action underlined in orange. */
@@ -641,7 +634,7 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .header-cta, .site-header.on-dark .header-cta { gap: 10px; padding: 9px 0; border-radius: 0; background: transparent; color: var(--paper); border-bottom: 1px solid var(--orange); }
 .header-cta:hover, .site-header.on-dark .header-cta:hover { background: transparent; color: var(--orange-light); }
 .mobile-menu { background: var(--ink); }
-.mobile-menu a { font-family: var(--serif); font-size: 34px; font-weight: 400; letter-spacing: -.01em; border-color: var(--rule); }
+.mobile-menu a { font-family: var(--display); font-size: 24px; font-weight: 600; letter-spacing: -.045em; border-color: var(--rule); }
 
 /* Labels: small caps with a fine line instead of a dot. */
 .hero-kicker, .eyebrow, .hero .hero-kicker { font-family: var(--body); font-size: 11px; font-weight: 600; letter-spacing: .2em; color: var(--muted); }
@@ -656,14 +649,14 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .text-link, .hero .text-link { border-color: #4a463f; color: var(--paper); }
 .text-link:hover, .hero .text-link:hover { color: var(--orange-light); border-color: var(--orange-light); }
 
-/* Headlines in the magazine serif. */
-.hero .hero-title { font-family: var(--serif); font-weight: 400; font-size: clamp(68px, 7.4vw, 118px); line-height: .9; letter-spacing: -.012em; color: var(--paper); }
-.hero .hero-title em { color: var(--orange-light); font-size: 1em; letter-spacing: -.01em; line-height: .9; }
+/* Headlines in one font, weight and color: the closing words only grow. */
+.hero .hero-title { font-family: var(--display); font-weight: 600; font-size: clamp(44px, 4.8vw, 78px); line-height: 1.02; letter-spacing: -.045em; color: var(--paper); }
+.hero .hero-title em { font-size: 1.22em; letter-spacing: inherit; line-height: inherit; color: inherit; }
 .hero .hero-description, .hero .hero-note, .story-text { color: var(--soft); }
-.story-num { font-family: var(--serif); font-weight: 400; font-size: clamp(130px, 13.5vw, 214px); line-height: .8; letter-spacing: -.02em; }
-.story-num small { margin-left: .12em; font-family: var(--body); font-size: .15em; font-weight: 600; letter-spacing: .04em; color: var(--orange-light); }
-.story-line, .project-panel .story-line { font-family: var(--serif); font-weight: 400; font-size: clamp(48px, 5vw, 82px); line-height: .95; letter-spacing: -.01em; }
-.story-line em { color: var(--orange-light); }
+.story-num { font-family: var(--display); font-weight: 600; font-size: clamp(96px, 10vw, 160px); line-height: .9; letter-spacing: -.06em; }
+.story-num small { margin-left: .08em; font-family: inherit; font-size: .36em; font-weight: inherit; letter-spacing: -.03em; color: inherit; }
+.story-line, .project-panel .story-line { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 3.2vw, 52px); line-height: 1.04; letter-spacing: -.045em; }
+.story-line em { font-size: 1.22em; color: inherit; }
 .project-count { font-family: var(--body); color: var(--orange-light); }
 .project-count small { color: #5d5951; }
 .project-kind, .project-note { color: var(--muted); }
@@ -695,9 +688,9 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 .poster-phone { width: min(220px, 40%); }
 
 /* Plans: names and prices in the serif, the featured tag underlined. */
-.plan-name { font-family: var(--serif); font-weight: 400; font-size: clamp(54px, 5.4vw, 92px); line-height: .92; letter-spacing: -.01em; }
+.plan-name { font-family: var(--display); font-weight: 600; font-size: clamp(36px, 3.6vw, 58px); line-height: 1; letter-spacing: -.045em; }
 .plan-price span { font-family: var(--body); color: var(--orange-light); }
-.plan-price strong { font-family: var(--serif); font-weight: 400; font-size: clamp(130px, 13.5vw, 214px); line-height: .8; letter-spacing: -.02em; color: var(--paper); background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+.plan-price strong { font-family: var(--display); font-weight: 500; font-size: clamp(96px, 10vw, 160px); line-height: .9; letter-spacing: -.06em; color: var(--paper); background: none; -webkit-background-clip: border-box; background-clip: border-box; }
 .plan-price small, .plan-panel .price-audience, .pricing-note { color: var(--muted); }
 .plan-panel .price-desc { color: var(--soft); }
 .plan-panel .price-tag, .plan-panel .price-audience span { color: var(--orange-light); }
@@ -707,22 +700,22 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 
 /* Contact: the big serif question, then a flat form card. */
 .contact-section, .contact-stage { background: var(--ink); }
-.contact-intro h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(66px, 8vw, 134px); line-height: .9; letter-spacing: -.012em; }
-.contact-intro h2 em { color: var(--orange-light); font-size: 1em; }
-.contact-intro h2 > svg { color: var(--orange-light); }
+.contact-intro h2 { font-family: var(--display); font-weight: 600; font-size: clamp(40px, 4.5vw, 76px); line-height: 1.02; letter-spacing: -.045em; }
+.contact-intro h2 em { font-size: 1.22em; color: inherit; }
+.contact-intro h2 > svg { color: inherit; }
 .contact-copy > p, .contact-details > span, .form-heading > span, .form-note, .form-status { color: var(--muted); }
 .contact-steps li { color: var(--paper); }
 .contact-steps b { border-color: #3a362f; color: var(--orange-light); }
 .contact-form { padding: 32px; border: 1px solid var(--rule); border-radius: 4px; background: var(--charcoal); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.form-heading h3 { font-family: var(--serif); font-weight: 400; font-size: 36px; line-height: 1; letter-spacing: -.01em; }
+.form-heading h3 { font-family: var(--display); font-weight: 600; font-size: 26px; line-height: 1.1; letter-spacing: -.045em; }
 .contact-form input:not([type="checkbox"]), .contact-form textarea, .contact-form select { background: var(--ink); border-color: #34312b; border-radius: 3px; }
 .contact-form input:focus, .contact-form textarea:focus, .contact-form select:focus { border-color: var(--orange-light); }
 .form-submit { border-radius: 3px; }
 
 /* Segment band and footer. */
 .marquee-band { background: var(--ink); border-color: var(--rule); }
-.marquee-group span, .marquee-group em { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 4.4vw, 64px); letter-spacing: -.01em; }
-.marquee-group em { font-style: italic; color: var(--orange-light); }
+.marquee-group span, .marquee-group em { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3vw, 44px); letter-spacing: -.045em; }
+.marquee-group em { font-style: normal; color: inherit; }
 .marquee-group svg { width: 12px; height: 12px; color: #5d5951; }
 .site-footer { background: var(--ink); border-color: var(--rule); }
 .footer-mark { font-family: var(--body); }
@@ -739,14 +732,14 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
   .hero .scene-photos { bottom: auto; left: 0; width: 100%; height: clamp(300px, 43svh, 420px); }
   .hero .scene-photos::after { background: linear-gradient(0deg, var(--ink) 0%, rgb(14 13 11 / 78%) 26%, rgb(14 13 11 / 22%) 62%, rgb(14 13 11 / 45%) 100%); }
   .plans-stage .scene-photos, .contact-stage .scene-photos, .scene-caption { display: none; }
-  .hero .hero-title { font-size: clamp(50px, 14vw, 76px); }
-  .story-num { font-size: clamp(100px, 28vw, 150px); }
-  .story-line, .project-panel .story-line { font-size: clamp(40px, 11vw, 58px); }
-  .plan-name { font-size: clamp(46px, 12vw, 64px); }
-  .plan-price strong { font-size: clamp(104px, 30vw, 150px); }
-  .contact-intro h2 { font-size: clamp(56px, 15.5vw, 88px); }
+  .hero .hero-title { font-size: clamp(32px, 9vw, 50px); }
+  .story-num { font-size: clamp(72px, 20vw, 110px); }
+  .story-line, .project-panel .story-line { font-size: clamp(26px, 7vw, 38px); }
+  .plan-name { font-size: clamp(32px, 8.4vw, 44px); }
+  .plan-price strong { font-size: clamp(72px, 21vw, 108px); }
+  .contact-intro h2 { font-size: clamp(34px, 9.4vw, 56px); }
   .contact-form { padding: 22px; }
-  .marquee-group span, .marquee-group em { font-size: clamp(30px, 8vw, 44px); }
+  .marquee-group span, .marquee-group em { font-size: clamp(22px, 5.6vw, 32px); }
 }
 
 /* Efeitos de texto (public/text-effects.js): a poeira dos títulos e o enxame dos preços. */
@@ -758,9 +751,9 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; }
 @media (min-width: 900px) and (max-height: 880px) {
   .plan-panel .price-tag { margin-bottom: 6px; }
   .plans-grid { padding-block: 12px; }
-  .plan-name { font-size: clamp(42px, 7.5vh, 64px); }
+  .plan-name { font-size: clamp(30px, 5.4vh, 46px); }
   .plan-price { margin-top: 2px; }
-  .plan-price strong { font-size: clamp(90px, 17vh, 150px); }
+  .plan-price strong { font-size: clamp(64px, 12vh, 110px); }
   .plan-panel .price-desc { margin-top: 6px; font-size: 14px; line-height: 1.6; }
   .plan-panel .price-audience { margin-top: 6px; }
   .plan-panel .price-features { margin-top: 12px; gap: 4px 24px; }
