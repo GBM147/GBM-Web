@@ -565,31 +565,14 @@ html.has-3d .scene-glow { opacity: 1; }
 html.scene-off .scene-glow { opacity: 0; }
 html.has-3d .hero .story-glow { opacity: 0; transition: opacity .6s ease; }
 
-/* Hero: the three examples up close; the scroll shows one after the other (no buttons) */
-.project-panel { max-width: 400px; }
-.project-count { font-family: var(--heading); font-size: 15px; font-weight: 700; letter-spacing: .14em; color: var(--orange); }
-.project-count small { font-size: 1em; color: #6d6c64; }
-.project-kind { margin-top: 12px; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: #bdbdb2; }
-.project-panel .story-line { margin-top: 14px; font-size: clamp(36px, 3.6vw, 54px); }
-.project-plan { display: inline-block; margin-top: 12px; padding: 5px 11px; border: 1px solid rgb(240 144 112 / 45%); border-radius: 30px; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f09070; }
-.project-plan + .project-kind { margin-top: 10px; }
-.project-note { display: flex; align-items: center; gap: 8px; margin-top: 22px; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #8d8b82; }
-.project-note::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
-
 /* Contact: the title and then how it works in one scene; the form follows, with the phone beside it */
 .contact-how > .eyebrow { margin-bottom: 4px; }
 .contact-layout { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 64px; align-items: center; }
 .contact-section:not(.is-story) .contact-how { margin-top: 56px; }
 
 @media (max-width: 899px) {
-  /* The caption sits at the bottom of the screen so the phone can grow above it. */
   .hero.is-story .story-copy { position: static; }
   .hero.is-story .story-copy > .story-panel { position: relative; z-index: 2; }
-  .hero.is-story .story-copy > .project-panel { position: absolute; left: 20px; right: 20px; bottom: calc(36px + var(--below, 0px)); max-width: none; }
-  .project-kind { margin-top: 6px; font-size: 11px; }
-  .project-panel .story-line { margin-top: 8px; font-size: 30px; }
-  .project-panel .story-text, .project-panel .text-link { display: none; }
-  .project-note { margin-top: 12px; }
   .contact-layout { grid-template-columns: minmax(0, 1fr); }
   .form-visual { display: none; }
 }
@@ -655,11 +638,8 @@ em { font-family: inherit; font-style: normal; font-weight: inherit; }
 .hero .hero-description, .hero .hero-note, .story-text { color: var(--soft); }
 .story-num { font-family: var(--display); font-weight: 600; font-size: clamp(96px, 10vw, 160px); line-height: .9; letter-spacing: -.06em; }
 .story-num small { margin-left: .08em; font-family: inherit; font-size: .36em; font-weight: inherit; letter-spacing: -.03em; color: inherit; }
-.story-line, .project-panel .story-line { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 3.2vw, 52px); line-height: 1.04; letter-spacing: -.045em; }
+.story-line { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 3.2vw, 52px); line-height: 1.04; letter-spacing: -.045em; }
 .story-line em { font-size: 1.22em; color: inherit; }
-.project-count { font-family: var(--body); color: var(--orange-light); }
-.project-count small { color: #5d5951; }
-.project-kind, .project-note { color: var(--muted); }
 
 /* Full-bleed photos of the examples, faded into the black; they change with the phone's screen. */
 .story-glow, .scene-glow, .story-word { display: none; }
@@ -673,7 +653,6 @@ em { font-family: inherit; font-style: normal; font-weight: inherit; }
 [data-photo] .scene-photos img { opacity: 0; }
 [data-photo="barbearia"] .scene-photos img[data-photo="barbearia"],
 [data-photo="restaurante"] .scene-photos img[data-photo="restaurante"],
-[data-photo="petshop"] .scene-photos img[data-photo="petshop"],
 [data-photo="hamburgueria"] .scene-photos img[data-photo="hamburgueria"] { opacity: 1; }
 .scene-caption { position: absolute; left: 48px; bottom: 44px; z-index: 2; margin: 0; font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
 .scene-caption { display: grid; }
@@ -734,7 +713,7 @@ em { font-family: inherit; font-style: normal; font-weight: inherit; }
   .plans-stage .scene-photos, .contact-stage .scene-photos, .scene-caption { display: none; }
   .hero .hero-title { font-size: clamp(32px, 9vw, 50px); }
   .story-num { font-size: clamp(72px, 20vw, 110px); }
-  .story-line, .project-panel .story-line { font-size: clamp(26px, 7vw, 38px); }
+  .story-line { font-size: clamp(26px, 7vw, 38px); }
   .plan-name { font-size: clamp(32px, 8.4vw, 44px); }
   .plan-price strong { font-size: clamp(72px, 21vw, 108px); }
   .contact-intro h2 { font-size: clamp(34px, 9.4vw, 56px); }
