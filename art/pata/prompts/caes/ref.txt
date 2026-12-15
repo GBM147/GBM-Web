@@ -1,0 +1,1 @@
+Keep exactly the same flat screen-print drawing style as the dog in the reference image: the same simple flat shapes without outlines, the same eye, nose, mouth and collar style, the same sitting pose, framing and size in the image. Draw this different dog breed instead:
