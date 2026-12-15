@@ -36,6 +36,15 @@ function createNode(tagName, className, text) {
   return node;
 }
 
+function arrowIcon() {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#icon-arrow");
+  icon.append(use);
+  return icon;
+}
+
 // Plans are steps of the pricing story (the static markup in index.html mirrors this).
 function renderPlans() {
   const container = query("#plansPanels");
@@ -62,16 +71,33 @@ function renderPlans() {
       if (text) features.append(createNode("li", "", text));
     });
     panel.append(features);
+    // Next to the price, the demo (or demos) that fits this plan, with a peek at its screen.
+    const examples = (plan.examples || []).filter((example) => example?.href);
+    if (examples.length) {
+      const box = createNode("div", "price-examples");
+      box.append(createNode("p", "price-examples-label", examples.length > 1 ? "Exemplos deste plano" : "Exemplo deste plano"));
+      examples.forEach((example) => {
+        const card = createNode("a", "price-example");
+        card.href = example.href;
+        if (example.screen) {
+          const thumb = createNode("img");
+          Object.assign(thumb, { src: example.screen, alt: "", width: 96, height: 150, loading: "lazy", decoding: "async" });
+          card.append(thumb);
+        }
+        const text = createNode("span", "price-example-text");
+        const name = createNode("strong", "", `${example.name}, ${example.kind}`);
+        name.append(arrowIcon());
+        text.append(name, createNode("small", "", example.summary || ""));
+        card.append(text);
+        box.append(card);
+      });
+      panel.append(box);
+    }
     const link = createNode("a", "button button-accent price-button", `Escolher ${plan.name} `);
     link.href = "#contactForm";
     link.dataset.plan = plan.name;
     const arrow = createNode("span", "arrow");
-    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    icon.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", "#icon-arrow");
-    icon.append(use);
-    arrow.append(icon);
+    arrow.append(arrowIcon());
     link.append(arrow);
     panel.append(link);
     container.append(panel);
