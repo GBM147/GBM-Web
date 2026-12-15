@@ -101,19 +101,22 @@ function pinnedStory(gsap, ScrollTrigger, { section, panels, dots = [], windows,
   const timeline = gsap.timeline({ paused: true, defaults: { duration: 0.05 } });
   const evaporator = createEvaporator(stage, { small });
   gsap.set(panels.slice(1), { autoAlpha: 0 });
+  // The blur and the dust take about the same scroll in every scene (they were tuned for a scene
+  // 5 screens long): a longer scene means a longer pause on each step, not a slower transition.
+  const pace = Math.min(1, 5 / length);
   panels.forEach((panel, index) => {
     const [enter, leave] = windows[index];
     // Every text of the step comes out of the blur, top to bottom...
     if (index > 0) {
       timeline.set(panel, { autoAlpha: 1 }, enter);
-      timeline.fromTo(arrivalsOf(panel), { ...BLUR_IN }, { ...SHARP, duration: 0.06, stagger: 0.006, ease: "power2.out" }, enter);
+      timeline.fromTo(arrivalsOf(panel), { ...BLUR_IN }, { ...SHARP, duration: 0.06 * pace, stagger: 0.006 * pace, ease: "power2.out" }, enter);
     }
     if (leave >= 1) return;
     // ...and all of it evaporates when the step leaves, swept left to right, before it hides.
     const group = evaporator.group(blocksOf(panel));
     const vapor = { t: 0 };
-    timeline.fromTo(vapor, { t: 0 }, { t: 1, duration: 0.1, ease: "none", onUpdate: () => group.set(vapor.t) }, leave - 0.02);
-    timeline.set(panel, { autoAlpha: 0 }, leave + 0.09);
+    timeline.fromTo(vapor, { t: 0 }, { t: 1, duration: 0.1 * pace, ease: "none", onUpdate: () => group.set(vapor.t) }, leave - 0.02 * pace);
+    timeline.set(panel, { autoAlpha: 0 }, leave + 0.09 * pace);
   });
   build?.(timeline);
   timeline.set({}, {}, 1);
@@ -227,21 +230,21 @@ function arrive(gsap, element) {
 // zoom: 1 brings it up close instead (closeUp in createChoreography).
 const HERO_KEYS = [
   { p: 0, k: 0.7, rx: 0.1, ry: -0.42, rz: 0.06, screen: 0, chat: 0, scroll: 0 },
-  { p: 0.12, k: 0.7, rx: 0.06, ry: -0.3, rz: 0.04, screen: 0, chat: 0, scroll: 0.2 },
-  { p: 0.22, dy: 0.01, k: 0.72, rx: 0.05, ry: 0.3, rz: -0.03, screen: 0, chat: 0, scroll: 0 },
+  { p: 0.145, k: 0.7, rx: 0.06, ry: -0.3, rz: 0.04, screen: 0, chat: 0, scroll: 0.2 },
+  { p: 0.25, dy: 0.01, k: 0.72, rx: 0.05, ry: 0.3, rz: -0.03, screen: 0, chat: 0, scroll: 0 },
   // The four examples in plan order (Essencial, Profissional, Premium, Premium), a full turn
   // between them: the site changes while it shows its back.
   // Phones bring it up close (zoom); large screens keep it in its column, over the photo.
-  { p: 0.28, zoom: 1, k: 0.76, rx: 0.02, ry: TAU - 0.12, rz: 0, screen: 1, chat: 0, scroll: 0 },
-  { p: 0.36, zoom: 1, k: 0.76, rx: 0.03, ry: TAU + 0.1, rz: 0.01, screen: 1, chat: 0, scroll: 0.45 },
-  { p: 0.43, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 2 - 0.12, rz: 0, screen: 0, chat: 0, scroll: 0 },
-  { p: 0.5, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 2 + 0.1, rz: 0.01, screen: 0, chat: 0, scroll: 0.45 },
-  { p: 0.57, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 3 - 0.12, rz: 0, screen: 2, chat: 0, scroll: 0 },
-  { p: 0.64, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 3 + 0.1, rz: 0.01, screen: 2, chat: 0, scroll: 0.45 },
-  { p: 0.71, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 4 - 0.12, rz: 0, screen: BURGER, chat: 0, scroll: 0 },
-  { p: 0.78, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 4 + 0.1, rz: 0.01, screen: BURGER, chat: 0, scroll: 0.45 },
+  { p: 0.295, zoom: 1, k: 0.76, rx: 0.02, ry: TAU - 0.12, rz: 0, screen: 1, chat: 0, scroll: 0 },
+  { p: 0.4, zoom: 1, k: 0.76, rx: 0.03, ry: TAU + 0.1, rz: 0.01, screen: 1, chat: 0, scroll: 0.45 },
+  { p: 0.445, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 2 - 0.12, rz: 0, screen: 0, chat: 0, scroll: 0 },
+  { p: 0.55, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 2 + 0.1, rz: 0.01, screen: 0, chat: 0, scroll: 0.45 },
+  { p: 0.595, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 3 - 0.12, rz: 0, screen: 2, chat: 0, scroll: 0 },
+  { p: 0.7, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 3 + 0.1, rz: 0.01, screen: 2, chat: 0, scroll: 0.45 },
+  { p: 0.745, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 4 - 0.12, rz: 0, screen: BURGER, chat: 0, scroll: 0 },
+  { p: 0.85, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 4 + 0.1, rz: 0.01, screen: BURGER, chat: 0, scroll: 0.45 },
   // Back for the WhatsApp step, turning once more as the chat comes in.
-  { p: 0.88, k: 0.78, rx: 0, ry: TAU * 5, rz: 0, screen: BURGER, chat: 1, scroll: 0.45 },
+  { p: 0.92, k: 0.78, rx: 0, ry: TAU * 5, rz: 0, screen: BURGER, chat: 1, scroll: 0.45 },
   { p: 1, dy: 0.02, k: 0.8, rx: -0.02, ry: TAU * 5 + 0.08, rz: 0, screen: BURGER, chat: 1, scroll: 0.45 }
 ];
 // Photo behind each step: the example whose site is on the phone (the chat is with the barbershop).
@@ -457,8 +460,8 @@ export function initAnimations({ skipIntro = false } = {}) {
           section: heroSection,
           panels: [...heroSection.querySelectorAll(".story-panel")],
           dots: [...heroSection.querySelectorAll(".story-dots li")],
-          windows: [[0, 0.1], [0.14, 0.22], [0.28, 0.36], [0.43, 0.5], [0.57, 0.64], [0.71, 0.78], [0.86, 1]],
-          length: isDesktop ? 5.4 : 5,
+          windows: [[0, 0.1], [0.145, 0.25], [0.295, 0.4], [0.445, 0.55], [0.595, 0.7], [0.745, 0.85], [0.895, 1]],
+          length: isDesktop ? 9.5 : 9,
           small: !isDesktop,
           // A slow push-in on the photos while the scene scrolls.
           build: (timeline) => { if (photos) timeline.fromTo(photos.querySelectorAll("img"), { scale: 1.08 }, { scale: 1, ease: "none", duration: 1 }, 0); },
@@ -488,7 +491,7 @@ export function initAnimations({ skipIntro = false } = {}) {
           panels,
           dots: [...pricing.querySelectorAll(".story-dots li")],
           windows,
-          length: isDesktop ? 3.2 : 3,
+          length: isDesktop ? 5.2 : 5,
           small: !isDesktop,
           onStep: (step) => { pricing.dataset.photo = PLAN_PHOTOS[step]; captions?.show(PLAN_PHOTOS[step]); },
           build: (timeline) => {
@@ -531,7 +534,7 @@ export function initAnimations({ skipIntro = false } = {}) {
           panels: [...contactStage.querySelectorAll(".story-panel")],
           dots: [...contactStage.querySelectorAll(".story-dots li")],
           windows: [[0, 0.42], [0.5, 1]],
-          length: isDesktop ? 2.2 : 1.9,
+          length: isDesktop ? 3.2 : 2.8,
           small: !isDesktop,
           build: (timeline) => {
             const mark = contactStage.querySelector(".contact-mark");
