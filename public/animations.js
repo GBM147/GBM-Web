@@ -8,12 +8,11 @@ const SHARP = { filter: "blur(0px)", opacity: 1 };
 const blocksOf = (panel) => [...panel.children];
 const arrivalsOf = (panel) => blocksOf(panel).flatMap((block) => (block.matches("ul, ol") ? [...block.children] : [block]));
 
-// Screens shown by the 3D phone: the three example sites and the WhatsApp chat (index 3).
-const SCREENS = ["/assets/screens/barbearia.webp", "/assets/screens/restaurante.webp", "/assets/screens/petshop.webp", "/assets/screens/whatsapp.webp", "/assets/screens/hamburgueria.webp"];
-const CHAT = 3;
-const BURGER = 4;
+// Screens shown by the 3D phone: the example sites and the WhatsApp chat.
+const SCREENS = ["/assets/screens/barbearia.webp", "/assets/screens/restaurante.webp", "/assets/screens/whatsapp.webp", "/assets/screens/hamburgueria.webp"];
+const CHAT = 2;
+const BURGER = 3;
 const TAU = Math.PI * 2;
-const PHONE_RATIO = 2.06; // height / width of the 3D phone body
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const headerHeight = () => document.querySelector(".site-header")?.offsetHeight || 0;
 
@@ -227,44 +226,31 @@ function arrive(gsap, element) {
 
 // Phone poses along the page. Each key is relative to an anchor (the empty visual column of
 // a section): dx/dy move it in viewport fractions and k sets its height against the anchor.
-// zoom: 1 brings it up close instead (closeUp in createChoreography).
 const HERO_KEYS = [
   { p: 0, k: 0.7, rx: 0.1, ry: -0.42, rz: 0.06, screen: 0, chat: 0, scroll: 0 },
-  { p: 0.145, k: 0.7, rx: 0.06, ry: -0.3, rz: 0.04, screen: 0, chat: 0, scroll: 0.2 },
-  { p: 0.25, dy: 0.01, k: 0.72, rx: 0.05, ry: 0.3, rz: -0.03, screen: 0, chat: 0, scroll: 0 },
-  // The four examples in plan order (Essencial, Profissional, Premium, Premium), a full turn
-  // between them: the site changes while it shows its back.
-  // Phones bring it up close (zoom); large screens keep it in its column, over the photo.
-  { p: 0.295, zoom: 1, k: 0.76, rx: 0.02, ry: TAU - 0.12, rz: 0, screen: 1, chat: 0, scroll: 0 },
-  { p: 0.4, zoom: 1, k: 0.76, rx: 0.03, ry: TAU + 0.1, rz: 0.01, screen: 1, chat: 0, scroll: 0.45 },
-  { p: 0.445, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 2 - 0.12, rz: 0, screen: 0, chat: 0, scroll: 0 },
-  { p: 0.55, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 2 + 0.1, rz: 0.01, screen: 0, chat: 0, scroll: 0.45 },
-  { p: 0.595, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 3 - 0.12, rz: 0, screen: 2, chat: 0, scroll: 0 },
-  { p: 0.7, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 3 + 0.1, rz: 0.01, screen: 2, chat: 0, scroll: 0.45 },
-  { p: 0.745, zoom: 1, k: 0.76, rx: 0.02, ry: TAU * 4 - 0.12, rz: 0, screen: BURGER, chat: 0, scroll: 0 },
-  { p: 0.85, zoom: 1, k: 0.76, rx: 0.03, ry: TAU * 4 + 0.1, rz: 0.01, screen: BURGER, chat: 0, scroll: 0.45 },
-  // Back for the WhatsApp step, turning once more as the chat comes in.
-  { p: 0.92, k: 0.78, rx: 0, ry: TAU * 5, rz: 0, screen: BURGER, chat: 1, scroll: 0.45 },
-  { p: 1, dy: 0.02, k: 0.8, rx: -0.02, ry: TAU * 5 + 0.08, rz: 0, screen: BURGER, chat: 1, scroll: 0.45 }
+  { p: 0.345, k: 0.7, rx: 0.06, ry: -0.3, rz: 0.04, screen: 0, chat: 0, scroll: 0.2 },
+  { p: 0.585, dy: 0.01, k: 0.72, rx: 0.05, ry: 0.3, rz: -0.03, screen: 0, chat: 0, scroll: 0 },
+  // The WhatsApp step: one turn as the chat comes in.
+  { p: 0.75, k: 0.78, rx: 0, ry: TAU, rz: 0, screen: 0, chat: 1, scroll: 0 },
+  { p: 1, dy: 0.02, k: 0.8, rx: -0.02, ry: TAU + 0.08, rz: 0, screen: 0, chat: 1, scroll: 0 }
 ];
-// Photo behind each step: the example whose site is on the phone (the chat is with the barbershop).
-const HERO_PHOTOS = ["barbearia", "barbearia", "restaurante", "barbearia", "petshop", "hamburgueria", "barbearia"];
-const HERO_POSTERS = [0, 0, 1, 0, 2, BURGER, CHAT];
+// Still image of each hero step when there is no 3D phone.
+const HERO_POSTERS = [0, 0, CHAT];
 // Plans: next to each price, the example of that plan (Terra & Mesa, Época, Prensa).
 const PLAN_PHOTOS = ["restaurante", "restaurante", "barbearia", "hamburgueria"];
 const PLANS_KEYS = [
-  { p: 0, k: 0.7, rx: 0.08, ry: TAU * 6 - 0.35, rz: -0.04, screen: 1, chat: 0, scroll: 0 },
-  { p: 0.22, k: 0.72, rx: 0.05, ry: TAU * 6 + 0.3, rz: -0.03, screen: 1, chat: 0, scroll: 0.2 },
-  { p: 0.43, k: 0.72, rx: 0.06, ry: TAU * 6 + 0.1, rz: 0.02, screen: 1, chat: 0, scroll: 0.45 },
-  { p: 0.53, k: 0.72, rx: 0.05, ry: TAU * 7 + 0.1, rz: 0.02, screen: 0, chat: 0, scroll: 0 },
-  { p: 0.68, k: 0.72, rx: 0.06, ry: TAU * 7 - 0.2, rz: -0.02, screen: 0, chat: 0, scroll: 0.4 },
-  { p: 0.78, k: 0.72, rx: 0.05, ry: TAU * 8 - 0.2, rz: 0.02, screen: BURGER, chat: 0, scroll: 0 },
-  { p: 1, k: 0.74, rx: 0.04, ry: TAU * 8 + 0.25, rz: 0.03, screen: BURGER, chat: 0, scroll: 0.45 }
+  { p: 0, k: 0.7, rx: 0.08, ry: TAU * 2 - 0.35, rz: -0.04, screen: 1, chat: 0, scroll: 0 },
+  { p: 0.22, k: 0.72, rx: 0.05, ry: TAU * 2 + 0.3, rz: -0.03, screen: 1, chat: 0, scroll: 0.2 },
+  { p: 0.43, k: 0.72, rx: 0.06, ry: TAU * 2 + 0.1, rz: 0.02, screen: 1, chat: 0, scroll: 0.45 },
+  { p: 0.53, k: 0.72, rx: 0.05, ry: TAU * 3 + 0.1, rz: 0.02, screen: 0, chat: 0, scroll: 0 },
+  { p: 0.68, k: 0.72, rx: 0.06, ry: TAU * 3 - 0.2, rz: -0.02, screen: 0, chat: 0, scroll: 0.4 },
+  { p: 0.78, k: 0.72, rx: 0.05, ry: TAU * 4 - 0.2, rz: 0.02, screen: BURGER, chat: 0, scroll: 0 },
+  { p: 1, k: 0.74, rx: 0.04, ry: TAU * 4 + 0.25, rz: 0.03, screen: BURGER, chat: 0, scroll: 0.45 }
 ];
 const CONTACT_KEYS = [
-  { p: 0, k: 0.74, rx: 0.06, ry: TAU * 9 - 0.3, rz: 0.03, screen: BURGER, chat: 1, scroll: 0 },
-  { p: 0.6, k: 0.78, rx: 0.02, ry: TAU * 9 + 0.1, rz: 0, screen: BURGER, chat: 1, scroll: 0 },
-  { p: 1, k: 0.8, rx: 0, ry: TAU * 9 + 0.25, rz: -0.02, screen: BURGER, chat: 1, scroll: 0 }
+  { p: 0, k: 0.74, rx: 0.06, ry: TAU * 5 - 0.3, rz: 0.03, screen: BURGER, chat: 1, scroll: 0 },
+  { p: 0.6, k: 0.78, rx: 0.02, ry: TAU * 5 + 0.1, rz: 0, screen: BURGER, chat: 1, scroll: 0 },
+  { p: 1, k: 0.8, rx: 0, ry: TAU * 5 + 0.25, rz: -0.02, screen: BURGER, chat: 1, scroll: 0 }
 ];
 
 // Turns the scroll position into the phone pose: chapters for each pinned scene and the
@@ -284,43 +270,16 @@ function createChoreography({ hero, plans, contact, form, isDesktop }) {
       h: box.height / window.innerHeight
     };
   };
-  // Where the phone goes for the close-up of the examples. Large screens: big, centred under the
-  // header and clear of the caption on the left. Phones: above the caption at the bottom.
-  const closeUp = () => {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const top = headerHeight();
-    const caption = hero.section.querySelector(".project-panel");
-    if (isDesktop) {
-      const h = (0.82 * (vh - top)) / vh;
-      const right = caption ? layoutBox(caption).right : vw * 0.4;
-      const center = Math.max(vw / 2, right + 56 + (h * vh) / PHONE_RATIO / 2);
-      return { x: center / vw - 0.5, y: 0.5 - (top + (vh - top) / 2) / vh, h };
-    }
-    // The stage can reach below the screen; --below keeps the caption above the bottom edge.
-    const stage = hero.section.querySelector(".story-stage");
-    const frame = stage.getBoundingClientRect();
-    stage.style.setProperty("--below", `${Math.max(0, Math.round(frame.height - (vh - top)))}px`);
-    const captionTop = caption ? top + layoutBox(caption).top - frame.top : vh * 0.78;
-    const space = Math.max(vh * 0.3, captionTop - top - 30);
-    return { x: 0, y: 0.5 - (top + 12 + space / 2) / vh, h: Math.min(0.64, space / vh) };
-  };
-  const resolve = (key, anchor, near = null) => {
-    const base = { x: anchor.x + (key.dx || 0), y: anchor.y + (key.dy || 0), h: anchor.h * (key.k || 1) };
-    const zoom = near ? key.zoom || 0 : 0;
-    const blend = (name) => base[name] + ((near ? near[name] : base[name]) - base[name]) * zoom;
-    return {
-      p: key.p, x: blend("x"), y: blend("y"), h: blend("h"),
-      rx: key.rx, ry: key.ry, rz: key.rz, screen: key.screen, chat: key.chat, scroll: key.scroll
-    };
-  };
+  const resolve = (key, anchor) => ({
+    p: key.p, x: anchor.x + (key.dx || 0), y: anchor.y + (key.dy || 0), h: anchor.h * (key.k || 1),
+    rx: key.rx, ry: key.ry, rz: key.rz, screen: key.screen, chat: key.chat, scroll: key.scroll
+  });
   const away = (pose, extraTurn) => ({ ...pose, p: 1, y: pose.y + 1, h: pose.h * 0.6, ry: pose.ry + extraTurn, hidden: true });
   const rebuild = () => {
     const vh = window.innerHeight;
     const heroAnchor = anchorOf(hero.section.querySelector(".story-visual"));
     if (!heroAnchor) { chapters = []; return; }
-    const near = isDesktop ? null : closeUp();
-    const heroPoses = HERO_KEYS.map((key) => resolve(key, heroAnchor, near));
+    const heroPoses = HERO_KEYS.map((key) => resolve(key, heroAnchor));
     const heroEnd = { ...heroPoses[heroPoses.length - 1] };
     const list = [{ start: hero.trigger.start, end: hero.trigger.end, keys: heroPoses, hero: true }];
     const plansAnchor = isDesktop && plans ? anchorOf(plans.section.querySelector(".story-visual")) : null;
@@ -446,7 +405,7 @@ export function initAnimations({ skipIntro = false } = {}) {
         restorers.push(initCursor(gsap, signal));
       }
 
-      // 1. Hero: opening, phone-first, the four examples up close (one per step), then the WhatsApp chat.
+      // 1. Hero: opening, phone-first, then the WhatsApp chat (the examples come with the prices).
       const heroSection = document.querySelector(".hero");
       const pricing = document.querySelector(".pricing-section");
       const contactSection = document.querySelector(".contact-section");
@@ -455,25 +414,18 @@ export function initAnimations({ skipIntro = false } = {}) {
       let hero = null;
       if (heroSection?.querySelector(".story-stage")) {
         const photos = heroSection.querySelector(".scene-photos");
-        let captions = null;
         hero = pinnedStory(gsap, ScrollTrigger, {
           section: heroSection,
           panels: [...heroSection.querySelectorAll(".story-panel")],
           dots: [...heroSection.querySelectorAll(".story-dots li")],
-          windows: [[0, 0.1], [0.145, 0.25], [0.295, 0.4], [0.445, 0.55], [0.595, 0.7], [0.745, 0.85], [0.895, 1]],
-          length: isDesktop ? 9.5 : 9,
+          windows: [[0, 0.24], [0.345, 0.585], [0.69, 1]],
+          length: isDesktop ? 4.2 : 4,
           small: !isDesktop,
           // A slow push-in on the photos while the scene scrolls.
           build: (timeline) => { if (photos) timeline.fromTo(photos.querySelectorAll("img"), { scale: 1.08 }, { scale: 1, ease: "none", duration: 1 }, 0); },
-          onStep: (step) => {
-            heroSection.dataset.photo = HERO_PHOTOS[step];
-            captions?.show(HERO_PHOTOS[step]);
-            // Without the 3D phone the still image follows the steps.
-            if (!scene && poster) poster.src = SCREENS[HERO_POSTERS[step]];
-          }
+          onStep: (step) => { if (!scene && poster) poster.src = SCREENS[HERO_POSTERS[step]]; }
         });
-        captions = captionSwap(gsap, hero.stage, hero.evaporator);
-        restorers.push(hero.cleanup, () => { captions.reset(); if (poster) poster.src = SCREENS[0]; delete heroSection.dataset.photo; });
+        restorers.push(hero.cleanup, () => { if (poster) poster.src = SCREENS[0]; });
       }
 
       // 2. Plans: an opening and one plan per step; the price counts up as it arrives.
