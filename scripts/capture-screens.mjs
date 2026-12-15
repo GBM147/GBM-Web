@@ -1,6 +1,6 @@
 // Gera as telas do celular 3D do topo em public/assets/screens/ (WebP).
 // Uso: npm run screens   (refaça quando os exemplos de /projetos mudarem)
-//      npm run screens -- petshop   (só as telas citadas: barbearia, restaurante, petshop, whatsapp)
+//      npm run screens -- petshop   (só as telas citadas: barbearia, restaurante, petshop, hamburgueria, whatsapp)
 // Precisa de Playwright (Chromium) e ffmpeg com libwebp.
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +23,7 @@ try {
   // Each demo is a tall print: the 3D screen scrolls through it.
   const pedidas = process.argv.slice(2);
   const quer = (name) => !pedidas.length || pedidas.includes(name);
-  for (const demo of ["barbearia", "restaurante", "petshop"].filter(quer)) {
+  for (const demo of ["barbearia", "restaurante", "petshop", "hamburgueria"].filter(quer)) {
     const png = path.join(temp, `${demo}.png`);
     await captureDemo(page, server.base, demo, png, 1500);
     toWebp(png, demo);

@@ -30,9 +30,13 @@ svg { display: block; width: 100%; height: auto; }
 .notice-back { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
 .notice-back:hover .notice-label { text-decoration: underline; text-underline-offset: 3px; }
 .demo-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 40px; background: rgb(255 255 255 / 10%); }
-.demo-tabs a { padding: 8px 16px; border-radius: 40px; color: rgb(255 255 255 / 80%); font-weight: 600; white-space: nowrap; transition: background .2s, color .2s; }
+.demo-tabs a { padding: 5px 16px; border-radius: 40px; color: rgb(255 255 255 / 80%); font-weight: 600; white-space: nowrap; transition: background .2s, color .2s; }
 .demo-tabs a:hover { color: #fff; }
 .demo-tabs a[aria-current="true"] { background: #fff; color: #211d29; }
+/* The plan each demo fits, under its name. */
+.demo-tabs a { display: grid; justify-items: center; line-height: 1.15; }
+.demo-tabs small { font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #f09070; }
+.demo-tabs a[aria-current="true"] small { color: #b93c1b; }
 .notice-cta { padding: 9px 16px; border-radius: 40px; background: #e65a32; color: #fff; font-weight: 700; white-space: nowrap; transition: background .2s; }
 .notice-cta:hover { background: #b93c1b; }
 .demo-panel { background: var(--paper); color: var(--ink); }
@@ -141,7 +145,7 @@ svg { display: block; width: 100%; height: auto; }
   .demo-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .demo-tabs::-webkit-scrollbar { display: none; }
   .demo-tabs a:focus-visible { outline-offset: -3px; } /* a barra rolável cortaria o anel de foco por fora */
-  .demo-tabs a { padding: 8px 10px; }
+  .demo-tabs a { padding: 5px 10px; }
   .shell { width: calc(100% - 40px); }
   .site-header { height: 90px; gap: 14px; }
   .brand, .restaurant .brand { font-size: 27px; }
@@ -182,7 +186,7 @@ svg { display: block; width: 100%; height: auto; }
 }
 @media (max-width: 360px) {
   .demo-notice { padding-inline: 10px; font-size: 10px; }
-  .demo-tabs a { padding: 8px 9px; }
+  .demo-tabs a { padding: 5px 9px; }
   .shell { width: calc(100% - 32px); }
   .nav { gap: 10px; }
   .hero h1, .restaurant .hero h1 { font-size: 53px; }
