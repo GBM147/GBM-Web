@@ -135,7 +135,8 @@ function ajustarGigante() {
 function aplicarCao({ origem, pular } = {}) {
   const nome = nomeCao();
   $$("[data-pet]").forEach((el) => { el.textContent = nome; });
-  if (gigante) { gigante.textContent = nome; ajustarGigante(); }
+  // o texto só é trocado quando muda: trocar o mesmo nome repinta o título como novo (e atrasa o LCP)
+  if (gigante && gigante.textContent !== nome) { gigante.textContent = nome; ajustarGigante(); }
   if (origem !== "topo" && campoNome) campoNome.value = cao.nome;
   const agendaNome = $("[data-nome-agenda]");
   if (origem !== "agenda" && agendaNome) agendaNome.value = cao.nome;
@@ -442,7 +443,9 @@ marcarBarra();
 aplicarCao();
 document.fonts?.ready.then(ajustarGigante);
 
-const pronto = import("/pata/cao.js").then(async (m) => {
+// o cão (cao.js) é pedido logo depois da primeira pintura: o título e o texto aparecem sem esperar por ele
+const pintou = new Promise((ok) => requestAnimationFrame(() => setTimeout(ok, 0)));
+const pronto = pintou.then(() => import("/pata/cao.js")).then(async (m) => {
   desenho = await m.iniciar({ cao: estadoDesenho(), REDUZIR, CAPTURA, NEGOCIO });
   aplicarCao();
   return desenho;
