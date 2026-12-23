@@ -10,6 +10,7 @@ export const SITE_CONFIG = {
   location: "Cidade Líder · São Paulo",
   // Each plan points to the example that shows it (the demos in /projetos), shown next to the price.
   // Each plan shows next to its price the demo (in /projetos) that fits what the plan includes.
+  // "price" is where the plan starts; the page always shows it as "a partir de".
   plans: [
     {
       name: "Essencial",

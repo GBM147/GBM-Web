@@ -478,9 +478,9 @@ html.has-3d .scene-canvas { opacity: 1; }
 .plan-panel.featured .price-tag { padding: 6px 12px; border-radius: 30px; background: var(--orange); color: var(--ink); }
 .plan-name { font-family: var(--heading); font-size: clamp(40px, 4.6vw, 70px); font-weight: 600; line-height: 1; letter-spacing: -.06em; color: var(--paper); }
 .plan-price { display: flex; align-items: flex-start; gap: 10px; margin-top: 10px; }
-.plan-price span { margin-top: .5em; font-family: var(--heading); font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; color: var(--orange); }
+.plan-price span { display: grid; gap: 5px; margin-top: .16em; line-height: 1; font-family: var(--heading); font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; color: var(--orange); }
 .plan-price strong { font-family: var(--heading); font-size: clamp(110px, 12.5vw, 190px); font-weight: 700; line-height: .9; letter-spacing: -.075em; font-variant-numeric: tabular-nums; color: transparent; background: linear-gradient(180deg, #fffefa 0%, #f6f4ee 55%, #f09070 100%); -webkit-background-clip: text; background-clip: text; }
-.plan-price small { align-self: flex-end; margin-bottom: 1.4em; font-size: 13px; color: #bdbdb2; }
+.plan-price small { font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; color: #bdbdb2; }
 .plan-panel .price-desc { max-width: 460px; margin-top: 14px; font-size: 15px; line-height: 1.7; color: #d6d4cc; }
 .plan-panel .price-audience { margin-top: 10px; font-size: 13px; color: #bdbdb2; border: 0; padding: 0; }
 .plan-panel .price-audience span { margin-right: 8px; font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #f09070; }
@@ -669,8 +669,9 @@ em { font-family: inherit; font-style: normal; font-weight: inherit; }
 /* Plans: names and prices in the serif, the featured tag underlined. */
 .plan-name { font-family: var(--display); font-weight: 600; font-size: clamp(36px, 3.6vw, 58px); line-height: 1; letter-spacing: -.045em; }
 .plan-price span { font-family: var(--body); color: var(--orange-light); }
-.plan-price strong { font-family: var(--display); font-weight: 500; font-size: clamp(96px, 10vw, 160px); line-height: .9; letter-spacing: -.06em; color: var(--paper); background: none; -webkit-background-clip: border-box; background-clip: border-box; }
-.plan-price small, .plan-panel .price-audience, .pricing-note { color: var(--muted); }
+.plan-price strong { padding-right: .1em; font-family: var(--display); font-weight: 500; font-size: clamp(96px, 10vw, 160px); line-height: .9; letter-spacing: -.06em; color: var(--paper); background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+.plan-price small { font-size: clamp(14px, 1.2vw, 18px); color: var(--paper); }
+.plan-panel .price-audience, .pricing-note { color: var(--muted); }
 .plan-panel .price-desc { color: var(--soft); }
 .plan-panel .price-tag, .plan-panel .price-audience span { color: var(--orange-light); }
 .plan-panel.featured .price-tag { padding: 0 0 4px; border-radius: 0; background: transparent; color: var(--orange-light); border-bottom: 1px solid var(--orange); }
@@ -725,6 +726,8 @@ em { font-family: inherit; font-style: normal; font-weight: inherit; }
 .fx-canvas { position: absolute; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; }
 .fx-evaporate { -webkit-mask-image: linear-gradient(90deg, transparent var(--fx-a, -10%), #000 var(--fx-b, -2%)); mask-image: linear-gradient(90deg, transparent var(--fx-a, -10%), #000 var(--fx-b, -2%)); }
 .fx-swarm-on .plan-price strong { color: transparent; }
+/* On the phone, the progress dots and the WhatsApp button sit at the foot of the scene: the note keeps clear of both. */
+@media (max-width: 899px) { .is-story .pricing-note { padding-right: 84px; padding-bottom: 44px; } }
 
 /* Short laptop screens: the whole plan (price, items, example and button) fits in the pinned scene. */
 @media (min-width: 900px) and (max-height: 880px) {

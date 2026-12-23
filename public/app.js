@@ -58,7 +58,10 @@ function renderPlans() {
     const price = createNode("p", "plan-price");
     const amount = createNode("strong", "", value);
     amount.dataset.value = value;
-    price.append(createNode("span", "", "R$"), amount, createNode("small", "", "por projeto"));
+    // Every price is a starting point: the final one comes in the proposal, by the size of the project.
+    const currency = createNode("span");
+    currency.append(createNode("small", "", "a partir de"), document.createTextNode(" R$"));
+    price.append(currency, amount);
     panel.append(createNode("p", "price-tag", plan.featured ? "Recomendado" : "Plano"), createNode("h3", "plan-name", plan.name), price, createNode("p", "price-desc", plan.description));
     if (plan.idealFor) {
       const audience = createNode("p", "price-audience");
