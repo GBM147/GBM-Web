@@ -1,21 +1,21 @@
 {
-  "fps": 30, "legendaY": 250, "bpm": 118, "fim": 37.802,
+  "fps": 30, "legendaY": 250, "bpm": 118, "fim": 33.831,
   "cenas": [
-    {"id": "recados", "depois": 0.15, "mergulho": 0.75, "falas": [{"texto": "Quanto é o banho?", "espera": 0.1}, {"texto": "Quanto é o banho?", "espera": 0.05}, {"texto": "Quanto é o banho?", "espera": 0.05}, {"texto": "Tem pet shop?", "espera": 0.6, "legenda": [[0, "Tem pet shop?"]]}, {"texto": "Quantas vezes você já respondeu isso hoje?", "espera": 0.1, "legenda": [[0, "Quantas vezes você já"], [0.43, "*respondeu isso hoje?"]]}]},
-    {"id": "site", "depois": 0.38, "mergulho": 0.65, "falas": [{"texto": "Com um site, o cliente descobre sozinho.", "espera": 0.05, "palavras": {"ficha": 0.58}, "legenda": [[0, "Com um site, o cliente"], [0.62, "*descobre sozinho."]]}, {"texto": "Ele diz a raça,", "espera": 0.25, "legenda": [[0, "Ele diz a raça,"]]}]},
-    {"id": "agenda", "depois": 0.2, "mergulho": 0.65, "falas": [{"texto": "escolhe o dia,", "espera": 0.05, "legenda": [[0, "escolhe o dia,"]]}, {"texto": "pede leva e traz,", "espera": 0.22, "legenda": [[0, "*pede leva e traz,"]]}]},
-    {"id": "preco", "depois": 0.5, "mergulho": 0.65, "falas": [{"texto": "vê o preço na hora,", "espera": 0.05, "palavras": {"hora": 0.6}, "legenda": [[0, "vê o preço"], [0.41, "*na hora,"]]}]},
-    {"id": "pedido", "depois": 0.3, "mergulho": 0.7, "falas": [{"texto": "e o pedido chega pronto no seu WhatsApp.", "espera": 0.05, "legenda": [[0, "e o pedido chega pronto"], [0.46, "*no seu WhatsApp."]]}, {"texto": "Até com a loja fechada!", "espera": 0.35, "legenda": [[0, "*Até com a loja fechada!"]]}]},
-    {"id": "marca", "depois": 0.4, "mergulho": 0.7, "falas": [{"texto": "Tudo com o nome, as cores e os preços do seu pet shop.", "espera": 0.05, "palavras": {"nome": 0.11, "cores": 0.27, "precos": 0.52}, "legenda": [[0, "Tudo com o nome,"], [0.23, "|as cores e os preços"], [0.67, "|*do seu pet shop."]]}]},
-    {"id": "oferta", "depois": 0.9, "mergulho": 0.85, "falas": [{"texto": "A GBM Web faz o seu a partir de quinhentos reais.", "espera": 0.1, "palavras": {"valor": 0.74}}, {"texto": "Chame a gente no WhatsApp. O link está na bio.", "espera": 0.25}]}
+    {"id": "recados", "depois": 0.15, "mergulho": 0.75, "falas": [{"texto": "Oi, quanto é o banho?", "espera": 0.1}, {"texto": "Quanto tá o banho?", "espera": 0.05}, {"texto": "Quanto custa o banho?", "espera": 0.05}, {"texto": "Você que tem pet shop, fala a verdade:", "espera": 0.4, "legenda": [[0, "Você que tem pet shop,"], [0.65, "*fala a verdade:"]]}, {"texto": "quantas vezes já respondeu isso hoje?", "espera": 0.05, "legenda": [[0, "quantas vezes já"], [0.32, "*respondeu isso hoje?"]]}]},
+    {"id": "site", "depois": 0.06, "mergulho": 0.65, "falas": [{"texto": "Com o seu site, o cliente se vira sozinho.", "espera": 0.35, "palavras": {"ficha": 0.3}, "legenda": [[0, "Com o seu site,"], [0.34, "*o cliente se vira sozinho."]]}, {"texto": "Ele põe a raça,", "espera": 0.2, "legenda": [[0, "Ele põe a raça,"]]}], "antecipa": 0.3},
+    {"id": "agenda", "depois": 0.05, "mergulho": 0.65, "falas": [{"texto": "escolhe o dia,", "espera": 0, "legenda": [[0, "escolhe o dia,"]], "emenda": 0.466}, {"texto": "já pede leva e traz,", "espera": 0.08, "legenda": [[0, "*já pede leva e traz,"]]}], "minimo": 1.75},
+    {"id": "preco", "depois": 0.12, "mergulho": 0.65, "falas": [{"texto": "vê o preço na hora,", "espera": 0.3, "palavras": {"hora": 0.56}, "legenda": [[0, "vê o preço"], [0.4, "*na hora,"]]}], "antecipa": 0.5, "minimo": 1.1},
+    {"id": "pedido", "depois": 0.25, "mergulho": 0.7, "falas": [{"texto": "e o pedido cai pronto no seu WhatsApp.", "espera": 0.3, "legenda": [[0, "e o pedido cai pronto"], [0.47, "*no seu WhatsApp."]]}, {"texto": "Até de noite, com a loja fechada.", "espera": 0.3, "legenda": [[0, "Até de noite,"], [0.31, "*com a loja fechada."]]}], "antecipa": 0.5},
+    {"id": "marca", "depois": 0.4, "mergulho": 0.7, "falas": [{"texto": "E é tudo do seu jeito: o nome, as cores, os preços.", "espera": 0.45, "palavras": {"nome": 0.34, "cores": 0.56, "precos": 0.78}, "legenda": [[0, "E é tudo do seu jeito:"], [0.29, "|o nome, as cores,"], [0.72, "|*os preços."]]}], "antecipa": 0.4},
+    {"id": "oferta", "depois": 0.9, "mergulho": 0.85, "falas": [{"texto": "A GBM Web faz o seu a partir de quinhentos reais.", "espera": 0.5, "palavras": {"valor": 0.74}}, {"texto": "Chama a gente no WhatsApp, o link tá na bio.", "espera": 0.22}], "antecipa": 0.4}
   ],
   "tempos": {
-    "recados": {"chega": 0.0, "falas": [[0.1, 1.03], [1.08, 2.04], [2.09, 2.96], [3.56, 5.15], [5.25, 7.54]], "sai": 7.69, "cartoes": [0.0, 0.98, 1.99, 2.39, 2.67, 2.93], "recolhe": 3.36},
-    "site": {"chega": 8.44, "falas": [[8.49, 10.94], [11.19, 12.42]], "sai": 12.8, "ficha": 9.911, "trocas": [11.21, 11.46, 11.71, 11.96], "botao": 12.44},
-    "agenda": {"chega": 13.525, "falas": [[13.575, 14.585], [14.805, 16.495]], "sai": 16.695, "dia": 13.895, "hora": 14.565, "leva": 15.045, "botao": 16.395},
-    "preco": {"chega": 17.593, "falas": [[17.643, 18.893]], "sai": 19.393, "conta": 17.593, "valor": 18.393},
-    "pedido": {"chega": 20.135, "falas": [[20.185, 22.415], [22.765, 24.195]], "sai": 24.495, "bolha": 20.075, "placa": 22.525},
-    "marca": {"chega": 25.22, "falas": [[25.27, 28.34]], "sai": 28.74, "nome": 25.558, "cores": [26.049, 26.349, 26.649], "precos": 26.786, "botao": 28.32},
-    "oferta": {"chega": 29.542, "falas": [[29.642, 32.812], [33.062, 36.052]], "sai": 36.952, "valor": 31.928, "chame": 32.942}
+    "recados": {"chega": 0.0, "falas": [[0.1, 1.11], [1.16, 2.01], [2.06, 2.91], [3.31, 5.65], [5.7, 7.53]], "sai": 7.68, "cartoes": [0.0, 1.06, 1.96, 2.36, 2.64, 2.9], "recolhe": 3.11},
+    "site": {"chega": 8.43, "falas": [[8.13, 10.6], [10.8, 11.69]], "sai": 11.75, "ficha": 8.871, "trocas": [10.5, 10.7, 10.9, 11.1], "botao": 11.4},
+    "agenda": {"chega": 12.498, "falas": [[11.69, 12.71], [12.79, 14.53]], "sai": 14.58, "dia": 12.578, "hora": 12.918, "leva": 13.451, "botao": 14.28},
+    "preco": {"chega": 15.294, "falas": [[14.83, 16.14]], "sai": 16.394, "conta": 15.044, "valor": 15.564},
+    "pedido": {"chega": 17.074, "falas": [[16.574, 18.624], [18.924, 20.934]], "sai": 21.184, "bolha": 17.014, "placa": 18.684},
+    "marca": {"chega": 21.905, "falas": [[21.505, 25.155]], "sai": 25.555, "nome": 22.696, "cores": [23.499, 23.799, 24.099], "precos": 24.272, "botao": 25.135},
+    "oferta": {"chega": 26.481, "falas": [[26.081, 29.251], [29.471, 32.081]], "sai": 32.981, "valor": 28.367, "chame": 29.351}
   }
 }

@@ -40,6 +40,7 @@ O resultado sai em `video/out/pata/` (fora do git).
 ## Mudar alguma coisa
 
 - **Uma fala:** troque em `roteiro.json`, refaça a gravação em `voz/` e rode tudo. Na legenda, o número é o momento em que a linha entra, de 0 (começo da fala) a 1 (fim), `*` é a linha de destaque e `|` abre uma tela nova. Em `palavras` ficam, na mesma conta, as palavras que disparam alguma coisa na cena.
+- **O ritmo:** a voz corre direto, e a câmera acompanha. Silêncio no meio da frase, esperando a cena, é o que mais deixa a locução com cara de robô. Em cada fala, `espera` é a pausa desde a anterior. Em cada cena, `antecipa` é quanto a fala pode começar antes de a câmera chegar, `depois` é o toque no botão contado do fim da fala, e `minimo` é o tempo parado na tela. Com `emenda`, a fala continua na gravação da anterior (o número é o ponto da divisão, de 0 a 1), e a câmera mergulha no meio da frase.
 - **O preço ou o convite:** estão na cena `oferta`, em `cenas.js`, e na fala dela.
 - **Outro ramo:** o caminho é o mesmo (pergunta do cliente, site respondendo, pedido pronto, marca, oferta). Mudam as cenas do meio.
 
@@ -50,8 +51,9 @@ O resultado sai em `video/out/pata/` (fora do git).
 Como foi feita, para repetir:
 
 1. **Amostra:** o trecho mais animado e limpo do áudio, com a transcrição exata, sem ruído grave e equalizado como voz de estúdio (áudio de WhatsApp chega abafado, e o modelo copia isso).
-2. **Falas:** Qwen3-TTS Base (Apache 2.0), com quatro tomadas de cada frase.
-3. **Escolha:** texto certo na transcrição (Whisper), parecença com a pessoa (WavLM) e sotaque. O sotaque precisa ser medido: a primeira locução, com voz inventada pelo modelo, saiu de Portugal. O classificador `lgris/portuguese-accent-classifier` separa Brasil de Portugal.
-4. **Corte:** um arquivo por fala, com o id da cena e o número (`recados-1`, `site-2`...), sempre no meio das pausas. Depois é só rodar tudo de novo: câmera, legendas e efeitos seguem a voz.
+2. **Falas:** Qwen3-TTS Base (Apache 2.0), com várias tomadas de cada frase. O texto é de conversa ("a gente", "tá", "chama"), porque frase de locutor sai com cara de locutor em qualquer voz.
+3. **Escolha:** texto certo na transcrição (Whisper), parecença com a pessoa (WavLM), melodia parecida com a da fala real (a dela varia de 6 a 7 semitons; abaixo de 4 soa robô) e sotaque. O sotaque precisa ser medido: a primeira locução, com voz inventada pelo modelo, saiu de Portugal. O classificador `lgris/portuguese-accent-classifier` separa Brasil de Portugal.
+4. **Acabamento:** a voz gerada sai mais fina que a de verdade (de 4 a 12 dB a menos entre 100 e 250 Hz). `locucao()` em `som.py` devolve esse corpo; compare com a gravação real antes de mexer.
+5. **Corte:** um arquivo por fala, com o id da cena e o número (`recados-1`, `site-2`...), sempre no meio das pausas. Depois é só rodar tudo de novo: câmera, legendas e efeitos seguem a voz.
 
 Também dá para ler as frases num gravador, em vez de gerar. Ao postar, use o rótulo de IA das redes quando a voz for gerada.

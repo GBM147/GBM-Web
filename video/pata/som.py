@@ -307,32 +307,36 @@ def trilha(fim, T, tempo, sem_voz=False):
 
 
 def locucao(x):
-    """acabamento de estúdio: tira o grave que sobra, clareia e nivela"""
+    """acabamento leve: devolve o corpo da voz (a gerada sai mais fina que a de verdade) e aproxima os volumes, sem achatar o jeito de falar"""
     n = tamanho(len(x))
-    f = np.fft.rfftfreq(n, 1 / SR)
-    curva = 1 / (1 + (85 / np.maximum(f, 1)) ** 4) * (1 + 0.42 * np.exp(-(((f - 3800) / 1900) ** 2))) * (1 + 0.2 / (1 + np.exp(-(f - 7500) / 900)))
+    f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 1)
+    curva = 1 / (1 + (70 / f) ** 4) * (1 + 0.8 * np.exp(-((np.log2(f / 160) / 0.62) ** 2))) * (1 + 0.12 * np.exp(-(((f - 3600) / 1800) ** 2)))
     y = np.fft.irfft(np.fft.rfft(x, n) * curva, n)[: len(x)]
-    v = suave(np.abs(y), 0.03) + 1e-5
+    v = suave(np.abs(y), 0.05) + 1e-5
     alvo = np.percentile(v, 82)
-    return y * np.clip((v / alvo) ** -0.38, 0.55, 1.7)
+    return y * np.clip((v / alvo) ** -0.2, 0.7, 1.35)
 
 
 # ---------- tempos: a voz manda, e as chegadas caem na batida ----------
 def montar_tempos(R, vozes):
-    tempo, t, T = 60 / R["bpm"], 0.0, {}
-    base = None
+    """a voz corre direto, com as pausas de quem conversa, e a câmera acompanha: a fala seguinte começa ainda no mergulho.
+
+    Na cena: `depois` é o toque no botão contado do fim da fala, `minimo` é o tempo parado na tela e `antecipa` é quanto
+    a primeira fala pode começar antes da chegada. Na fala: `espera` é a pausa desde a anterior."""
+    tempo, t, T, base, calou = 60 / R["bpm"], 0.0, {}, None, 0.0
     for c in R["cenas"]:
-        e, falas = {"chega": round(t, 3)}, []
+        chega, falas = t, []
         if c["id"] == "site":
             base = t
-        for f, x in zip(c["falas"], vozes[c["id"]]):
-            t += f.get("espera", 0)
-            falas.append([round(t, 3), round(t + len(x) / SR, 3)])
-            t += len(x) / SR
-        t += c["depois"]
-        e["falas"], e["sai"] = falas, round(t, 3)
-        T[c["id"]] = e
-        t += c["mergulho"]
+        for k, (f, x) in enumerate(zip(c["falas"], vozes[c["id"]])):
+            de = calou + f.get("espera", 0)
+            if k == 0 and "emenda" not in f:
+                de = max(de, chega - c.get("antecipa", 0))
+            calou = de + len(x) / SR
+            falas.append([round(de, 3), round(calou, 3)])
+        sai = max(calou + c["depois"], chega + c.get("minimo", 0), falas[0][1] + 1.1 if c["id"] == "site" else 0)
+        T[c["id"]] = {"chega": round(chega, 3), "falas": falas, "sai": round(sai, 3)}
+        t = sai + c["mergulho"]
         if base is not None and c["id"] != "oferta":
             t = base + np.ceil((t - base) / (tempo / 2) - 0.02) * tempo / 2
     r = lambda *v: [round(float(q), 3) for q in v]
@@ -341,10 +345,15 @@ def montar_tempos(R, vozes):
     f = T["recados"]["falas"]
     T["recados"].update(cartoes=r(0, f[1][0] - 0.1, f[2][0] - 0.1, f[2][0] + 0.3, f[2][0] + 0.58, f[2][0] + 0.84), recolhe=r(f[3][0] - 0.2)[0])
     f = T["site"]["falas"]
-    T["site"].update(ficha=r(p["site"]["ficha"])[0], trocas=r(*(f[1][0] + 0.02 + i * 0.25 for i in range(4))), botao=r(T["site"]["sai"] - 0.36)[0])
+    T["site"].update(ficha=r(p["site"]["ficha"])[0], trocas=r(*(f[0][1] - 0.1 + i * 0.2 for i in range(4))), botao=r(max(f[0][1] + 0.8, T["site"]["sai"] - 0.36))[0])
     f = T["agenda"]["falas"]
-    T["agenda"].update(dia=r(f[0][0] + 0.32)[0], hora=r(f[0][1] - 0.02)[0], leva=r(f[1][0] + 0.24)[0], botao=r(T["agenda"]["sai"] - 0.3)[0])
-    T["preco"].update(conta=r(T["preco"]["falas"][0][0] - 0.05)[0], valor=r(p["preco"]["hora"])[0])
+    e = T["agenda"]
+    e["dia"] = r(max(e["chega"] + 0.08, f[0][0] + 0.32))[0]
+    e["hora"] = r(max(e["dia"] + 0.34, f[0][1] - 0.02))[0]
+    e.update(leva=r(max(e["hora"] + 0.3, f[1][0] + 0.38 * (f[1][1] - f[1][0])))[0], botao=r(e["sai"] - 0.3)[0])
+    e = T["preco"]
+    e["conta"] = r(max(e["chega"] - 0.25, e["falas"][0][0] - 0.05))[0]
+    e["valor"] = r(max(e["conta"] + 0.45, p["preco"]["hora"]))[0]
     T["pedido"].update(bolha=r(T["pedido"]["chega"] - 0.06)[0], placa=r(T["pedido"]["falas"][1][0] - 0.24)[0])
     q = p["marca"]
     T["marca"].update(nome=r(q["nome"] - 0.05)[0], cores=r(*(q["cores"] - 0.05 + i * 0.3 for i in range(3))), precos=r(q["precos"] - 0.08)[0], botao=r(T["marca"]["sai"] - 0.42)[0])
@@ -366,17 +375,30 @@ def main():
             if sem_voz:
                 vozes[c["id"]].append(np.zeros(int(SR * max(0.7, 0.2 + 0.047 * len(f["texto"])))))
                 continue
+            if "emenda" in f:
+                x = antes[-1]
+                i = int(f["emenda"] * len(x))
+                antes[-1] = x[:i]
+                vozes[c["id"]].append(x[i:])
+                antes = vozes[c["id"]]
+                continue
             x = locucao(aparar(ler(achar(pasta, f"{c['id']}-{k + 1}"))))
+            antes = vozes[c["id"]]
             vozes[c["id"]].append(x * 0.125 / np.sqrt((x[np.abs(x) > 0.01] ** 2).mean()))
     T, fim = montar_tempos(R, vozes)
     R["tempos"], R["fim"] = T, fim
     linhas = json.dumps({k: v for k, v in R.items() if k not in ("cenas", "tempos")}, ensure_ascii=False)[1:-1]
     arq.write_text("{\n  " + linhas + ',\n  "cenas": [\n    ' + ",\n    ".join(json.dumps(c, ensure_ascii=False) for c in R["cenas"]) + '\n  ],\n  "tempos": {\n    ' + ",\n    ".join(f'"{k}": {json.dumps(v)}' for k, v in T.items()) + "\n  }\n}\n")
 
-    tempo, voz, fx = 60 / R["bpm"], Mesa(fim), Mesa(fim)
+    tempo, voz, fx, clipes = 60 / R["bpm"], Mesa(fim), Mesa(fim), []
     for c in R["cenas"]:
         for k, x in enumerate(vozes[c["id"]]):
-            voz.poe(x, T[c["id"]]["falas"][k][0])
+            if "emenda" in c["falas"][k] and not sem_voz:
+                clipes[-1][0] = np.concatenate([clipes[-1][0], x])
+            else:
+                clipes.append([x, T[c["id"]]["falas"][k][0]])
+    for x, t in clipes:
+        voz.poe(x, t)
 
     # ---------- efeitos ----------
     def toque(t, sobe=True):

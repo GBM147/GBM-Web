@@ -78,9 +78,10 @@ function camera(t) {
 // cada linha tem a própria caixa; "*" na frente é a linha de destaque e "|" abre uma tela nova
 const CORES = { tinta: ["#2a1f35", "#fbf8f2"], papel: ["#fbf8f2", "#2a1f35"], caramelo: ["#d57a2b", "#2a1f35"] };
 const TEMA = { recados: ["tinta", "caramelo"], site: ["tinta", "papel"], agenda: ["tinta", "caramelo"], preco: ["papel", "caramelo"], pedido: ["papel", "caramelo"], marca: ["tinta", "papel"] };
-const linhas = [];
+const linhas = [], comecos = R.cenas.flatMap((c) => T[c.id].falas.map((f) => f[0]));
+let ordem = 0;
 for (const c of R.cenas) c.falas.forEach((fala, i) => {
-  const [de, ate] = T[c.id].falas[i], telas = [];
+  const [de, ate] = T[c.id].falas[i], telas = [], proxima = comecos[(ordem += 1)] ?? Infinity;
   (fala.legenda || []).forEach(([em, texto]) => { if (!telas.length || texto.startsWith("|")) telas.push([]); telas.at(-1).push([de + em * (ate - de), texto.replace("|", "")]); });
   telas.forEach((tela, j) => tela.forEach(([em, texto], k) => {
     const [fundo, cor] = CORES[TEMA[c.id][texto.startsWith("*") ? 1 : 0]], alt = 106;
@@ -92,9 +93,9 @@ for (const c of R.cenas) c.falas.forEach((fala, i) => {
     if (b.width > 890) { t.setAttribute("font-size", f1((80 * 890) / b.width)); b = t.getBBox(); }
     dentro.prepend(el("rect", { x: -28, y: -alt * 0.72, width: b.width + 56, height: alt, rx: 26, style: `fill:${fundo}` }));
     dentro.setAttribute("transform", `translate(${f1(-b.width / 2)} ${f1(alt * 0.22)})`);
-    // cada tela fica até a próxima começar; a última, até um pouco depois da voz
-    const fim = telas[j + 1] ? telas[j + 1][0][0] - 0.1 : (T[c.id].falas[i + 1]?.[0] ?? ate + 0.35) - 0.12;
-    linhas.push({ fora, y: R.legendaY + alt / 2 + k * (alt + 6), de: em, ate: Math.min(fim, telas[j + 1] ? 1e9 : T[c.id].sai - 0.02) });
+    // cada tela sai antes de a próxima entrar, mesmo quando a frase atravessa o mergulho; a última fica um pouco depois da voz
+    const fim = telas[j + 1] ? telas[j + 1][0][0] - 0.2 : Math.min(ate + 0.23, proxima - 0.2, T[c.id].sai - 0.02);
+    linhas.push({ fora, y: R.legendaY + alt / 2 + k * (alt + 6), de: em, ate: fim });
   }));
 });
 function legendar(t) {
