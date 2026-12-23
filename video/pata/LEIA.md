@@ -45,10 +45,13 @@ O resultado sai em `video/out/pata/` (fora do git).
 
 ## A voz
 
-As falas são gravadas por gente de verdade: a voz sintética saiu com sotaque de Portugal e foi descartada.
+É a voz de quem vende, com autorização, gerada a partir de duas mensagens de áudio curtas. A pasta `voz/` fica fora do git, porque este repositório é público. Sem ela, `som.py` faz a versão sem voz, só com trilha, efeitos e legendas (ou use `--sem-voz`).
 
-1. Gravar as frases de `roteiro.json`, na ordem, num áudio só, com uma pausa entre elas.
-2. Cortar em um arquivo por fala, dentro de `voz/`, com o id da cena e o número: `recados-1`, `site-2`... (wav, mp3, m4a ou flac).
-3. Rodar tudo de novo. Os tempos da câmera, das legendas e dos efeitos se ajustam à voz.
+Como foi feita, para repetir:
 
-A pasta `voz/` fica fora do git, porque este repositório é público. Sem ela, `som.py` faz a versão sem voz, só com trilha, efeitos e legendas (ou use `--sem-voz`).
+1. **Amostra:** o trecho mais animado e limpo do áudio, com a transcrição exata, sem ruído grave e equalizado como voz de estúdio (áudio de WhatsApp chega abafado, e o modelo copia isso).
+2. **Falas:** Qwen3-TTS Base (Apache 2.0), com quatro tomadas de cada frase.
+3. **Escolha:** texto certo na transcrição (Whisper), parecença com a pessoa (WavLM) e sotaque. O sotaque precisa ser medido: a primeira locução, com voz inventada pelo modelo, saiu de Portugal. O classificador `lgris/portuguese-accent-classifier` separa Brasil de Portugal.
+4. **Corte:** um arquivo por fala, com o id da cena e o número (`recados-1`, `site-2`...), sempre no meio das pausas. Depois é só rodar tudo de novo: câmera, legendas e efeitos seguem a voz.
+
+Também dá para ler as frases num gravador, em vez de gerar. Ao postar, use o rótulo de IA das redes quando a voz for gerada.
