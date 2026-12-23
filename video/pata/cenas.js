@@ -64,8 +64,8 @@ CENAS.recados = () => {
       a.orelhas(tl, 14, 14, e.cartoes[1], 0.16);
       a.orelhas(tl, 0, 0, e.cartoes[1] + 0.5, 0.3);
       a.olhos(tl, 0.5, e.cartoes[3] + 0.1, 0.25);
-      a.inclina(tl, 1, e.falas[4][0], 9);
-      a.olhos(tl, 0.72, e.falas[5][0], 0.3);
+      a.inclina(tl, 1, e.falas.at(-2)[0], 9);
+      a.olhos(tl, 0.72, e.falas.at(-1)[0], 0.3);
     },
   };
 };
@@ -309,12 +309,12 @@ CENAS.oferta = () => {
   defs.append(g(`<radialGradient id="brasa" gradientUnits="userSpaceOnUse" cx="940" cy="120" r="900"><stop offset="0" stop-color="#e65a32" stop-opacity=".42"/><stop offset="1" stop-color="#e65a32" stop-opacity="0"/></radialGradient>`));
   const marca = g(`<g transform="translate(88 252) scale(.98)" style="fill:none;stroke:${LARANJA};stroke-width:5.8"><path d="M71.49 15.41A43.16 43.16 0 1 0 91.14 51.61H48.2"/><path d="M76.62 51.61A28.64 28.64 0 1 1 68.73 31.86L95.38 5.23"/><path d="M77.43 5.23H95.38V22.77"/></g>${txt(206, 306, "GBM Web", 52, { cor: OSSO, peso: 700, fam: M, esp: -0.03 })}${txt(208, 344, "SITES PARA EMPRESAS", 24, { cor: "#b3ada2", peso: 600, fam: M, esp: 0.16 })}`);
   const titulo = ["Um site assim", "para o seu pet shop"].map((l, i) => g(txt(88, 450 + i * 82, l, 67, { cor: OSSO, peso: 600, fam: U, esp: -0.05 })));
-  const preco = g(`${txt(80, 724, "R$ 500", 176, { cor: LARANJA, peso: 800, fam: U, esp: -0.07 })}`);
-  const unico = g(`${txt(92, 790, "valor único pela criação do site", 45, { cor: OSSO, peso: 700, fam: M, esp: -0.02 })}${txt(92, 836, "Plano Profissional. Domínio e hospedagem à parte.", 32, { cor: "#b3ada2", peso: 600, fam: M, esp: -0.01 })}${txt(92, 878, "Pata Club é um site de exemplo da GBM Web.", 32, { cor: "#b3ada2", peso: 600, fam: M, esp: -0.01 })}`);
-  const BY = 918, botao = g(`${cx(88, BY, 904, 140, 14, LARANJA)}${txt(140, BY + 89, "Chame no WhatsApp", 58, { cor: NOITE, peso: 800, fam: M, esp: -0.03 })}${seta(886, BY + 46, 48, NOITE)}`);
-  const contato = g(`${txt(88, 1134, "(11) 95897-4750", 66, { cor: OSSO, peso: 800, fam: M, esp: -0.02 })}${txt(944, 1130, "link na bio", 44, { cor: OSSO, peso: 700, fam: M, esp: -0.02, ancora: "end" })}`);
+  const preco = g(`${txt(92, 604, "a partir de", 50, { cor: OSSO, peso: 700, fam: M, esp: -0.02 })}${txt(80, 766, "R$ 500", 176, { cor: LARANJA, peso: 800, fam: U, esp: -0.07 })}`);
+  const unico = g(`${txt(92, 834, "O valor final depende do tamanho do projeto.", 38, { cor: OSSO, peso: 700, fam: M, esp: -0.02 })}${txt(92, 880, "Plano Profissional. Domínio e hospedagem à parte.", 31, { cor: "#b3ada2", peso: 600, fam: M, esp: -0.01 })}${txt(92, 920, "Pata Club é um site de exemplo da GBM Web.", 31, { cor: "#b3ada2", peso: 600, fam: M, esp: -0.01 })}`);
+  const BY = 956, botao = g(`${cx(88, BY, 904, 140, 14, LARANJA)}${txt(140, BY + 89, "Chame no WhatsApp", 58, { cor: NOITE, peso: 800, fam: M, esp: -0.03 })}${seta(886, BY + 46, 48, NOITE)}`);
+  const contato = g(`${txt(88, 1168, "(11) 95897-4750", 66, { cor: OSSO, peso: 800, fam: M, esp: -0.02 })}${txt(944, 1164, "link na bio", 44, { cor: OSSO, peso: 700, fam: M, esp: -0.02, ancora: "end" })}`);
   // o produto: o site no celular, com o cão de verdade na tela e a turma em volta
-  const F = celular("tela-oferta", { x: 295, y: 1212, w: 490 }), k = F.k, m0 = SITE.marcas[0];
+  const F = celular("tela-oferta", { x: 295, y: 1238, w: 490 }), k = F.k, m0 = SITE.marcas[0];
   const p = cao("oferta-pacoca", { x: F.x + (m0.cao.x + m0.cao.w / 2) * k, chao: F.y + (m0.cao.y + m0.cao.h) * k, alt: m0.cao.h * k });
   LACO(p.cabeca, p.lugar.meta);
   const fone = g(`${F.antes}${F.tela(`${F.foto("marca-0")}<g class="na-tela"></g>`)}`);
@@ -332,7 +332,7 @@ CENAS.oferta = () => {
       titulo.forEach((x, i) => sobe(x, t, e.chega - 0.5 + i * 0.09));
       const q = t - e.valor;
       ver(preco, q <= 0 ? 0 : 1);
-      pos(preco, 0, 0, q <= 0 ? 0.001 : 0.4 + 0.6 * mola(q, 2.1, 7), 0, 90, 672);
+      pos(preco, 0, 0, q <= 0 ? 0.001 : 0.4 + 0.6 * mola(q, 2.1, 7), 0, 90, 690);
       sobe(unico, t, e.valor + 0.3, 30);
       const b = t - e.chame;
       ver(botao, b <= 0 ? 0 : 1);

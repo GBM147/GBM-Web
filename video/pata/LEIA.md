@@ -12,7 +12,7 @@ Vídeo em pé (1080 × 1920), de uns 35 segundos, que vende o site para quem tem
 | `preco` | o valor na hora |
 | `pedido` | a mensagem pronta no WhatsApp, com a loja fechada |
 | `marca` | o mesmo site com outro nome, outras cores e outros preços |
-| `oferta` | GBM Web, R$ 500 (plano Profissional), WhatsApp e link na bio |
+| `oferta` | GBM Web, a partir de R$ 500 (plano Profissional), WhatsApp e link na bio |
 
 | Arquivo | O que tem |
 |---|---|
@@ -24,7 +24,7 @@ Vídeo em pé (1080 × 1920), de uns 35 segundos, que vende o site para quem tem
 | `site.mjs` | fotografa o site de verdade para as telas de celular |
 | `som.py` | encaixa a voz, acerta os tempos na batida e sintetiza trilha e efeitos (nenhum som de terceiros) |
 | `render.mjs` | grava o MP4, quadro a quadro |
-| `voz/` | uma gravação por fala: `recados-1`, `recados-2`, `site-1`... |
+| `voz/` | uma gravação por fala (fora do git) |
 
 ## Refazer
 
@@ -39,12 +39,16 @@ O resultado sai em `video/out/pata/` (fora do git).
 
 ## Mudar alguma coisa
 
-- **Uma fala:** troque em `roteiro.json`, refaça a gravação em `voz/` e rode tudo. Na legenda, o número é o segundo em que a linha entra, `*` é a linha de destaque e `|` abre uma tela nova. Em `palavras` ficam os segundos das palavras que disparam alguma coisa na cena.
+- **Uma fala:** troque em `roteiro.json`, refaça a gravação em `voz/` e rode tudo. Na legenda, o número é o momento em que a linha entra, de 0 (começo da fala) a 1 (fim), `*` é a linha de destaque e `|` abre uma tela nova. Em `palavras` ficam, na mesma conta, as palavras que disparam alguma coisa na cena.
 - **O preço ou o convite:** estão na cena `oferta`, em `cenas.js`, e na fala dela.
 - **Outro ramo:** o caminho é o mesmo (pergunta do cliente, site respondendo, pedido pronto, marca, oferta). Mudam as cenas do meio.
 
 ## A voz
 
-Sintética, criada aqui com o Qwen3-TTS (Apache 2.0, uso comercial liberado). O modelo VoiceDesign inventou cada voz a partir de uma descrição (a da locução é `voz/referencia.flac`), e o modelo Base repete essa mesma voz em cada fala. Não é cópia da voz de ninguém.
+As falas são gravadas por gente de verdade: a voz sintética saiu com sotaque de Portugal e foi descartada.
 
-Para usar a voz de uma pessoa, grave um arquivo por fala com os mesmos nomes.
+1. Gravar as frases de `roteiro.json`, na ordem, num áudio só, com uma pausa entre elas.
+2. Cortar em um arquivo por fala, dentro de `voz/`, com o id da cena e o número: `recados-1`, `site-2`... (wav, mp3, m4a ou flac).
+3. Rodar tudo de novo. Os tempos da câmera, das legendas e dos efeitos se ajustam à voz.
+
+A pasta `voz/` fica fora do git, porque este repositório é público. Sem ela, `som.py` faz a versão sem voz, só com trilha, efeitos e legendas (ou use `--sem-voz`).

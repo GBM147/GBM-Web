@@ -15,3 +15,4 @@ video/frames/
 # Gerado pelos scripts de art/
 art/out/
 __pycache__/
+video/pata/voz/

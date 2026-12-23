@@ -1,6 +1,7 @@
 """Som da propaganda: encaixa a voz, acerta os tempos do roteiro e sintetiza trilha e efeitos.
 
 Uso: python3 video/pata/som.py [pasta-das-falas]   (padrão: video/pata/voz)
+     python3 video/pata/som.py --sem-voz            só trilha e efeitos, com o tempo de ler cada legenda
   Um arquivo por frase: recados-1, recados-2, site-1... (o id da cena no roteiro.json e o número da frase), em wav, mp3, m4a ou flac.
 Grava os tempos em roteiro.json e o som completo em video/out/pata/som.wav.
 Trilha e efeitos são feitos aqui, com matemática: nenhum som de terceiros.
@@ -253,14 +254,27 @@ def buzina():
 ACORDES = [("C2", ("E4", "G4", "C5")), ("G1", ("D4", "G4", "B4")), ("A1", ("E4", "A4", "C5")), ("F1", ("F4", "A4", "C5"))]
 
 
-def trilha(fim, T, tempo):
+def trilha(fim, T, tempo, sem_voz=False):
     """começa quando a câmera entra no site; some na cena da noite; volta cheia na marca e na oferta"""
     m, t0 = Mesa(fim + 1), T["site"]["chega"]
     noite, volta, oferta, acaba = T["pedido"]["chega"], T["marca"]["chega"], T["oferta"]["chega"], T["oferta"]["sai"]
     # antes do site: só um pulso discreto, para o silêncio pesar a favor da pergunta
-    for k in range(int(T["recados"]["falas"][4][0] / tempo)):
-        m.poe(chocalho(), k * tempo, 0.05, 0.3)
-        m.poe(baixo(hz("A1"), 0.2), k * tempo, 0.1 if k % 2 == 0 else 0.05)
+    if sem_voz:
+        # sem ninguém falando, a abertura já entra com a batida leve, contada de trás para a frente a partir da virada
+        for k in range(1, int(t0 / tempo) + 1):
+            t, no, (grave, alto) = t0 - k * tempo, -k % 4, ACORDES[(-k // 4) % 4]
+            m.poe(chocalho(), t, 0.11, -0.3)
+            m.poe(chocalho(), t + tempo / 2, 0.08, -0.3)
+            if no in (1, 3):
+                m.poe(estalo(), t, 0.3, 0.2)
+            if no in (0, 2):
+                m.poe(baixo(hz(grave) * 2, tempo * 0.8), t, 0.16)
+            for i, nt in enumerate(alto):
+                m.poe(marimba(hz(nt), 0.4), t + tempo / 2 + i * 0.005, 0.13, -0.35 + 0.3 * i)
+    else:
+        for k in range(int(T["recados"]["falas"][-2][0] / tempo)):
+            m.poe(chocalho(), k * tempo, 0.05, 0.3)
+            m.poe(baixo(hz("A1"), 0.2), k * tempo, 0.1 if k % 2 == 0 else 0.05)
     batida = 0
     while t0 + batida * tempo < acaba - 0.05:
         t, no, (grave, alto) = t0 + batida * tempo, batida % 4, ACORDES[(batida // 4) % 4]
@@ -322,9 +336,10 @@ def montar_tempos(R, vozes):
         if base is not None and c["id"] != "oferta":
             t = base + np.ceil((t - base) / (tempo / 2) - 0.02) * tempo / 2
     r = lambda *v: [round(float(q), 3) for q in v]
-    p = {c["id"]: {k: T[c["id"]]["falas"][i][0] + v for i, f in enumerate(c["falas"]) for k, v in f.get("palavras", {}).items()} for c in R["cenas"]}
+    # os momentos no roteiro são frações da fala: valem para qualquer voz
+    p = {c["id"]: {k: de + v * (ate - de) for f, (de, ate) in zip(c["falas"], T[c["id"]]["falas"]) for k, v in f.get("palavras", {}).items()} for c in R["cenas"]}
     f = T["recados"]["falas"]
-    T["recados"].update(cartoes=r(0, f[1][0] - 0.1, f[2][0] - 0.1, f[3][0] - 0.1, f[3][0] + 0.26, f[3][0] + 0.56), recolhe=r(f[4][0] - 0.22)[0])
+    T["recados"].update(cartoes=r(0, f[1][0] - 0.1, f[2][0] - 0.1, f[2][0] + 0.3, f[2][0] + 0.58, f[2][0] + 0.84), recolhe=r(f[3][0] - 0.2)[0])
     f = T["site"]["falas"]
     T["site"].update(ficha=r(p["site"]["ficha"])[0], trocas=r(*(f[1][0] + 0.02 + i * 0.25 for i in range(4))), botao=r(T["site"]["sai"] - 0.36)[0])
     f = T["agenda"]["falas"]
@@ -340,11 +355,17 @@ def montar_tempos(R, vozes):
 def main():
     arq = AQUI / "roteiro.json"
     R = json.loads(arq.read_text())
-    pasta = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else AQUI / "voz"
+    pastas = [a for a in sys.argv[1:] if not a.startswith("--")]
+    pasta = pathlib.Path(pastas[0]) if pastas else AQUI / "voz"
+    # enquanto as falas não estão gravadas, sai a versão sem voz
+    sem_voz = "--sem-voz" in sys.argv or not (pasta.is_dir() and any(pasta.iterdir()))
     vozes = {}
     for c in R["cenas"]:
         vozes[c["id"]] = []
-        for k in range(len(c["falas"])):
+        for k, f in enumerate(c["falas"]):
+            if sem_voz:
+                vozes[c["id"]].append(np.zeros(int(SR * max(0.7, 0.2 + 0.047 * len(f["texto"])))))
+                continue
             x = locucao(aparar(ler(achar(pasta, f"{c['id']}-{k + 1}"))))
             vozes[c["id"]].append(x * 0.125 / np.sqrt((x[np.abs(x) > 0.01] ** 2).mean()))
     T, fim = montar_tempos(R, vozes)
@@ -355,9 +376,7 @@ def main():
     tempo, voz, fx = 60 / R["bpm"], Mesa(fim), Mesa(fim)
     for c in R["cenas"]:
         for k, x in enumerate(vozes[c["id"]]):
-            cliente = c["id"] == "recados" and k < 4
-            # as vozes dos clientes vêm "do telefone", uma de cada lado
-            voz.poe(filtro(x, 260, 3600) * 1.15 if cliente else x, T[c["id"]]["falas"][k][0], 0.92 if cliente else 1, (-0.35, 0.35, -0.2, 0.25)[k] if cliente else 0)
+            voz.poe(x, T[c["id"]]["falas"][k][0])
 
     # ---------- efeitos ----------
     def toque(t, sobe=True):
@@ -436,7 +455,7 @@ def main():
     # ---------- mistura: a trilha abaixa quando alguém fala ----------
     v = suave((suave(np.abs(voz.x).max(1), 0.03) > 0.012).astype(float), 0.3)
     total = int(fim * SR)
-    musica = trilha(fim, T, tempo)
+    musica = trilha(fim, T, tempo, sem_voz)
     pronto = sala(voz.x, 0.035) + sala(fx.x, 0.12) * 0.95
     n = min(len(musica), len(pronto))
     tudo = pronto[:n] + musica[:n] * (0.8 - 0.46 * v[:n])[:, None]

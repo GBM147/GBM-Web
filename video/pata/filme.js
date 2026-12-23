@@ -81,7 +81,7 @@ const TEMA = { recados: ["tinta", "caramelo"], site: ["tinta", "papel"], agenda:
 const linhas = [];
 for (const c of R.cenas) c.falas.forEach((fala, i) => {
   const [de, ate] = T[c.id].falas[i], telas = [];
-  (fala.legenda || []).forEach(([em, texto]) => { if (!telas.length || texto.startsWith("|")) telas.push([]); telas.at(-1).push([de + em, texto.replace("|", "")]); });
+  (fala.legenda || []).forEach(([em, texto]) => { if (!telas.length || texto.startsWith("|")) telas.push([]); telas.at(-1).push([de + em * (ate - de), texto.replace("|", "")]); });
   telas.forEach((tela, j) => tela.forEach(([em, texto], k) => {
     const [fundo, cor] = CORES[TEMA[c.id][texto.startsWith("*") ? 1 : 0]], alt = 106;
     const t = el("text", { "font-size": 80, style: `fill:${cor}` });
