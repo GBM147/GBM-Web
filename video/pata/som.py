@@ -406,9 +406,9 @@ def main():
     e = T["site"]
     fx.poe(estouro(330, 0.1, 1.8), e["ficha"], 0.16)
     for i, t in enumerate(e["trocas"]):
-        fx.poe(estouro(hz(("C5", "E5", "G5", "C6")[i]), 0.1, 1.3), t, 0.2, (-0.3, 0.3, -0.2, 0)[i])
+        fx.poe(estouro(hz(("C5", "E5", "G5", "C6")[i]), 0.1, 1.3), t, 0.1, (-0.5, 0.5, -0.4, 0.3)[i])
         for k in range(3):
-            fx.poe(tique(2100, 0.016), t - 0.09 + k * 0.04, 0.07)
+            fx.poe(tique(2100, 0.016), t - 0.09 + k * 0.04, 0.03, 0.5)
     fx.poe(estouro(400, 0.1, 1.7), e["botao"] + 0.04, 0.16)
     e = T["agenda"]
     toque(e["dia"], False)
