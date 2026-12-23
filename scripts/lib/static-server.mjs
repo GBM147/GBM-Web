@@ -52,6 +52,8 @@ export async function captureDemo(page, base, demo, file, height) {
       }
       window.scrollTo({ top: 0, behavior: "instant" });
     });
+    // The journey drawings (cenas.js) load only when the page is idle: without this wait, the first one can come out empty.
+    await page.waitForFunction(() => [...document.querySelectorAll(".etapa-cena")].every((cena) => cena.querySelector("svg")), null, { timeout: 10000 });
     // The paper grain (body::after, fixed) would cover only the first screen of the tall print.
     const tall = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.addStyleTag({ content: `body::after { position: absolute !important; inset: 0 0 auto !important; height: ${tall}px !important; }` });
