@@ -1,0 +1,25 @@
+{
+  "fps": 30, "legendaY": 258, "fim": 41.17,
+  "cenas": [
+    {"id": "celular", "u": 0, "falas": ["Marcaram meu banho pelo celular.", "Ninguém me avisou."], "mergulho": 0.8},
+    {"id": "perto", "u": 0.13, "falas": ["Meu nome em letras gigantes.", "Pelo menos capricharam."], "mergulho": 2.1},
+    {"id": "van", "u": 1, "falas": ["A van chegou na hora.", "Traição pontual."], "mergulho": 1.6},
+    {"id": "banho", "u": 2, "falas": ["Água morna, tudo bem.", "Só não pedi o moicano."], "mergulho": 1.4},
+    {"id": "secagem", "u": 3, "falas": ["Me secaram sem gaiola.", "Virei uma nuvem."], "mergulho": 1.4},
+    {"id": "espelho", "u": 4, "falas": ["Unhas feitas, laço no pescoço.", "Estou insuportável."], "mergulho": 1.7},
+    {"id": "casa", "u": 5, "falas": ["Voltei cheiroso.", "Não contem pra ninguém."], "mergulho": 1.5},
+    {"id": "convite", "u": 6, "falas": ["Seu pet shop com um site assim.", "GBM Web, link na bio."], "mergulho": 0.5},
+    {"id": "de-novo", "u": 6, "falas": ["Peraí.", "Marcaram de novo?"]}
+  ],
+  "tempos": [
+    [[0.35, 2.16], [2.58, 3.55]],
+    [[4.35, 6.12], [6.54, 8.51]],
+    [[10.61, 11.82], [12.24, 13.41]],
+    [[15.01, 16.32], [16.74, 17.97]],
+    [[19.37, 20.76], [21.18, 22.21]],
+    [[23.61, 25.92], [26.34, 27.35]],
+    [[29.05, 30.24], [30.66, 31.99]],
+    [[33.49, 35.14], [35.56, 37.79]],
+    [[38.29, 39.02], [39.44, 40.47]]
+  ]
+}

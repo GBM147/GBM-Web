@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filme do Pata Club</title>
+<link rel="stylesheet" href="/pata/pata.css">
+<style>
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #2a1f35; scroll-behavior: auto; }
+  /* luz borrada da porta: de muito perto ela não aparece e custa caro */
+  .longe .c-luz { display: none; }
+  #palco { display: block; width: 1080px; height: 1920px; overflow: hidden; }
+  #palco svg { width: 1000px; height: 1000px; overflow: visible; }
+  .leg text { font-family: var(--fonte); font-weight: 800; letter-spacing: -0.03em; }
+</style>
+<script src="/vendor/gsap/gsap.min.js"></script>
+</head>
+<body>
+<svg id="palco" viewBox="0 0 1080 1920" class="cao cena-arte" data-pelagem="caramelo" data-porte="M" data-desenho="vira-lata" xmlns="http://www.w3.org/2000/svg">
+  <defs data-defs></defs>
+  <g id="mundo"></g>
+  <g id="legendas"></g>
+</svg>
+<script type="module" src="filme.js"></script>
+</body>
+</html>
