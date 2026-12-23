@@ -2,20 +2,26 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>Filme do Pata Club</title>
+<title>Propaganda: site para pet shop</title>
 <link rel="stylesheet" href="/pata/pata.css">
 <style>
+  @font-face { font-family: "Unbounded"; src: url("/assets/fonts/unbounded-latin-wght-normal.woff2") format("woff2"); font-weight: 200 900; }
+  @font-face { font-family: "Manrope"; src: url("/assets/fonts/manrope-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; }
   html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #2a1f35; scroll-behavior: auto; }
-  /* luz borrada da porta: de muito perto ela não aparece e custa caro */
-  .longe .c-luz { display: none; }
-  #palco { display: block; width: 1080px; height: 1920px; overflow: hidden; }
+  #palco { display: block; width: 1080px; height: 1920px; overflow: hidden; font-family: var(--fonte); }
   #palco svg { width: 1000px; height: 1000px; overflow: visible; }
-  .leg text { font-family: var(--fonte); font-weight: 800; letter-spacing: -0.03em; }
+  .leg text { font-weight: 800; letter-spacing: -0.03em; }
+  /* o que o pata.css faz com #cao-arte, para as outras raças */
+  .arte-raca .r-olho { transform-box: fill-box; transform-origin: 50% 64%; scale: 1 calc(var(--olho-y, 1) * var(--pisca, 1)); translate: var(--olhar, 0px) 0px; }
+  .arte-raca .r-brilho { opacity: clamp(0, calc((var(--olho-y, 1) * var(--pisca, 1) - 0.2) * 5), 1); }
+  .arte-raca .r-lingua { transform-box: fill-box; transform-origin: 50% 0%; scale: 1 var(--ofego, 1); rotate: var(--lingua-giro, 0deg); }
+  /* o cão nunca muda de cor quando a marca muda */
+  .cao { --tinta: #2a1f35; --papel: #f2ebdf; --caramelo: #d57a2b; }
 </style>
 <script src="/vendor/gsap/gsap.min.js"></script>
 </head>
 <body>
-<svg id="palco" viewBox="0 0 1080 1920" class="cao cena-arte" data-pelagem="caramelo" data-porte="M" data-desenho="vira-lata" xmlns="http://www.w3.org/2000/svg">
+<svg id="palco" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">
   <defs data-defs></defs>
   <g id="mundo"></g>
   <g id="legendas"></g>

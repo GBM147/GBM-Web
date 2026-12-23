@@ -1,7 +1,7 @@
-"""Som do filme do Pata Club: encaixa a voz, acerta os tempos do roteiro e sintetiza trilha e efeitos.
+"""Som da propaganda: encaixa a voz, acerta os tempos do roteiro e sintetiza trilha e efeitos.
 
 Uso: python3 video/pata/som.py [pasta-das-falas]   (padrão: video/pata/voz)
-  Um arquivo por frase: celular-1, celular-2, perto-1... (o id da cena no roteiro.json e o número da frase), em wav, mp3 ou m4a.
+  Um arquivo por frase: recados-1, recados-2, site-1... (o id da cena no roteiro.json e o número da frase), em wav, mp3, m4a ou flac.
 Grava os tempos em roteiro.json e o som completo em video/out/pata/som.wav.
 Trilha e efeitos são feitos aqui, com matemática: nenhum som de terceiros.
 """
@@ -163,108 +163,292 @@ def hz(nome):
     return 440 * 2 ** ((NOTA[nome[:-1]] + 12 * (int(nome[-1]) + 1) - 69) / 12)
 
 
-def trilha(fim):
-    """batida leve e marota: pizzicato no grave, marimba no contratempo, estalo de dedos. Fecha redonda, para o vídeo repetir"""
-    compassos = round(fim / 2.5)
-    c = fim / compassos
-    m, tempo = Mesa(fim), c / 4
-    acordes = [("C2", "G2", ("E4", "G4", "A4")), ("A1", "E2", ("C#4", "G4", "A4")), ("D2", "A2", ("C4", "F4", "A4")), ("G1", "D2", ("B3", "F4", "G4"))]
-    frase = [("E5", 0), ("G5", 0.75), ("A5", 1.5), ("G5", 2.5), ("E5", 3)], [("C#5", 0), ("E5", 1), ("G5", 1.5), ("A5", 3)], [("F5", 0), ("A5", 0.75), ("D5", 1.5), ("F5", 3)], [("D5", 0), ("B4", 1), ("G4", 1.5), ("B4", 2.5), ("D5", 3.25)]
-    for k in range(compassos):
-        t0, (g1, g2, alto) = k * c, acordes[k % 4]
-        m.poe(corda(hz(g1) * 2, 0.8, 0.35), t0, 0.5)
-        m.poe(corda(hz(g2) * 2, 0.7, 0.3), t0 + 2 * tempo, 0.42)
-        for b in (0.5, 1.5, 2.5, 3.5):
+# ---------- mais instrumentos, para a batida da propaganda ----------
+def bumbo():
+    n = int(SR * 0.3)
+    t = np.arange(n) / SR
+    return np.sin(2 * np.pi * np.cumsum(46 + 120 * np.exp(-t * 32)) / SR) * env(n, 0.0015, 0.085)
+
+
+@lru_cache(None)
+def palma(k=0):
+    n = int(SR * 0.22)
+    r = np.random.default_rng(40 + k)
+    y = np.zeros(n)
+    for d, a in ((0, 0.7), (0.011, 0.8), (0.023, 1)):
+        q = int(d * SR)
+        y[q:] += a * r.normal(0, 1, n - q) * env(n - q, 0.0006, 0.012 if d < 0.02 else 0.05)
+    y = filtro(y, 950, 3400)
+    return y / np.abs(y).max()
+
+
+@lru_cache(None)
+def baixo(freq, dur):
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    y = np.sin(2 * np.pi * freq * t) + 0.45 * np.sin(2 * np.pi * 2 * freq * t) + 0.18 * np.sin(2 * np.pi * 3 * freq * t)
+    return y * np.minimum(1, t / 0.006) * np.minimum(1, (dur - t) / 0.03) * np.exp(-t / 0.5) / 1.5
+
+
+@lru_cache(None)
+def cama(notas, dur):
+    """acorde macio, que segura a cena da noite"""
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    y = sum(np.sin(2 * np.pi * f * d * t + i) / (1 + h) for i, f in enumerate(notas) for h, d in enumerate((1, 1.004, 2.002)))
+    return y * np.minimum(1, t / 0.5) * np.minimum(1, (dur - t) / 0.6) / (len(notas) * 1.6)
+
+
+def tique(freq=2400, dur=0.025, forca=1.0):
+    n = int(SR * dur)
+    return forca * (0.6 * np.sin(2 * np.pi * freq * np.arange(n) / SR) + 0.4 * filtro(rng.normal(0, 1, n), 1500, 6000)) * env(n, 0.0004, dur * 0.22)
+
+
+def recado(tom=0):
+    """aviso de mensagem inventado aqui: duas notas de marimba com sino"""
+    y = np.zeros(int(SR * 0.6))
+    for k, (nt, em) in enumerate((("B5", 0.0), ("F#6", 0.085))):
+        f = hz(nt) * 2 ** (tom / 12)
+        a = marimba(f, 0.4) * 0.8 + sino(f, 0.4) * 0.35
+        i = int(em * SR)
+        y[i: i + len(a)] += a
+    return y
+
+
+def vibra(dur=0.32):
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    return filtro(np.sign(np.sin(2 * np.pi * 152 * t)) * (0.6 + 0.4 * np.sin(2 * np.pi * 27 * t)), 90, 700) * np.minimum(1, np.minimum(t, dur - t) / 0.02)
+
+
+def grilos(dur):
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for f, ritmo, fase, a in ((4300, 2.1, 0.0, 1), (4750, 1.7, 0.35, 0.7)):
+        dentro = ((t * ritmo + fase) % 1) < 0.34
+        y += a * np.sin(2 * np.pi * f * t) * (0.5 + 0.5 * np.sin(2 * np.pi * 31 * t)) * dentro
+    return suave(np.abs(y), 0.004) * 0 + y * np.minimum(1, np.minimum(t, dur - t) / 0.3)
+
+
+def motor(dur):
+    n = int(SR * dur)
+    t = np.arange(n) / SR
+    f = 64 + 34 * np.sin(np.pi * np.minimum(1, t / dur * 1.3))
+    y = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.5 + filtro(rng.normal(0, 1, n), 80, 700)
+    y = filtro(y, 70, 900)
+    return y / np.abs(y).max() * np.minimum(1, np.minimum(t / 0.12, (dur - t) / 0.35))
+
+
+def buzina():
+    y = np.zeros(int(SR * 0.42))
+    for em, d in ((0, 0.1), (0.17, 0.17)):
+        n = int(SR * d)
+        t = np.arange(n) / SR
+        b = filtro(sum(np.sign(np.sin(2 * np.pi * f * t)) for f in (494, 622)), 300, 2600) * np.minimum(1, np.minimum(t, d - t) / 0.008)
+        y[int(em * SR): int(em * SR) + n] += b
+    return y / np.abs(y).max()
+
+
+ACORDES = [("C2", ("E4", "G4", "C5")), ("G1", ("D4", "G4", "B4")), ("A1", ("E4", "A4", "C5")), ("F1", ("F4", "A4", "C5"))]
+
+
+def trilha(fim, T, tempo):
+    """começa quando a câmera entra no site; some na cena da noite; volta cheia na marca e na oferta"""
+    m, t0 = Mesa(fim + 1), T["site"]["chega"]
+    noite, volta, oferta, acaba = T["pedido"]["chega"], T["marca"]["chega"], T["oferta"]["chega"], T["oferta"]["sai"]
+    # antes do site: só um pulso discreto, para o silêncio pesar a favor da pergunta
+    for k in range(int(T["recados"]["falas"][4][0] / tempo)):
+        m.poe(chocalho(), k * tempo, 0.05, 0.3)
+        m.poe(baixo(hz("A1"), 0.2), k * tempo, 0.1 if k % 2 == 0 else 0.05)
+    batida = 0
+    while t0 + batida * tempo < acaba - 0.05:
+        t, no, (grave, alto) = t0 + batida * tempo, batida % 4, ACORDES[(batida // 4) % 4]
+        escuro, cheia = noite - 0.05 <= t < volta - 0.05, t >= volta - 0.05
+        if not escuro:
+            m.poe(bumbo(), t, 0.4 if no in (0, 2) or cheia else 0.0)
+            if no in (1, 3):
+                m.poe(palma(batida % 3), t, 0.27 if cheia else 0.19, 0.12)
+            for q in range(4):
+                m.poe(chocalho(), t + q * tempo / 4, (0.13, 0.055, 0.1, 0.055)[q], -0.3)
+            for q, v in ((0, 1.0), (0.75, 0.55)) if no % 2 == 0 else ((0.5, 0.8),):
+                m.poe(baixo(hz(grave) * 2, tempo * 0.72), t + q * tempo, 0.19 * v)
             for i, nt in enumerate(alto):
-                m.poe(marimba(hz(nt), 0.35), t0 + b * tempo + i * 0.006, 0.085, -0.3 + 0.3 * i)
-        for b in (1, 3):
-            m.poe(estalo(), t0 + b * tempo, 0.34, 0.25)
-        for b in range(8):
-            m.poe(chocalho(), t0 + b * tempo / 2, 0.05 if b % 2 else 0.03, -0.35)
-        if k % 8 >= 4:
-            for nt, b in frase[k % 4]:
-                m.poe(corda(hz(nt), 0.5, 0.8), t0 + b * tempo, 0.13, 0.2)
-    return sala(m.x, 0.2)
+                m.poe(marimba(hz(nt), 0.4), t + tempo / 2 + i * 0.005, 0.19, -0.35 + 0.3 * i)
+            m.poe(corda(hz(alto[(batida * 2) % 3]) * 2, 0.5, 0.8), t, 0.2, 0.3)
+            m.poe(corda(hz(alto[(batida * 2 + 1) % 3]) * 2, 0.5, 0.8), t + tempo / 2, 0.15, -0.25)
+            if cheia:
+                m.poe(sino(hz(alto[(batida + 1) % 3]) * 2, 0.7), t, 0.05, 0.4)
+        elif no == 0 or batida == round((noite - t0) / tempo):
+            m.poe(cama(tuple(hz(n) for n in alto), tempo * (4 - no) + 0.5), t, 0.2)
+            m.poe(corda(hz(alto[0]), 1.2, 0.3), t, 0.16, -0.2)
+        elif escuro:
+            m.poe(corda(hz(alto[no % 3]), 0.9, 0.3), t, 0.1, 0.2)
+        batida += 1
+    # o acorde final cai no toque
+    for i, nt in enumerate(("C2", "G2", "C4", "E4", "G4", "C5")):
+        m.poe(corda(hz(nt) * (2 if i < 2 else 1), 1.6, 0.6), acaba + i * 0.008, 0.26 if i < 2 else 0.14, -0.4 + 0.16 * i)
+    m.poe(bumbo(), acaba, 0.7)
+    return sala(m.x, 0.16)
+
+
+def locucao(x):
+    """acabamento de estúdio: tira o grave que sobra, clareia e nivela"""
+    n = tamanho(len(x))
+    f = np.fft.rfftfreq(n, 1 / SR)
+    curva = 1 / (1 + (85 / np.maximum(f, 1)) ** 4) * (1 + 0.42 * np.exp(-(((f - 3800) / 1900) ** 2))) * (1 + 0.2 / (1 + np.exp(-(f - 7500) / 900)))
+    y = np.fft.irfft(np.fft.rfft(x, n) * curva, n)[: len(x)]
+    v = suave(np.abs(y), 0.03) + 1e-5
+    alvo = np.percentile(v, 82)
+    return y * np.clip((v / alvo) ** -0.38, 0.55, 1.7)
+
+
+# ---------- tempos: a voz manda, e as chegadas caem na batida ----------
+def montar_tempos(R, vozes):
+    tempo, t, T = 60 / R["bpm"], 0.0, {}
+    base = None
+    for c in R["cenas"]:
+        e, falas = {"chega": round(t, 3)}, []
+        if c["id"] == "site":
+            base = t
+        for f, x in zip(c["falas"], vozes[c["id"]]):
+            t += f.get("espera", 0)
+            falas.append([round(t, 3), round(t + len(x) / SR, 3)])
+            t += len(x) / SR
+        t += c["depois"]
+        e["falas"], e["sai"] = falas, round(t, 3)
+        T[c["id"]] = e
+        t += c["mergulho"]
+        if base is not None and c["id"] != "oferta":
+            t = base + np.ceil((t - base) / (tempo / 2) - 0.02) * tempo / 2
+    r = lambda *v: [round(float(q), 3) for q in v]
+    p = {c["id"]: {k: T[c["id"]]["falas"][i][0] + v for i, f in enumerate(c["falas"]) for k, v in f.get("palavras", {}).items()} for c in R["cenas"]}
+    f = T["recados"]["falas"]
+    T["recados"].update(cartoes=r(0, f[1][0] - 0.1, f[2][0] - 0.1, f[3][0] - 0.1, f[3][0] + 0.26, f[3][0] + 0.56), recolhe=r(f[4][0] - 0.22)[0])
+    f = T["site"]["falas"]
+    T["site"].update(ficha=r(p["site"]["ficha"])[0], trocas=r(*(f[1][0] + 0.02 + i * 0.25 for i in range(4))), botao=r(T["site"]["sai"] - 0.36)[0])
+    f = T["agenda"]["falas"]
+    T["agenda"].update(dia=r(f[0][0] + 0.32)[0], hora=r(f[0][1] - 0.02)[0], leva=r(f[1][0] + 0.24)[0], botao=r(T["agenda"]["sai"] - 0.3)[0])
+    T["preco"].update(conta=r(T["preco"]["falas"][0][0] - 0.05)[0], valor=r(p["preco"]["hora"])[0])
+    T["pedido"].update(bolha=r(T["pedido"]["chega"] - 0.06)[0], placa=r(T["pedido"]["falas"][1][0] - 0.24)[0])
+    q = p["marca"]
+    T["marca"].update(nome=r(q["nome"] - 0.05)[0], cores=r(*(q["cores"] - 0.05 + i * 0.3 for i in range(3))), precos=r(q["precos"] - 0.08)[0], botao=r(T["marca"]["sai"] - 0.42)[0])
+    T["oferta"].update(valor=r(p["oferta"]["valor"] - 0.06)[0], chame=r(T["oferta"]["falas"][1][0] - 0.12)[0])
+    return T, round(float(t), 3)
 
 
 def main():
     arq = AQUI / "roteiro.json"
     R = json.loads(arq.read_text())
     pasta = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else AQUI / "voz"
-    # ---------- voz e tempos ----------
-    t, tempos, voz_em = 0.35, [], []
+    vozes = {}
     for c in R["cenas"]:
-        partes = []
+        vozes[c["id"]] = []
         for k in range(len(c["falas"])):
-            x = aparar(ler(achar(pasta, f"{c['id']}-{k + 1}")))
-            partes.append(x * 0.12 / np.sqrt((x[np.abs(x) > 0.01] ** 2).mean()))
-        cena = []
-        for k, p in enumerate(partes):
-            voz_em.append((p, t))
-            cena.append([round(t, 3), round(t + len(p) / SR, 3)])
-            # a pausa antes da resposta é o que faz a graça
-            t += len(p) / SR + (0.42 if k == 0 and len(partes) > 1 else 0)
-        tempos.append(cena)
-        t += c.get("mergulho", 0)
-    fim = round(tempos[-1][-1][1] + 0.7, 3)
-    R["tempos"], R["fim"] = tempos, fim
+            x = locucao(aparar(ler(achar(pasta, f"{c['id']}-{k + 1}"))))
+            vozes[c["id"]].append(x * 0.125 / np.sqrt((x[np.abs(x) > 0.01] ** 2).mean()))
+    T, fim = montar_tempos(R, vozes)
+    R["tempos"], R["fim"] = T, fim
     linhas = json.dumps({k: v for k, v in R.items() if k not in ("cenas", "tempos")}, ensure_ascii=False)[1:-1]
-    arq.write_text("{\n  " + linhas + ',\n  "cenas": [\n    ' + ",\n    ".join(json.dumps(c, ensure_ascii=False) for c in R["cenas"]) + '\n  ],\n  "tempos": [\n    ' + ",\n    ".join(json.dumps(c) for c in tempos) + "\n  ]\n}\n")
+    arq.write_text("{\n  " + linhas + ',\n  "cenas": [\n    ' + ",\n    ".join(json.dumps(c, ensure_ascii=False) for c in R["cenas"]) + '\n  ],\n  "tempos": {\n    ' + ",\n    ".join(f'"{k}": {json.dumps(v)}' for k, v in T.items()) + "\n  }\n}\n")
 
-    voz, fx = Mesa(fim), Mesa(fim)
-    for p, em in voz_em:
-        voz.poe(p, em)
+    tempo, voz, fx = 60 / R["bpm"], Mesa(fim), Mesa(fim)
+    for c in R["cenas"]:
+        for k, x in enumerate(vozes[c["id"]]):
+            cliente = c["id"] == "recados" and k < 4
+            # as vozes dos clientes vêm "do telefone", uma de cada lado
+            voz.poe(filtro(x, 260, 3600) * 1.15 if cliente else x, T[c["id"]]["falas"][k][0], 0.92 if cliente else 1, (-0.35, 0.35, -0.2, 0.25)[k] if cliente else 0)
+
     # ---------- efeitos ----------
+    def toque(t, sobe=True):
+        fx.poe(tique(1500, 0.03), t, 0.3)
+        fx.poe(baque(170, 0.09), t, 0.2)
+        if sobe:
+            fx.poe(estouro(300, 0.16, 2.6), t + 0.03, 0.12)
+
     ids = [c["id"] for c in R["cenas"]]
-    ini = {n: tempos[i][0][0] for i, n in enumerate(ids)}
-    graca = {n: tempos[i][1][0] for i, n in enumerate(ids) if len(tempos[i]) > 1}
-    saida = {n: tempos[i][-1][1] for i, n in enumerate(ids)}
-    for a, b in zip(ids, ids[1:]):
-        if b == "de-novo":
-            continue
-        de, ate = saida[a] + 0.1, ini[b] - 0.1
-        forte = 0.45 if b == "perto" else 1
-        fx.poe(varrida(ate - de + 0.25, 260, 2600), de, 0.2 * forte)
-        fx.poe(baque(), ate - 0.04, 0.3 * forte)
-    for n, q in graca.items():
-        fx.poe(estouro(430, 0.07), q - 0.1, 0.13)
-    # banho: borbulhas, e uma espuma por vez subindo o moicano
-    for _ in range(46):
-        fx.poe(estouro(rng.uniform(420, 1200), rng.uniform(0.03, 0.07), 1.5), rng.uniform(ini["banho"] - 0.6, saida["banho"] + 0.3), rng.uniform(0.02, 0.055), rng.uniform(-0.7, 0.7))
-    for i, nt in enumerate(["C5", "D5", "E5", "G5", "A5", "C6", "E6"]):
-        fx.poe(estouro(hz(nt), 0.09, 1.25), graca["banho"] - 0.12 + i * 0.05, 0.16)
-    # secador: motor e ar; na graça, o "puf" de quem virou nuvem
-    d = saida["secagem"] + 0.7 - (ini["secagem"] - 0.7)
-    n = int(SR * d)
-    ar = filtro(rng.normal(0, 1, n), 350, 2400) + 0.5 * np.sin(2 * np.pi * 118 * np.arange(n) / SR)
-    fx.poe(ar / np.abs(ar).max() * np.minimum(1, np.minimum(np.arange(n), np.arange(n)[::-1]) / (0.45 * SR)), ini["secagem"] - 0.7, 0.1, 0.35)
-    n = int(SR * 0.42)
-    fx.poe(filtro(rng.normal(0, 1, n), 120, 1500) * env(n, 0.012, 0.1) / 1.2, graca["secagem"] - 0.1, 0.3)
-    # espelho e casa: brilhos; a chave e a porta
-    for base, lista in ((ini["espelho"] + 0.1, ("E6", "G6", "C7", "E7", "G6")), (ini["casa"] + 0.2, ("C6", "E6", "G6"))):
-        for i, nt in enumerate(lista):
-            fx.poe(sino(hz(nt)), base + i * 0.13, 0.05, -0.4 + 0.2 * i)
-    porta = ini["casa"] - 0.12 - 1.25
-    for dt, gan in ((0.55, 0.16), (0.68, 0.22)):
-        n = int(SR * 0.03)
-        fx.poe(filtro(rng.normal(0, 1, n), 900, 5000) * env(n, 0.0005, 0.005), porta + dt, gan)
-    # "Peraí": duas notas de dúvida
-    for i, nt in enumerate(("G4", "C#5")):
-        fx.poe(corda(hz(nt), 0.4, 0.9), ini["de-novo"] - 0.34 + i * 0.13, 0.2)
-    # ---------- mistura: a trilha abaixa quando ele fala ----------
-    v = suave((suave(np.abs(voz.x).max(1), 0.03) > 0.012).astype(float), 0.34)
+    for a, b in zip(ids, ids[1:] + [None]):
+        de, ate = T[a]["sai"], T[b]["chega"] if b else fim
+        if a != "recados" and a != "pedido":
+            toque(de)
+        fx.poe(varrida(ate - de + 0.22, 240, 3000), de, 0.24)
+        fx.poe(baque(110), ate - 0.05, 0.34)
+    e = T["recados"]
+    for i, t in enumerate(e["cartoes"]):
+        fx.poe(recado((0, 2, -1, 3, 0, 5)[i]), t + (0.05 if i == 0 else 0), 0.17, (-0.3, 0.3, -0.15, 0.2, -0.35, 0.35)[i])
+        fx.poe(vibra(), t + 0.02, 0.07, 0.1)
+    for i in range(9):
+        fx.poe(tique(1900 + 90 * i, 0.02), e["recolhe"] + 0.02 + i * 0.032, 0.09, -0.3 + 0.07 * i)
+    for i in range(12):
+        fx.poe(tique(2600, 0.016), e["recolhe"] + 0.2 + 0.7 * (i / 12) ** 1.6, 0.05, 0.3)
+    fx.poe(estouro(360, 0.1, 1.9), e["recolhe"] + 0.18, 0.2, 0.3)
+    for _ in range(26):
+        fx.poe(estouro(rng.uniform(420, 1100), rng.uniform(0.03, 0.07), 1.5), rng.uniform(0, e["sai"]), rng.uniform(0.012, 0.035), rng.uniform(-0.7, 0.7))
+    e = T["site"]
+    fx.poe(estouro(330, 0.1, 1.8), e["ficha"], 0.16)
+    for i, t in enumerate(e["trocas"]):
+        fx.poe(estouro(hz(("C5", "E5", "G5", "C6")[i]), 0.1, 1.3), t, 0.2, (-0.3, 0.3, -0.2, 0)[i])
+        for k in range(3):
+            fx.poe(tique(2100, 0.016), t - 0.09 + k * 0.04, 0.07)
+    fx.poe(estouro(400, 0.1, 1.7), e["botao"] + 0.04, 0.16)
+    e = T["agenda"]
+    toque(e["dia"], False)
+    toque(e["hora"], False)
+    toque(e["leva"], False)
+    fx.poe(tique(900, 0.05), e["leva"] + 0.1, 0.24)
+    fx.poe(motor(1.05), e["leva"], 0.13, -0.1)
+    fx.poe(buzina(), e["leva"] + 0.62, 0.075, 0.1)
+    e = T["preco"]
+    d = e["valor"] - e["conta"]
+    for i in range(18):
+        fx.poe(tique(1700 + 60 * i, 0.018), e["conta"] + d * (i / 18) ** 0.8, 0.1)
+    for nt, em, g in (("E6", 0, 0.16), ("B6", 0.075, 0.2)):
+        fx.poe(sino(hz(nt), 1.2), e["valor"] + em, g)
+    for i, nt in enumerate(("G6", "C7", "E7")):
+        fx.poe(sino(hz(nt), 0.6), e["valor"] + 0.2 + i * 0.07, 0.045, -0.4 + 0.4 * i)
+    e = T["pedido"]
+    fx.poe(recado(0), e["bolha"] + 0.02, 0.24)
+    fx.poe(vibra(0.4), e["bolha"] + 0.02, 0.1)
+    fx.poe(grilos(e["sai"] - e["chega"] + 0.5), e["chega"] - 0.1, 0.022, 0.4)
+    fx.poe(varrida(0.3, 900, 300, 0.8), e["placa"], 0.12)
+    fx.poe(baque(140, 0.16), e["placa"] + 0.26, 0.5)
+    for em in (0.3, 0.39):
+        fx.poe(tique(620, 0.05), e["placa"] + em, 0.22)
+    e = T["marca"]
+    for i in range(12):
+        fx.poe(tique(1500 + 40 * (i % 3), 0.02), e["nome"] - 0.06 + i * 0.035, 0.11, -0.2 + 0.03 * i)
+    for i, t in enumerate(e["cores"]):
+        fx.poe(varrida(0.34, 500, 3600, 0.5), t, 0.15, (-0.4, 0.4, 0)[i])
+        fx.poe(sino(hz(("C6", "E6", "G6")[i]), 0.6), t + 0.05, 0.08, (-0.3, 0.3, 0)[i])
+    fx.poe(estouro(340, 0.1, 1.8), e["precos"], 0.18)
+    for i in range(10):
+        fx.poe(tique(1900 + 70 * i, 0.016), e["precos"] + 0.5 + i * 0.045, 0.07)
+    fx.poe(estouro(420, 0.1, 1.8), e["botao"], 0.18)
+    e = T["oferta"]
+    for i in range(5):
+        fx.poe(estouro(300 + 60 * i, 0.09, 1.6), e["chega"] + 0.1 + i * 0.05, 0.08, -0.6 + 0.3 * i)
+    fx.poe(baque(82, 0.4), e["valor"], 0.75)
+    fx.poe(palma(1), e["valor"], 0.3)
+    for i, nt in enumerate(("C6", "E6", "G6", "C7")):
+        fx.poe(sino(hz(nt), 1.4), e["valor"] + i * 0.03, 0.085, -0.45 + 0.3 * i)
+    fx.poe(estouro(380, 0.12, 1.8), e["chame"], 0.2)
+
+    # ---------- mistura: a trilha abaixa quando alguém fala ----------
+    v = suave((suave(np.abs(voz.x).max(1), 0.03) > 0.012).astype(float), 0.3)
     total = int(fim * SR)
-    musica = trilha(fim)
-    # o rabo da trilha volta para o começo, para o vídeo repetir sem degrau
-    rabo = musica[total: total + SR]
-    musica = musica[:total].copy()
-    musica[: len(rabo)] += rabo
-    tudo = sala(voz.x, 0.05)[:total] * 1.0 + sala(fx.x, 0.14)[:total] * 0.9 + musica * (0.62 - 0.36 * v[:total])[:, None]
+    musica = trilha(fim, T, tempo)
+    pronto = sala(voz.x, 0.035) + sala(fx.x, 0.12) * 0.95
+    n = min(len(musica), len(pronto))
+    tudo = pronto[:n] + musica[:n] * (0.8 - 0.46 * v[:n])[:, None]
+    # o rabo do som volta para o começo, para o vídeo repetir sem degrau
+    rabo = tudo[total: total + SR]
+    tudo = tudo[:total].copy()
+    tudo[: len(rabo)] += rabo
     tudo = np.tanh(tudo * 1.15) / 1.15
     SAIDA.mkdir(parents=True, exist_ok=True)
     bruto = (np.clip(tudo, -1, 1) * 32767).astype("<i2").tobytes()
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "loudnorm=I=-15:TP=-1.2:LRA=9", "-ar", str(SR), str(SAIDA / "som.wav")], input=bruto, check=True)
-    print(f"filme de {fim} s |", " | ".join(f"{n} {c[0][0]:.1f}" for n, c in zip(ids, tempos)))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", str(SR), "-ac", "2", "-i", "-", "-af", "loudnorm=I=-14:TP=-1.2:LRA=9", "-ar", str(SR), str(SAIDA / "som.wav")], input=bruto, check=True)
+    print(f"filme de {fim} s |", " | ".join(f"{k} {q['chega']:.1f}" for k, q in T.items()))
 
 
 main()

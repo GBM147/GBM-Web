@@ -1,0 +1,15 @@
+{
+  "caes": [
+    { "nome": "Paçoca", "raca": "vira-lata", "rotulo": "Vira-lata", "porte": "M", "pelagem": "caramelo", "foto": true },
+    { "nome": "Mel", "raca": "poodle", "rotulo": "Poodle", "porte": "P", "pelagem": "branco" },
+    { "nome": "Nina", "raca": "shih-tzu", "rotulo": "Shih Tzu", "porte": "P", "pelagem": "branco-caramelo" },
+    { "nome": "Bidu", "raca": "buldogue", "rotulo": "Buldogue Francês", "porte": "M", "pelagem": "preto-branco" },
+    { "nome": "Thor", "raca": "golden", "rotulo": "Golden Retriever", "porte": "G", "pelagem": "caramelo", "foto": true }
+  ],
+  "marcas": [
+    { "nome": "Seu Pet Shop", "cores": { "tinta": "#2a1f35", "papel": "#f2ebdf", "caramelo": "#d57a2b" }, "cao": { "nome": "Paçoca", "raca": "vira-lata" } },
+    { "nome": "Seu Pet Shop", "cores": { "tinta": "#12294d", "papel": "#eaf1f8", "caramelo": "#5ba6ea" }, "cao": { "nome": "Mel", "raca": "poodle", "pelagem": "branco" } },
+    { "nome": "Seu Pet Shop", "cores": { "tinta": "#17392e", "papel": "#eff4e6", "caramelo": "#7fc268" }, "cao": { "nome": "Nina", "raca": "shih-tzu", "pelagem": "branco-caramelo" } },
+    { "nome": "Seu Pet Shop", "cores": { "tinta": "#4b1735", "papel": "#fcecef", "caramelo": "#f2809b" }, "cao": { "nome": "Pipoca", "raca": "spitz" } }
+  ]
+}
