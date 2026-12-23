@@ -9,6 +9,14 @@ Pasta: `public/pata/`. O visitante conta quem é o cão (nome, raça e pelagem; 
 - a carteirinha do clube;
 - a mensagem do WhatsApp.
 
+## Valores só no fim da página
+
+Ordem das seções: topo, jornada, clube, dúvidas, agenda, preços, chamada final e rodapé.
+
+- Todo valor (banho, extras, clube e total) fica na seção `#precos`, a última antes da chamada final. Topo, jornada, clube, dúvidas e agenda falam do serviço, sem número.
+- O menu não tem link para os preços. O caminho é a agenda: "Ver o valor e confirmar" leva ao último bloco, onde fica o botão do WhatsApp.
+- Ao mudar textos ou pôr uma seção nova, nenhum "R$" pode aparecer antes de `#precos`.
+
 ## Arquivos
 
 | Arquivo | O que tem | Muda por cliente? |
@@ -39,10 +47,10 @@ Pasta: `public/pata/`. O visitante conta quem é o cão (nome, raça e pelagem; 
    - `portes`: preço e minutos do banho por porte;
    - `pelos`: o acréscimo do pelo longo;
    - `racas`: nome, desenho, porte, pelo e pelagens de cada raça. Sem `porte` e `pelo`, o visitante escolhe (é o caso do vira-lata);
-   - `pelagens`: o nome de cada pelagem. A cor de cada uma fica no `pata.css`, em `.cao[data-pelagem]`, e a amostra em `.amostra-<pelagem>`;
+   - `pelagens`: o nome de cada pelagem. A cor de cada uma fica no `pata.css`, em `.cao[data-pelagem]`, e a amostra (a bolinha), no começo do `index.html`, em `#am-<pelagem>`;
    - `extras`: tosa, hidratação etc., com preço e minutos;
-   - `clube`: os planos;
-   - `jornada`: as 6 etapas do dia, com hora, texto, preço e mensagem do WhatsApp.
+   - `clube`: os planos, cada um com o `texto` da seção do clube (sem valor), o `preco` por porte e `avulso`, a conta dos mesmos banhos sem o plano. O plano tem que sair mais barato que o avulso em todo porte, com pelo curto e longo;
+   - `jornada`: as 6 etapas do dia, com hora, texto e mensagem do WhatsApp (sem valor).
 3. **Textos** (`index.html`): `title`, `description`, título de cada seção, dúvidas e rodapé.
 4. **Cão padrão:** em `pata.js`, o `PADRAO` (Paçoca, vira-lata, M, curto, caramelo). Pode virar o mascote do cliente.
 5. **Raças:** tire de `NEGOCIO.racas` as que o pet shop não quer mostrar. Para pôr uma raça nova, veja abaixo.
@@ -166,6 +174,15 @@ Os cães foram gerados com o FLUX.2 klein 4B, de licença Apache 2.0, uso comerc
    - as mãos: dedos fechados no cabo, a ponta da tesoura e do alicate no lugar do corte, nada atravessando o cão;
    - o tamanho real: a tesoura, a porta e a janela da van em proporção com o cão de cada porte.
 
+## Navegador que força páginas escuras
+
+Opera e Chrome têm uma opção que escurece qualquer site claro. Sem cuidado, ela troca as cores da marca, some com as bolinhas claras e duplica o cão. O que evita isso:
+- `color-scheme: only light` no `pata.css` e no `<meta>` do `index.html`: pede ao navegador para não mexer nas cores. Não tire o `only`;
+- máscaras do cão (`cao.js`, `cenas.js`) recortadas por transparência (`mask-type: alpha`) ou `clipPath`, nunca por preto e branco: o modo escuro ignora o preto da máscara, e cada pedaço recortado mostrava o cão inteiro;
+- as bolinhas de pelagem são SVG com 100px de largura: o modo escuro troca as cores de todo SVG com menos de 80px.
+
+Para testar no Chromium: DevTools, painel "Rendering", "Emulate auto dark mode", com o navegador em tema escuro e em tema claro. No tema claro o `only` não vale: a página escurece, mas o cão e as bolinhas têm que continuar certos.
+
 ## Conferência final
 
 ```bash
@@ -177,4 +194,7 @@ Antes de publicar:
 - digite um nome comprido;
 - troque a raça, a pelagem e, no vira-lata, o porte e o pelo;
 - role a jornada até o fim;
-- monte um agendamento e abra a prévia do WhatsApp.
+- escolha o dia, toque em "Ver o valor e confirmar", confira o total e abra a prévia do WhatsApp;
+- escolha um dia lotado e tente confirmar: o site volta para a escolha do dia;
+- procure "R$" na página: só pode aparecer no último bloco;
+- ligue o modo escuro forçado e olhe o cão, as bolinhas e as 6 cenas.

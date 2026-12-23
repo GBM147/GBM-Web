@@ -29,7 +29,7 @@ export const NEGOCIO = {
     labrador: { nome: "Labrador", desenho: "labrador", porte: "G", pelo: "curto", pelagens: ["caramelo", "preto", "chocolate"] },
     buldogue: { nome: "Buldogue Francês", desenho: "buldogue", porte: "M", pelo: "curto", pelagens: ["caramelo", "preto-branco", "cinza"] },
   },
-  // pelagens: o nome que o visitante vê; a cor sai do pata.css (.cao[data-pelagem]) e a amostra de .amostra-<id>.
+  // pelagens: o nome que o visitante vê; a cor sai do pata.css (.cao[data-pelagem]) e a amostra, do index.html (#am-<id>).
   // "natural" é o desenho com as cores dele mesmo; o nome e a amostra ficam na raça (natural: [nome, amostra]).
   pelagens: {
     caramelo: "caramelo", chocolate: "chocolate", preto: "preto", cinza: "cinza", branco: "branco", malhado: "malhado",
@@ -44,18 +44,19 @@ export const NEGOCIO = {
     dentes: { nome: "dentes", preco: 15, minutos: 5 },
     leva: { nome: "leva e traz", preco: 20, minutos: 0, padrao: true },
   },
+  // planos do clube: "texto" aparece na seção do clube, sem valor; o preço por porte e a comparação ("avulso"), só no fim da página
   clube: [
-    { id: "dois", nome: "2 banhos por mês", preco: 129, texto: (avulso) => `Avulso sairia ${reais(avulso * 2)} para o seu cão.` },
-    { id: "quatro", nome: "4 banhos por mês", preco: 239, texto: (avulso) => `Com uma hidratação inclusa. Avulso sairia ${reais(avulso * 4 + 25)}.` },
+    { id: "dois", nome: "2 banhos por mês", texto: "Um a cada quinze dias, sempre no mesmo dia e horário.", preco: { P: 99, M: 129, G: 169 }, avulso: (banho) => banho * 2 },
+    { id: "quatro", nome: "4 banhos por mês", texto: "Um por semana, com uma hidratação inclusa.", preco: { P: 189, M: 239, G: 319 }, avulso: (banho) => banho * 4 + 25 },
   ],
-  // a jornada do banho: hora da mensagem, título, texto, preço e a mensagem que o dono recebe
+  // a jornada do banho: hora da mensagem, título, texto e a mensagem que o dono recebe (sem valores: eles ficam só no fim da página)
   jornada: [
-    { cena: "van", hora: "09:00", titulo: "A van busca na sua porta", texto: "O motorista chega na janela combinada, com caixa de transporte limpa.", preco: ["Leva e traz", "+ R$ 20"], msg: (n) => `${n} embarcou! Chegamos na loja em 15 minutos.` },
-    { cena: "banho", hora: "09:20", titulo: "Banho morno", texto: "Shampoo certo para o pelo, água morna e massagem sem pressa.", preco: ["Banho", "a partir de R$ 60"], msg: (n) => `${n} entrou no banho. Água morna e shampoo para pelo {pelo}.` },
-    { cena: "secagem", hora: "09:45", titulo: "Secagem sem gaiola", texto: "Toalha e secador em temperatura baixa, com pausas se precisar.", preco: ["Secagem", "incluída"], msg: (n) => `Secando com calma. Falta pouco para ${n} ir para a tosa.` },
-    { cena: "tosa", hora: "10:05", titulo: "Tosa e unhas", texto: "Higiênica ou na tesoura, do jeito que você pedir. Unhas cortadas e lixadas.", preco: ["Tosa higiênica", "+ R$ 20"], msg: (n) => `Tosa feita e unhas cortadas. Olha como ${n} ficou!` },
-    { cena: "laco", hora: "10:20", titulo: "Laço e perfume", texto: "Colônia suave, que não incomoda o focinho, e um lacinho para a foto.", preco: ["Laço e perfume", "incluídos"], msg: (n) => `Lacinho e perfume: agora é só foto. ${n} adorou!` },
-    { cena: "casa", hora: "10:40", titulo: "De volta para casa", texto: "Avisamos 15 minutos antes de chegar. Na mochila vai um petisco para a volta.", preco: ["Total do dia", "{total}"], msg: (n) => `Chegamos! ${n} está no portão esperando você.` },
+    { cena: "van", hora: "09:00", titulo: "A van busca na sua porta", texto: "O motorista chega na janela combinada, com caixa de transporte limpa.", msg: (n) => `${n} embarcou! Chegamos na loja em 15 minutos.` },
+    { cena: "banho", hora: "09:20", titulo: "Banho morno", texto: "Shampoo certo para o pelo, água morna e massagem sem pressa.", msg: (n) => `${n} entrou no banho. Água morna e shampoo para pelo {pelo}.` },
+    { cena: "secagem", hora: "09:45", titulo: "Secagem sem gaiola", texto: "Toalha e secador em temperatura baixa, com pausas se precisar.", msg: (n) => `Secando com calma. Falta pouco para ${n} ir para a tosa.` },
+    { cena: "tosa", hora: "10:05", titulo: "Tosa e unhas", texto: "Higiênica ou na tesoura, do jeito que você pedir. Unhas cortadas e lixadas.", msg: (n) => `Tosa feita e unhas cortadas. Olha como ${n} ficou!` },
+    { cena: "laco", hora: "10:20", titulo: "Laço e perfume", texto: "Colônia suave, que não incomoda o focinho, e um lacinho para a foto.", msg: (n) => `Lacinho e perfume: agora é só foto. ${n} adorou!` },
+    { cena: "casa", hora: "10:40", titulo: "De volta para casa", texto: "Avisamos 15 minutos antes de chegar. Na mochila vai um petisco para a volta.", msg: (n) => `Chegamos! ${n} está no portão esperando você.` },
   ],
 };
 
@@ -112,7 +113,7 @@ function desenharAmostras() {
   amostrasDe = cao.raca;
   caixaAmostras.replaceChildren(...raca().pelagens.map((p) => {
     const l = document.createElement("label");
-    l.innerHTML = `<input type="radio" name="pelagem" value="${p}"><span class="amostra amostra-${amostraDe(p)}"></span>`;
+    l.innerHTML = `<input type="radio" name="pelagem" value="${p}"><svg class="amostra" viewBox="-33 0 100 34" aria-hidden="true"><use href="#am-${amostraDe(p)}"/><circle class="anel" cx="17" cy="17" r="21.25"/><circle class="foco" cx="17" cy="17" r="25.5"/></svg>`;
     const nome = nomePelagem(p);
     l.querySelector("input").setAttribute("aria-label", nome[0].toUpperCase() + nome.slice(1));
     return l;
@@ -121,6 +122,8 @@ function desenharAmostras() {
 
 function ajustarGigante() {
   if (!gigante) return;
+  const topo = gigante.closest(".topo");
+  topo.style.removeProperty("--nome");
   const caixa = gigante.parentElement.getBoundingClientRect().width;
   gigante.style.fontSize = "";
   const base = parseFloat(getComputedStyle(gigante).fontSize);
@@ -129,7 +132,10 @@ function ajustarGigante() {
   const largura = gigante.getBoundingClientRect().width;
   gigante.style.width = "";
   const cabe = (caixa / largura) * 100 * 0.98;
-  gigante.style.fontSize = `${Math.min(base, cabe)}px`;
+  const tamanho = `${Math.min(base, cabe)}px`;
+  gigante.style.fontSize = tamanho;
+  // no computador o cão sobe conforme o tamanho do nome (--nome no pata.css)
+  topo.style.setProperty("--nome", tamanho);
 }
 
 function aplicarCao({ origem, pular } = {}) {
@@ -152,7 +158,6 @@ function aplicarCao({ origem, pular } = {}) {
   $$("[data-raca-nome]").forEach((el) => { el.textContent = raca().nome; });
   $$("[data-porte-nome]").forEach((el) => { el.textContent = b.porte.nome; });
   $$("[data-pelo-nome]").forEach((el) => { el.textContent = b.pelo.nome; });
-  $("[data-preco-topo]") && ($("[data-preco-topo]").textContent = reais(b.preco));
   $("[data-tempo-topo]") && ($("[data-tempo-topo]").textContent = duracao(b.minutos));
   const figura = $("[data-cao-topo]");
   const cor = nomePelagem();
@@ -247,7 +252,7 @@ function calcular(anunciar) {
   }));
   $("[data-anuncio]").textContent = anunciar ? `Total ${reais(total)}, pronto em ${duracao(minutos)}.` : "";
   contarPreco(total);
-  planosTextos();
+  valoresClube();
   jornadaTextos();
   resumir();
 }
@@ -317,11 +322,14 @@ function escolha() {
   return { d, hora, leva, bairro, diaTexto, janela };
 }
 function resumir() {
-  const r = $("[data-resumo]");
+  const r = $("[data-resumo]"), conta = $("[data-quando]");
   const e = escolha();
   if (!r || !e) return;
-  if (!e.hora) { r.textContent = ""; return; }
-  r.textContent = `${nomeCao()} (${nomeRaca()}), ${e.diaTexto} às ${horario(e.hora)}. ${e.leva ? `Busca em ${e.bairro}, ${e.janela}.` : "Você traz na loja."} Total ${reais(orcamento.total)}.`;
+  // o dia escolhido aparece na agenda e de novo junto do valor, no fim; o valor, só no fim
+  const quando = e.hora ? `${e.diaTexto} às ${horario(e.hora)}. ${e.leva ? `Busca em ${e.bairro}, ${e.janela}.` : "Você traz na loja."}` : "";
+  if (conta) conta.textContent = quando ? quando[0].toUpperCase() + quando.slice(1) : "Falta escolher o dia e o horário.";
+  if (!quando) { r.textContent = ""; return; }
+  r.textContent = `${nomeCao()} (${nomeRaca()}), ${quando}`;
 }
 if (agenda) {
   const dia = (d, i) => {
@@ -339,10 +347,18 @@ if (agenda) {
   $("[data-leva]").addEventListener("change", mostrarBairro);
   $("[data-bairro]").addEventListener("change", resumir);
   $("[data-nome-agenda]").addEventListener("input", (e) => { cao.nome = e.target.value.replace(/\s+/g, " ").slice(0, 18); guardar(); aplicarCao({ origem: "agenda" }); });
+  const semHora = () => { if (escolha().hora) return false; caixaDias.querySelector("input:not(:checked)")?.focus(); return true; };
+  // a agenda leva ao valor, que fica no fim da página; quem confirma é o botão de lá
   agenda.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    if (semHora()) return;
+    const titulo = $("#precos-titulo");
+    titulo.scrollIntoView({ behavior: REDUZIR ? "auto" : "smooth" });
+    titulo.focus({ preventScroll: true });
+  });
+  $("[data-confirmar]").addEventListener("click", () => {
+    if (semHora()) return;
     const e = escolha();
-    if (!e.hora) { caixaDias.querySelector("input:not(:checked)")?.focus(); return; }
     const b = banho();
     const extras = orcamento.extras.filter((x) => x !== "leva e traz");
     const servico = orcamento.servico + (extras.length ? `, com ${extras.join(", ").replace(/, ([^,]*)$/, " e $1")}` : "");
@@ -374,17 +390,22 @@ previa?.addEventListener("click", (e) => { if (e.target === previa) fecharPrevia
 
 /* ---------- clube ---------- */
 const planos = $("[data-planos]");
-function planosTextos() {
-  if (!planos) return;
-  const avulso = banho().preco;
-  NEGOCIO.clube.forEach((p, i) => { const t = planos.querySelectorAll(".plano-texto")[i]; if (t) t.textContent = p.texto(avulso); });
+// o valor de cada plano, para o porte do cão, fica no fim da página, ao lado da conta
+function valoresClube() {
+  $("[data-valores-clube]")?.replaceChildren(...NEGOCIO.clube.map((p) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="no-clube-nome"></span><span class="no-clube-valor"><strong>${reais(p.preco[porteDe()])}</strong>/mês</span><span class="no-clube-avulso">Avulso sairia ${reais(p.avulso(banho().preco))}</span>`;
+    li.firstChild.textContent = p.nome;
+    return li;
+  }));
 }
 if (planos) {
   planos.replaceChildren(...NEGOCIO.clube.map((p, i) => {
     const l = document.createElement("label");
     l.className = "plano";
-    l.innerHTML = `<input type="radio" name="plano" value="${p.id}"${i ? "" : " checked"}><span class="plano-nome"></span><span class="plano-preco"><strong>${reais(p.preco)}</strong>/mês</span><span class="plano-texto"></span>`;
+    l.innerHTML = `<input type="radio" name="plano" value="${p.id}"${i ? "" : " checked"}><span class="plano-nome"></span><span class="plano-texto"></span>`;
     l.querySelector(".plano-nome").textContent = p.nome;
+    l.querySelector(".plano-texto").textContent = p.texto;
     return l;
   }));
   planos.addEventListener("change", (e) => {
@@ -411,7 +432,6 @@ if (etapas) {
     li.dataset.etapa = i;
     li.innerHTML = `<figure class="etapa-cena" data-cena-mini="${j.cena}" aria-hidden="true"></figure>
       <p class="etapa-hora"></p><h3></h3><p></p>
-      <p class="etapa-preco"><span></span> <strong></strong></p>
       <p class="zap-msg"><span class="foto" data-cena-foto="${j.cena}" aria-hidden="true"></span><span class="msg"></span><span class="quando"></span></p>`;
     li.querySelector(".etapa-hora").textContent = j.hora;
     li.querySelector("h3").textContent = j.titulo;
@@ -427,9 +447,6 @@ function jornadaTextos() {
     const li = etapas.children[i];
     if (!li) return;
     li.querySelector(".msg").textContent = j.msg(nomeCao()).replace("{pelo}", pelo);
-    const [rotulo, valor] = j.preco;
-    li.querySelector(".etapa-preco span").textContent = rotulo;
-    li.querySelector(".etapa-preco strong").textContent = valor.replace("{total}", reais(orcamento.total || 0));
   });
 }
 

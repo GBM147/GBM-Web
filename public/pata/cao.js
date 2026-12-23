@@ -85,40 +85,46 @@ function boneco(meta, id) {
   const defs = [el("clipPath", { id: `${id}-corpo` }, [el("path", { d: [`M-50 -50H${w + 50}V${h + 50}H-50Z`, ...recortes].join(" "), "clip-rule": "evenodd" })])];
   // cabeça, orelhas e rabo usam máscara com uma folga de 2 px por cima do que fica atrás: sem a folga, a emenda vira um fio claro.
   // A cabeça sai sem as orelhas (o corte delas é exato, e a folga fica por conta da orelha, que vem por cima).
-  const mascara = (nome, d, tira = []) => el("mask", { id: `${id}-${nome}`, maskUnits: "userSpaceOnUse", x: -50, y: -50, width: w + 100, height: h + 100 }, [
-    el("path", { d, style: "fill:#fff;stroke:#fff;stroke-width:4;stroke-linejoin:round" }),
-    ...tira.map((t) => el("path", { d: Array.isArray(t) ? t[0] : t, style: `fill:${Array.isArray(t) ? t[1] : "#000"}` })),
-  ]);
-  if (meta.cabeca) defs.push(mascara("cabeca", meta.cabeca.poligono, orelhas.map((o) => o.poligono)));
+  // A máscara vale pela transparência (mask-type: alpha), nunca pela cor, e o que ela não mostra sai por recorte: no "forçar
+  // páginas escuras" (Opera, Chrome) o preto das máscaras por cor é ignorado, e cada peça desenhava o cão inteiro.
+  const quadro = `M-50 -50H${w + 50}V${h + 50}H-50Z`;
+  const area = { maskUnits: "userSpaceOnUse", x: -50, y: -50, width: w + 100, height: h + 100, style: "mask-type:alpha" };
+  const sem = (nome, tira) => {
+    defs.push(el("clipPath", { id: `${id}-${nome}-sem` }, [el("path", { d: [...tira, quadro].join(" "), "clip-rule": "evenodd" })]));
+    return { "clip-path": `url(#${id}-${nome}-sem)` };
+  };
+  const mascara = (nome, d, { tira = [], tinta = "#fff" } = {}) => defs.push(el("mask", { id: `${id}-${nome}`, ...area }, [
+    el("path", { d, style: `fill:${tinta};stroke:${tinta};stroke-width:4;stroke-linejoin:round`, ...(tira.length ? sem(nome, tira) : {}) }),
+  ]));
+  if (meta.cabeca) mascara("cabeca", meta.cabeca.poligono, { tira: orelhas.map((o) => o.poligono) });
   // rabo com dobra: a base vai até um pouco depois da linha da dobra e a ponta começa um pouco antes dela,
   // para a emenda não abrir quando a ponta gira em volta da dobra
   const dobra = meta.rabo?.dobra;
   if (meta.rabo && dobra) {
     const [px, py] = meta.rabo.pivo, [jx, jy] = dobra, L = Math.hypot(jx - px, jy - py) || 1;
     const ux = (jx - px) / L, uy = (jy - py) / L, N = 4000, folga = 6;
-    const alem = (s) => {
-      const cx = jx + ux * s * folga, cy = jy + uy * s * folga, fx = cx + ux * s * N, fy = cy + uy * s * N;
-      return [[cx - uy * N, cy + ux * N], [cx + uy * N, cy - ux * N], [fx + uy * N, fy - ux * N], [fx - uy * N, fy + ux * N]]
-        .map(([x, y], i) => `${i ? "L" : "M"}${Math.round(x)} ${Math.round(y)}`).join("") + "Z";
-    };
+    // tudo o que fica do lado da base, até um pouco antes da dobra: sai da ponta
+    const cx = jx - ux * folga, cy = jy - uy * folga, fx = cx - ux * N, fy = cy - uy * N;
+    const antes = [[cx - uy * N, cy + ux * N], [cx + uy * N, cy - ux * N], [fx + uy * N, fy - ux * N], [fx - uy * N, fy + ux * N]]
+      .map(([x, y], i) => `${i ? "L" : "M"}${Math.round(x)} ${Math.round(y)}`).join("") + "Z";
     // o fim da base some aos poucos (de "folga" a "folga + 9" depois da dobra): sem linha reta no meio do pelo
     const fim = `${id}-rabo-fim`, xy = (d) => [Math.round(jx + ux * d), Math.round(jy + uy * d)];
     const [x1, y1] = xy(folga), [x2, y2] = xy(folga + 9);
-    defs.push(
-      el("linearGradient", { id: fim, gradientUnits: "userSpaceOnUse", x1, y1, x2, y2 }, [
-        el("stop", { offset: 0, "stop-color": "#000", "stop-opacity": 0 }), el("stop", { offset: 1, "stop-color": "#000" })]),
-      mascara("rabo", meta.rabo.poligono, [[alem(1), `url(#${fim})`]]),
-      mascara("rabo-ponta", meta.rabo.poligono, [alem(-1)]));
-  } else if (meta.rabo) defs.push(mascara("rabo", meta.rabo.poligono));
-  orelhas.forEach((o, i) => defs.push(mascara(`orelha${i}`, o.poligono), el("clipPath", { id: `${id}-orelha${i}-corte` }, [el("path", { d: o.poligono })])));
+    defs.push(el("linearGradient", { id: fim, gradientUnits: "userSpaceOnUse", x1, y1, x2, y2 }, [
+      el("stop", { offset: 0, "stop-color": "#fff" }), el("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 })]));
+    mascara("rabo", meta.rabo.poligono, { tinta: `url(#${fim})` });
+    mascara("rabo-ponta", meta.rabo.poligono, { tira: [antes] });
+  } else if (meta.rabo) mascara("rabo", meta.rabo.poligono);
+  orelhas.forEach((o, i) => {
+    mascara(`orelha${i}`, o.poligono);
+    defs.push(el("clipPath", { id: `${id}-orelha${i}-corte` }, [el("path", { d: o.poligono })]));
+  });
   // patas da frente: antebraço e pé em peças separadas (o pé se solta no pulso), com a mesma folga por cima do corpo
   patas.forEach((p, i) => {
     const y = p.pe[1];
-    defs.push(
-      mascara(`pata${i}`, p.poligono, [`M-50 ${y + 1}H${w + 50}V${h + 50}H-50Z`]),
-      mascara(`pe${i}`, p.poligono, [`M-50 -50H${w + 50}V${y - 1}H-50Z`]),
-      el("clipPath", { id: `${id}-pata${i}-corte` }, [el("path", { d: p.poligono })]),
-    );
+    mascara(`pata${i}`, p.poligono, { tira: [`M-50 ${y + 1}H${w + 50}V${h + 50}H-50Z`] });
+    mascara(`pe${i}`, p.poligono, { tira: [`M-50 -50H${w + 50}V${y - 1}H-50Z`] });
+    defs.push(el("clipPath", { id: `${id}-pata${i}-corte` }, [el("path", { d: p.poligono })]));
   });
   const uso = (corte) => el("use", { href: "#cao-arte", width: w, height: h, [corte === "corpo" ? "clip-path" : "mask"]: `url(#${id}-${corte})` });
   const todo = el("g", { class: "cao-todo" });
@@ -130,9 +136,8 @@ function boneco(meta, id) {
     // Quando a cabeça vira, é ela que aparece no lugar do vão (o corpo é cortado sem a cabeça).
     const faixa = Math.round(h * 0.07);
     const acima = meta.cabeca.poligono.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${x} ${Number(y) - faixa}`);
-    defs.push(el("mask", { id: `${id}-ombros`, maskUnits: "userSpaceOnUse", x: -50, y: -50, width: w + 100, height: h + 100 }, [
-      el("path", { d: `${meta.cabeca.poligono} ${acima}`, style: "fill:#fff;fill-rule:evenodd" }),
-      ...orelhas.map((o) => el("path", { d: o.poligono, style: "fill:#000" })),
+    defs.push(el("mask", { id: `${id}-ombros`, ...area }, [
+      el("path", { d: `${meta.cabeca.poligono} ${acima}`, style: "fill:#fff;fill-rule:evenodd", ...(orelhas.length ? { "clip-path": `url(#${id}-cabeca-sem)` } : {}) }),
     ]));
     todo.append(el("g", { mask: `url(#${id}-ombros)` }, [
       el("rect", { class: "cao-ombros", x: -50, y: -50, width: w + 100, height: h + 100, "clip-path": "url(#cao-silhueta)", style: `fill:${cor(meta.pescoco?.[4])}` }),

@@ -1182,10 +1182,9 @@ export const CENAS = {
     },
     frente(g) {
       const { s, sw } = real(g, 2.6), ts = this.tufos(g), cs = this.contatos(g);
-      const [, , W, H] = g.meta.viewBox;
-      // máscara "fora do cão": os dentes do pente somem onde entram no pelo
-      const defs = `<defs><mask id="${g.id}-fora" maskUnits="userSpaceOnUse" x="-3000" y="-3000" width="7000" height="7000"><rect x="-3000" y="-3000" width="7000" height="7000" style="fill:#fff"/>`
-        + `<g transform="translate(${f1(g.x0)} ${f1(g.topo)}) scale(${g.escala.toFixed(4)})"><rect x="-50" y="-50" width="${W + 100}" height="${H + 100}" clip-path="url(#cao-silhueta)" style="fill:#000"/></g></mask>`
+      // recorte "fora do cão": os dentes do pente somem onde entram no pelo (a silhueta dentro de um quadro enorme, com evenodd)
+      const silhueta = document.querySelector("#cao-base")?.getAttribute("d") || "", N = Math.round(5000 / g.escala);
+      const defs = `<defs><clipPath id="${g.id}-fora"><path clip-rule="evenodd" transform="translate(${f1(g.x0)} ${f1(g.topo)}) scale(${g.escala.toFixed(4)})" d="${silhueta}M${-N} ${-N}H${N}V${N}H${-N}Z"/></clipPath>`
         + `<clipPath id="${g.id}-ponta"><rect x="-300" y="-300" width="600" height="300"/></clipPath></defs>`;
       // pontas cortadas, já na mesa (a animação as faz cair do tufo até aqui); no quadro parado, só a do primeiro tufo
       const pontas = ts.map((t, i) => {
@@ -1200,7 +1199,7 @@ export const CENAS = {
       // quadro parado: o pente levantando o último tufo e a tesoura aberta no do meio
       const cp = cs[cs.length - 1], ct = cs[Math.min(1, cs.length - 1)];
       const pe = O.pente(sw);
-      const pente = cp ? `<g mask="url(#${g.id}-fora)"><g class="t-pente" ${posto(...cp.dentro, cp.pen.r, s, cp.pen.e)}>${pe.dentes}</g></g><g class="t-pente" ${posto(...cp.dentro, cp.pen.r, s, cp.pen.e)}>${pe.mao}</g>` : "";
+      const pente = cp ? `<g clip-path="url(#${g.id}-fora)"><g class="t-pente" ${posto(...cp.dentro, cp.pen.r, s, cp.pen.e)}>${pe.dentes}</g></g><g class="t-pente" ${posto(...cp.dentro, cp.pen.r, s, cp.pen.e)}>${pe.mao}</g>` : "";
       const tesoura = ct ? `<g class="t-tesoura" ${posto(...ct.corte, ct.tes.r, s, 1, ct.tes.e)}><g class="t-tes">${O.tesoura(sw, 14)}</g></g>` : "";
       // unhas: o alicate (fora do quadro até a hora dele)
       const unhas = `<g class="t-alicate" transform="translate(-3000 0)">${O.alicate(sw)}</g>`;

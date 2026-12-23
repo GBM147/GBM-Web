@@ -12,6 +12,8 @@
   --line: rgb(35 34 31 / 18%);
   --serif: Georgia, "Times New Roman", serif;
   --sans: "Demo Sans", Arial, sans-serif;
+  /* "only": the forced dark mode of Opera and Chrome must not invert the demos' colors */
+  color-scheme: only light;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 120px; }
