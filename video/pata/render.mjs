@@ -21,7 +21,8 @@ async function abrir(browser) {
   await page.goto(`${server.base}/video/pata/filme.html`, { waitUntil: "load" });
   await page.waitForFunction(() => document.documentElement.dataset.pronto === "1", null, { timeout: 20000, polling: 100 });
   if (largura !== 1080) { await page.setViewportSize({ width: largura, height: Math.round((largura * 16) / 9) }); await page.addStyleTag({ content: `html,body{width:${largura}px;height:${(largura * 16) / 9}px}#palco{width:${largura}px;height:${(largura * 16) / 9}px}` }); }
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 20);
+  // folga de sobra: com a máquina ocupada, 20 ms já tinham passado quando a pausa chegava, e ela dava erro
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 5000);
   return page;
 }
 const tempo = async (page, t, dt) => { await page.evaluate((x) => window.filme.quadro(x), t); await page.clock.runFor(dt); };
